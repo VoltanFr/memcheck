@@ -13,21 +13,19 @@
         "test": "npm run lint & npm run unit-tests"
     },
     "overrides": {
+        "minimatch": "~11.0.1",
+        "cross-spawn": "~7.1.2",
         "@eslint/eslintrc": {
-            "js-yaml": "^4.3.0",
-            "minimatch": "^10.2.6"
+            "js-yaml": "^4.3.0"
         },
         "@istanbuljs/load-nyc-config": {
             "js-yaml": "^4.3.0"
-        },
-        "@eslint/config-array": {
-            "minimatch": "^10.2.6"
         },
         "babel-plugin-istanbul": {
             "test-exclude": "8.0.0"
         },
         "browserslist": "4.28.9",
-        "glob": "13.0.6"
+        "glob": "~14.0.6"
     },
     "repository": {
         "type": "git",
