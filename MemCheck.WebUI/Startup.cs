@@ -43,9 +43,21 @@ public sealed class Startup
     private static async Task ControllerExceptionHandlerAsync(HttpContext context)
     {
         var e = context.Features.Get<IExceptionHandlerPathFeature>()!.Error;
-        var ToastTitle = MemCheckSupportedCultures.French.Equals(context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.Culture) ? "Échec" : "Failure";
+        var french = MemCheckSupportedCultures.French.Equals(context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.Culture);
+        var ToastTitle = french ? "Échec" : "Failure";
         var ShowStatus = e is not RequestInputException;
-        var ToastText = e is RequestInputException ? e.Message : ($"Exception class {e.GetType().Name}, message: '{e.Message}'" + (e.InnerException == null ? "" : $"\r\nInner exception class {e.InnerException.GetType().Name}, message: '{e.InnerException.Message}'"));
+        string ToastText;
+        if (e is RequestInputException)
+            ToastText = e.Message;
+        else
+        {
+            var correlationId = context.TraceIdentifier;
+            var logger = context.RequestServices.GetRequiredService<ILogger<Startup>>();
+            logger.LogError(e, "Unhandled request exception. Correlation ID: {CorrelationId}", correlationId);
+            ToastText = french
+                ? $"Une erreur interne est survenue. Référence : {correlationId}"
+                : $"An internal error occurred. Reference: {correlationId}";
+        }
         await context.Response.WriteAsJsonAsync(new { ToastTitle, ToastText, ShowStatus });
     }
     #endregion
