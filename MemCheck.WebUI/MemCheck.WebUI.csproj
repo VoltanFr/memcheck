@@ -3,7 +3,7 @@
 	<PropertyGroup>
 		<VersionPrefix>0.194.11</VersionPrefix>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net9.0-windows</TargetFramework>
+        <TargetFramework>net10.0-windows</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup Label="Package references">

@@ -15,7 +15,6 @@ jobs:
     runs-on: windows-latest
 
     env:
-      NETCORE_VERSION: "9.0"
       COMPIL_CONFIG: "Release"
       WEBUI_PUBLISH_FOLDER: "./Published"
       AZURE_WEBAPP_NAME: "memcheckfr"
@@ -38,12 +37,11 @@ jobs:
         echo "GITHUB_WORKSPACE: $env:GITHUB_WORKSPACE"
         echo "GITHUB_SHA: $env:GITHUB_SHA"
         echo "GITHUB_REF: $env:GITHUB_REF"
-        echo "NETCORE_VERSION: $env:NETCORE_VERSION"
 
-    - name: "Set up .NET on machine (version ${{env.NETCORE_VERSION}})"
+    - name: "Set up .NET SDK from global.json"
       uses: actions/setup-dotnet@v6.1.0
       with:
-        dotnet-version: ${{env.NETCORE_VERSION}}
+        global-json-file: global.json
 
     - name: "Tell installed dotnet SDKs"
       # Remember that in global.json we require a precise version of the SDK

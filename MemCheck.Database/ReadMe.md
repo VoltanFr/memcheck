@@ -18,4 +18,4 @@ dotnet tool update --global dotnet-ef
 dotnet tool uninstall --global dotnet-ef
 
 # To install a specific version of the tooling
-dotnet tool install dotnet-ef --global --version 5.0.10
+dotnet tool install dotnet-ef --global --version 10.0.16
