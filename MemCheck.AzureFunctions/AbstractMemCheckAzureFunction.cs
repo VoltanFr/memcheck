@@ -160,7 +160,10 @@ public abstract class AbstractMemCheckAzureFunction
     {
         try
         {
-            logger.LogInformation("{FunctionName} Azure func starting at {StartTime} on {MachineName}", context.FunctionDefinition.Name, DateTime.Now, Environment.MachineName);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("{FunctionName} Azure func starting at {StartTime} on {MachineName}", context.FunctionDefinition.Name, DateTime.Now, Environment.MachineName);
+            }
             telemetryClient.TrackEvent($"{context.FunctionDefinition.Name} Azure func start");
             var runResult = await RunAndCreateReportMailMainPartAsync(context.FunctionDefinition.Name);
 
@@ -186,7 +189,10 @@ public abstract class AbstractMemCheckAzureFunction
         }
         finally
         {
-            logger.LogInformation("Function '{FunctionName}' ending, {Now}", context.FunctionDefinition.Name, DateTime.Now);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Function '{FunctionName}' ending, {Now}", context.FunctionDefinition.Name, DateTime.Now);
+            }
         }
     }
     protected abstract Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject);

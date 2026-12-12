@@ -3,7 +3,7 @@
         <AzureFunctionsVersion>v4</AzureFunctionsVersion>
         <VersionPrefix>0.33.5</VersionPrefix>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net9.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup>
@@ -15,7 +15,6 @@
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" />
         <PackageReference Include="Newtonsoft.Json" />
-        <PackageReference Include="System.Net.NameResolution" />
     </ItemGroup>
 
     <ItemGroup>

@@ -19,16 +19,24 @@ MemCheck is developed with a push-to-deploy strategy (aka continuous delivery), 
 
 - Your dev environment, probably one of:
   - [Visual Studio Code](https://code.visualstudio.com/). Needed extension: [C#](https://github.com/OmniSharp/omnisharp-vscode).
-  - [Visual Studio](https://visualstudio.microsoft.com/en/vs/), my recommendation (the free Community edition is ok). Needed workload: `ASP.NET and web development` (with at least the default components). I currently use Microsoft Visual Studio Community 2022, version 17.3.3.
+  - [Visual Studio](https://visualstudio.microsoft.com/en/vs/), my recommendation (the free Community edition is ok). Needed workload: `ASP.NET and web development` (with at least the default components). Use Visual Studio 2026 or later for .NET 10 support.
 - A database server. I recommend [SQL Server Express](https://docs.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb) for simplicity (the basic setup is ok). After installation, run `SqlLocalDB.msi` (it should be in `C:\SQL2019\ExpressAdv_ENU\1033_ENU_LP\x64\Setup\x64`). **Already included if you installed Visual Studio**.
-- [.NET 5 SDK](https://dotnet.microsoft.com/download/dotnet/5.0) (you probably want to use the x64 installer). **Already included if you installed Visual Studio**.
-- [Entity Framework .NET CLI](https://docs.microsoft.com/en-us/ef/core/cli/dotnet): install by running this command: `dotnet tool install --global dotnet-ef`.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.405 or a later patch in the same feature band (see `global.json`) (you probably want to use the x64 installer). **Already included if you installed Visual Studio**.
+- [Entity Framework .NET CLI](https://docs.microsoft.com/en-us/ef/core/cli/dotnet): install by running this command: `dotnet tool install --global dotnet-ef --version 10.0.16`. If you use the local tool manifest instead, run `dotnet tool restore` from `MemCheck.WebUI`.
 - To run the web site, you will need to trust the local issued certificate. For that, run this command: `dotnet dev-certs https --trust`. Again, **Visual Studio will deal with that on the first launch of the web site project**. This is the command to use as a fix if you get the error message `Failed to authenticate HTTPS connection` at debug time.
 
 ### Tests
 
 - To restore Node packages, run `npm install`.
 - To run the tests (which include [eslint](https://eslint.org/) and [jest](https://jestjs.io/)), run `npm run test`.
+
+### .NET validation
+
+On Windows with SQL Server LocalDB installed, run `dotnet restore`, `dotnet build --configuration Release --no-restore`, then `dotnet test --configuration Release --no-build --filter TestCategory!=IntegrationTests`. The application and database tests use LocalDB; the image tests also require Windows.
+
+### Azure runtime configuration
+
+Before merging the .NET 10 upgrade into `master` (which automatically deploys to production), configure the Azure Web App and the Function App to use the .NET 10 runtime. The Function App must use Functions v4 and the `dotnet-isolated` worker. The existing worker packages support .NET 10. If the Function App runs on Linux Consumption, migrate it to a hosting plan that supports .NET 10 first; see the [Azure Functions isolated worker guide](https://learn.microsoft.com/azure/azure-functions/dotnet-isolated-process-guide). Publishing the application does not change these Azure resource settings.
 
 ### On Linux or Mac
 
