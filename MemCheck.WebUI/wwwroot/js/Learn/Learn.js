@@ -14,7 +14,7 @@ import { sleep } from '../Common.js';
 import { pachAxios } from '../Common.js';
 import { convertMarkdown } from '../MarkdownConversion.js';
 import { getMnesiosImageNamesFromSourceText } from '../MarkdownConversion.js';
-import { decodeImageDefinition } from '../MarkdownConversion.js';
+import { clickedMarkdownImage } from '../MarkdownConversion.js';
 
 const learnModeExpired = 1;
 const learnModeUnknown = 2;
@@ -267,9 +267,11 @@ const learnApp = Vue.createApp({
                     });
             }
         },
-        showImageFull(encodedImage) {
-            const image = decodeImageDefinition(encodedImage);
-            learnAppInstance.currentFullScreenImage = image;
+        showImageFull(event) {
+            const image = clickedMarkdownImage(event, this.currentCard?.images);
+            if (!image)
+                return;
+            this.currentFullScreenImage = image;
             history.pushState('ShowingImageDetails', 'BackToCard');
         },
         handlePendingMoveOperations() {
@@ -457,20 +459,17 @@ const learnApp = Vue.createApp({
                     });
             }
         },
-        onImageClickFunctionText() {
-            return 'const div = document.querySelector("#LearnMainDiv"); const thisApp = div.__vue_app__; const imageClicked = thisApp._component.methods.showImageFull; ';
-        },
         currentCardFrontSide() {
-            return convertMarkdown(this.currentCard.frontSide, this.currentCard.isInFrench, this.currentCard.images, this.onImageClickFunctionText());
+            return convertMarkdown(this.currentCard.frontSide, this.currentCard.isInFrench, this.currentCard.images);
         },
         currentCardBackSide() {
-            return convertMarkdown(this.currentCard.backSide, this.currentCard.isInFrench, this.currentCard.images, this.onImageClickFunctionText());
+            return convertMarkdown(this.currentCard.backSide, this.currentCard.isInFrench, this.currentCard.images);
         },
         currentCardAdditionalInfo() {
-            return convertMarkdown(this.currentCard.additionalInfo, this.currentCard.isInFrench, this.currentCard.images, this.onImageClickFunctionText());
+            return convertMarkdown(this.currentCard.additionalInfo, this.currentCard.isInFrench, this.currentCard.images);
         },
         currentCardReferences() {
-            return convertMarkdown(this.currentCard.references, this.currentCard.isInFrench, this.currentCard.images, this.onImageClickFunctionText());
+            return convertMarkdown(this.currentCard.references, this.currentCard.isInFrench, this.currentCard.images);
         },
         unregisterForNotif() {
             this.currentCard.registeredForNotifications = false;
@@ -631,3 +630,4 @@ const learnApp = Vue.createApp({
 });
 
 const learnAppInstance = learnApp.mount('#LearnMainDiv');
+document.getElementById('LearnMainDiv').addEventListener('click', learnAppInstance.showImageFull);

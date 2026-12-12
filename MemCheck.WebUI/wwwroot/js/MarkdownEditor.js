@@ -10,7 +10,6 @@ export const MarkdownEditor = Vue.defineComponent({
         rows: { required: false, type: Number, default: 2 },
         title: { required: true, type: String },
         isinfrench: { required: true, type: Boolean },
-        onimageclickfunctiontext: { required: false, type: String },
         images: { required: true, type: Array }, // each element represents an image object, with all details in fiels. At least 'name' must be defined. Additional fields include 'blob', 'imageId', 'description', etc.
     },
     mounted() {
@@ -141,7 +140,7 @@ export const MarkdownEditor = Vue.defineComponent({
         },
         async renderedHtmlAsync() {
             await downloadMissingImages(this.content, this.images);
-            this.preview = convertMarkdown(this.content, this.isinfrench, this.images, this.onimageclickfunctiontext);
+            this.preview = convertMarkdown(this.content, this.isinfrench, this.images);
         },
     },
 });
