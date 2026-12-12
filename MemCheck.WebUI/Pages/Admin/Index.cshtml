@@ -1,5 +1,4 @@
 ﻿@page
-@using Microsoft.AspNetCore.Mvc.Localization
 @model IndexModel
 @{
     ViewData["Title"] = "Environment";
@@ -50,6 +49,14 @@
                 <tr>
                     <th scope="row">ProcessWorkingSet</th>
                     <td>@Model.ProcessWorkingSet</td>
+                </tr>
+                <tr>
+                    <th scope="row">ProcessRunningDuration</th>
+                    <td>@Model.ProcessRunningDuration</td>
+                </tr>
+                <tr>
+                    <th scope="row">TlsVersion</th>
+                    <td>@Model.TlsVersion</td>
                 </tr>
             </tbody>
         </table>

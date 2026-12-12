@@ -1,4 +1,4 @@
-# General rule to activate all analysis
+﻿# General rule to activate all analysis
 dotnet_analyzer_diagnostic.severity = error
 
 # I don't care about marking assemblies CLSCompliant
@@ -36,6 +36,9 @@ dotnet_diagnostic.IDE0058.severity = none
 
 # ConfigureAwait is useless in Asp NET Core
 dotnet_diagnostic.CA2007.severity = none
+
+# I don't mind about minor perf impact of using logger.LogInformation even though log information are not enabled by config
+dotnet_diagnostic.CA1873.severity = none
 
 # I use public nested classes
 dotnet_diagnostic.CA1034.severity = none
