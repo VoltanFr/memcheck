@@ -7,7 +7,7 @@ import { isValidDateTime } from '../Common.js';
 import { tellAxiosError } from '../Common.js';
 import { tellControllerSuccess } from '../Common.js';
 import { sortTagArray } from '../Common.js';
-import { decodeImageDefinition } from '../MarkdownConversion.js';
+import { clickedMarkdownImage } from '../MarkdownConversion.js';
 import { convertMarkdown } from '../MarkdownConversion.js';
 import { downloadMissingImages } from '../ImageDownloading.js';
 
@@ -281,12 +281,11 @@ const authoringApp = Vue.createApp({
         canAddSelectedUser() {
             return this.selectedUserToAdd && !this.cardContainsUserWithView(this.selectedUserToAdd.userId);
         },
-        onImageClickFunctionText() {
-            return 'const div = document.querySelector("#AuthoringMainDiv"); const thisApp=div.__vue_app__; const imageClicked=thisApp._component.methods.showImageFull;';
-        },
-        showImageFull(encodedImage) {
-            const image = decodeImageDefinition(encodedImage);
-            authoringAppInstance.currentFullScreenImage = image;
+        showImageFull(event) {
+            const image = clickedMarkdownImage(event, this.images);
+            if (!image)
+                return;
+            this.currentFullScreenImage = image;
             history.pushState('ShowingImageDetails', 'BackToCard');
         },
         removeUser(userId) {
@@ -405,7 +404,7 @@ const authoringApp = Vue.createApp({
         },
         renderedTextForReview(text) {
             downloadMissingImages(text, this.images);
-            return convertMarkdown(text, this.isInFrench(), this.images, this.onImageClickFunctionText());
+            return convertMarkdown(text, this.isInFrench(), this.images);
         },
         frontSideIsDirty() {
             return this.card.frontSide !== this.originalCard.frontSide;
@@ -504,3 +503,4 @@ const authoringApp = Vue.createApp({
 });
 
 const authoringAppInstance = authoringApp.mount('#AuthoringMainDiv');
+document.getElementById('AuthoringMainDiv').addEventListener('click', authoringAppInstance.showImageFull);
