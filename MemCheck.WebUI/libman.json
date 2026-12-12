@@ -3,6 +3,11 @@
   "defaultProvider": "cdnjs",
     "libraries": [
         {
+            "library": "dompurify@3.5.1",
+            "destination": "wwwroot/lib/dompurify/",
+            "files": [ "purify.min.js" ]
+        },
+        {
             "library": "showdown@2.1.0",
             "destination": "wwwroot/lib/showdown/"
         },

@@ -3,7 +3,7 @@ import { BigSizeImage } from '../big-size-image.js';
 import { TagButton } from '../TagButton.js';
 import { CardRating } from '../CardRating.js';
 import { tellAxiosError } from '../Common.js';
-import { decodeImageDefinition } from '../MarkdownConversion.js';
+import { clickedMarkdownImage } from '../MarkdownConversion.js';
 import { convertMarkdown } from '../MarkdownConversion.js';
 import { downloadMissingImages } from '../ImageDownloading.js';
 import { toast } from '../Common.js';
@@ -90,12 +90,11 @@ const discussionApp = Vue.createApp({
         isInFrench() {
             return true; // Not sure what to do
         },
-        onImageClickFunctionText() {
-            return 'const div = document.querySelector("#DiscussionMainDiv"); const thisApp=div.__vue_app__; const imageClicked=thisApp._component.methods.showImageFull;';
-        },
-        showImageFull(encodedImage) {
-            const image = decodeImageDefinition(encodedImage);
-            discussionAppInstance.currentFullScreenImage = image;
+        showImageFull(event) {
+            const image = clickedMarkdownImage(event, this.images);
+            if (!image)
+                return;
+            this.currentFullScreenImage = image;
             history.pushState('ShowingImageDetails', 'BackToCard');
         },
         bigSizeImageLabelsLocalizer() {
@@ -136,7 +135,7 @@ const discussionApp = Vue.createApp({
         },
         renderedText(text) {
             downloadMissingImages(text, this.images);
-            return convertMarkdown(text, this.isInFrench(), this.images, this.onImageClickFunctionText());
+            return convertMarkdown(text, this.isInFrench(), this.images);
         },
         renderedNewEntry() {
             return this.renderedText(this.newEntryText);
@@ -175,3 +174,4 @@ const discussionApp = Vue.createApp({
 });
 
 const discussionAppInstance = discussionApp.mount('#DiscussionMainDiv');
+document.getElementById('DiscussionMainDiv').addEventListener('click', discussionAppInstance.showImageFull);
