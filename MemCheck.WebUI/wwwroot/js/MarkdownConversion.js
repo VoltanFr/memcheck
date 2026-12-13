@@ -96,16 +96,10 @@ function getMnesiosImageNamesFromSourceTextForSize(src, imageSize) {
     return images.map(match => { return match.groups.imageName; });
 }
 
-export function encodeImageDefinition(image) {
-    const imageStringified = JSON.stringify(image);
-    const result = btoa(unescape(encodeURIComponent(imageStringified))); // The stringified version contains double quotes, and may contain quotes (in the image name or description)
-    return result;
-}
-
-export function decodeImageDefinition(encodedImage) {
-    const decoded = decodeURIComponent(escape(atob(encodedImage)));
-    const result = JSON.parse(decoded);
-    return result;
+export function clickedMarkdownImage(event, images) {
+    if (event.target.matches?.(`.${imageDivCssClass} img`))
+        return images?.find(image => image.name === event.target.alt);
+    return undefined;
 }
 
 export function getMnesiosImageNamesFromSourceText(src) {
@@ -120,52 +114,47 @@ export function getMnesiosImageNamesFromSourceText(src) {
     return result;
 }
 
-// I use global variables because I need to access these values in replaceMnesiosImageWithBlob, to which I can not pass additional args. There has to be a better way
-let globalMnesiosImageDefinitions = [];
-let globalImageOnClickFunction = null;
-let globalCssClass = null;
-
-export function tell() {
-    alert('told');
+function escapeAttribute(value) {
+    return value.replaceAll('&', '&amp;').replaceAll("'", '&#39;');
 }
 
-function replaceMnesiosImageWithBlob(wholeMatch, _image, imageName, _sizePart, quote, _offset, _wholeInput) {
-    if (quote)
-        return wholeMatch;
-    const imageDefinitionFromGlobal = globalMnesiosImageDefinitions.find(imageDefinition => imageDefinition.name === imageName);
-    const blob = imageDefinitionFromGlobal ? (imageDefinitionFromGlobal.blob ? imageDefinitionFromGlobal.blob : '') : 'image unknown';
-    const base64 = encodeImageDefinition(imageDefinitionFromGlobal);
-    const alt = imageName.replace(/[']/g, '&#39;'); // Quotes would close the attribute value
-    return `<div class='${imageDivCssClass}'><img src='${blob}' alt='${alt}' class='${globalCssClass}' onclick='${globalImageOnClickFunction} imageClicked("${base64}");` + '\'/></div>';
+export function replaceMnesiosImagesWithBlobs(src, images) {
+    function replaceImage(cssClass) {
+        return (match, _image, name) => {
+            if (!name)
+                return match;
+            const image = images.find(item => item.name === name);
+            const blob = image ? image.blob || '' : 'image unknown';
+            return `<div class='${imageDivCssClass}'><img src='${escapeAttribute(blob)}' alt='${escapeAttribute(name)}' class='${cssClass}'/></div>`;
+        };
+    }
+
+    return src.replace(imageNameRegExp(), replaceImage(markDownImageCssClassMedium))
+        .replace(imageNameRegExp(imageSizeMedium), replaceImage(markDownImageCssClassMedium))
+        .replace(imageNameRegExp(imageSizeSmall), replaceImage(markDownImageCssClassSmall))
+        .replace(imageNameRegExp(imageSizeBig), replaceImage(markDownImageCssClassBig));
 }
 
-export function replaceMnesiosImagesWithBlobs(src, mnesiosImageDefinitions, methodToCallOnClick) {
-    // mnesiosImageDefinitions is an array of {name: image name, blob: the blob to use a image definition}
-    globalMnesiosImageDefinitions = mnesiosImageDefinitions;
-    globalImageOnClickFunction = methodToCallOnClick;
-    globalCssClass = markDownImageCssClassMedium;
-    let result = src.replace(imageNameRegExp(), replaceMnesiosImageWithBlob);
-    result = result.replace(imageNameRegExp(imageSizeMedium), replaceMnesiosImageWithBlob);
-    globalCssClass = markDownImageCssClassSmall;
-    result = result.replace(imageNameRegExp(imageSizeSmall), replaceMnesiosImageWithBlob);
-    globalCssClass = markDownImageCssClassBig;
-    result = result.replace(imageNameRegExp(imageSizeBig), replaceMnesiosImageWithBlob);
-    return result;
-}
-
-export function convertMarkdown(src, beautifyForFrench, mnesiosImageDefinitions, methodToCallOnClick) {
+export function convertMarkdown(src, beautifyForFrench, mnesiosImageDefinitions) {
     // mnesiosImageDefinitions is an array of {name: image name, blob: the blob to use a image definition}
     try {
-        const textWithMnesiosImageBlobs = mnesiosImageDefinitions ? replaceMnesiosImagesWithBlobs(src, mnesiosImageDefinitions, methodToCallOnClick) : src;
+        const textWithMnesiosImageBlobs = mnesiosImageDefinitions ? replaceMnesiosImagesWithBlobs(src, mnesiosImageDefinitions) : src;
         const beautifiedText = beautifyForFrench ? beautifyTextForFrench(textWithMnesiosImageBlobs) : textWithMnesiosImageBlobs;
         const converter = new showdown.Converter({ tables: true });
         converter.setOption('openLinksInNewWindow', 'true');
         converter.setOption('simplifiedAutoLink', 'true');
         converter.setOption('simpleLineBreaks', 'true');
         converter.setOption('noHeaderId', 'true');  // For size gain, even if minor
-        return converter.makeHtml(beautifiedText);
+        return DOMPurify.sanitize(converter.makeHtml(beautifiedText), {
+            ALLOWED_TAGS: ['a', 'blockquote', 'br', 'code', 'del', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                'hr', 'img', 'li', 'ol', 'p', 'pre', 'span', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'th', 'thead', 'tr', 'ul'],
+            ALLOWED_ATTR: ['alt', 'class', 'href', 'rel', 'src', 'start', 'target', 'title'],
+            ALLOW_DATA_ATTR: false,
+            // Allow HTTP(S), email and relative paths. DOMPurify also permits data images on img.
+            ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^:/?#]*(?:[/?#]|$))/i,
+        });
     }
     catch {
-        return src;
+        return String(src).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     }
 }
