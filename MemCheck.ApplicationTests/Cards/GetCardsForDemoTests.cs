@@ -237,7 +237,7 @@ public class GetCardsForDemoTests
         Assert.AreEqual(4, resultCard.AverageRating);
         Assert.AreEqual(2, resultCard.CountOfUserRatings);
         Assert.IsFalse(resultCard.IsInFrench);
-        CollectionAssert.AreEquivalent(new[] { tagName, otherTagName }, resultCard.Tags.ToArray());
+        Assert.AreEquivalent(new[] { tagName, otherTagName }, resultCard.Tags);
     }
     [TestMethod()]
     public async Task RightRating()
@@ -265,7 +265,7 @@ public class GetCardsForDemoTests
         var request = new GetCardsForDemo.Request(tagId, Array.Empty<Guid>(), 4);
         var result = (await new GetCardsForDemo(dbContext.AsCallContext()).RunAsync(request)).Cards.Select(c => c.CardId).ToImmutableHashSet();
 
-        CollectionAssert.IsSubsetOf(cardsWithRating4, result);
+        Assert.IsTrue(cardsWithRating4.All(result.Contains));
         var cardNotWithRating4 = result.Single(card => !cardsWithRating4.Contains(card));
         Assert.IsTrue(cardsWithRating3.Contains(cardNotWithRating4));
     }
@@ -296,17 +296,17 @@ public class GetCardsForDemoTests
         var firstRunDate = RandomHelper.Date();
         var firstRunCards = (await new GetCardsForDemo(dbContext.AsCallContext(), firstRunDate).RunAsync(request)).Cards.Select(c => c.CardId).ToImmutableHashSet();
         Assert.AreEqual(requestCardCount, firstRunCards.Count);
-        CollectionAssert.IsSubsetOf(firstRunCards, cardsWithRating5);
+        Assert.IsTrue(firstRunCards.All(cardsWithRating5.Contains));
 
         var secondRunDate = RandomHelper.Date();
         var secondRunCards = (await new GetCardsForDemo(dbContext.AsCallContext(), secondRunDate).RunAsync(request)).Cards.Select(c => c.CardId).ToImmutableHashSet();
         Assert.AreEqual(requestCardCount, secondRunCards.Count);
-        CollectionAssert.IsSubsetOf(secondRunCards, cardsWithRating5);
+        Assert.IsTrue(secondRunCards.All(cardsWithRating5.Contains));
 
         var thirdRunDate = RandomHelper.Date();
         var thirdRunCards = (await new GetCardsForDemo(dbContext.AsCallContext(), thirdRunDate).RunAsync(request)).Cards.Select(c => c.CardId).ToImmutableHashSet();
         Assert.HasCount(requestCardCount, thirdRunCards);
-        CollectionAssert.IsSubsetOf(thirdRunCards, cardsWithRating5);
+        Assert.IsTrue(thirdRunCards.All(cardsWithRating5.Contains));
 
         Assert.IsFalse(firstRunCards.SetEquals(secondRunCards));
         Assert.IsFalse(firstRunCards.SetEquals(thirdRunCards));

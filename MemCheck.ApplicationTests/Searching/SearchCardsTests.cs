@@ -637,8 +637,8 @@ public class SearchCardsTests
             {
                 var card1FromResults = result.Cards.Single(card => card.CardId == card1Id);
                 Assert.AreEqual(2, card1FromResults.DeckInfo.Length);
-                CollectionAssert.Contains(card1FromResults.DeckInfo.Select(deckInfo => deckInfo.DeckId).ToList(), user1Deck1Id);
-                CollectionAssert.Contains(card1FromResults.DeckInfo.Select(deckInfo => deckInfo.DeckId).ToList(), user1Deck2Id);
+                Assert.Contains(user1Deck1Id, card1FromResults.DeckInfo.Select(deckInfo => deckInfo.DeckId));
+                Assert.Contains(user1Deck2Id, card1FromResults.DeckInfo.Select(deckInfo => deckInfo.DeckId));
             }
             {
                 var card2FromResults = result.Cards.Single(card => card.CardId == card2Id);

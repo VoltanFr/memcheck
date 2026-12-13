@@ -69,12 +69,12 @@ public class GetCardVersionsTests
         Assert.AreEqual(versionDate, version.VersionUtcDate);
         Assert.AreEqual(versionDescription, version.VersionDescription);
         Assert.AreEqual(6, version.ChangedFieldNames.Count());
-        CollectionAssert.Contains(version.ChangedFieldNames.ToList(), GetCardVersions.LanguageName);
-        CollectionAssert.Contains(version.ChangedFieldNames.ToList(), GetCardVersions.UsersWithView);
-        CollectionAssert.Contains(version.ChangedFieldNames.ToList(), GetCardVersions.FrontSide);
-        CollectionAssert.Contains(version.ChangedFieldNames.ToList(), GetCardVersions.BackSide);
-        CollectionAssert.Contains(version.ChangedFieldNames.ToList(), GetCardVersions.AdditionalInfo);
-        CollectionAssert.Contains(version.ChangedFieldNames.ToList(), GetCardVersions.References);
+        Assert.Contains(GetCardVersions.LanguageName, version.ChangedFieldNames);
+        Assert.Contains(GetCardVersions.UsersWithView, version.ChangedFieldNames);
+        Assert.Contains(GetCardVersions.FrontSide, version.ChangedFieldNames);
+        Assert.Contains(GetCardVersions.BackSide, version.ChangedFieldNames);
+        Assert.Contains(GetCardVersions.AdditionalInfo, version.ChangedFieldNames);
+        Assert.Contains(GetCardVersions.References, version.ChangedFieldNames);
     }
     [TestMethod()]
     public async Task TwoVersions()

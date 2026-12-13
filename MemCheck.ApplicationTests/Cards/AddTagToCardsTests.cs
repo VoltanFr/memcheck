@@ -159,7 +159,7 @@ public class AddTagToCardsTests
             var cardsFromDb = dbContext.Cards.AsNoTracking().Where(card => cards.Contains(card.Id)).Include(card => card.TagsInCards);
             Assert.AreEqual(cards.Length, cardsFromDb.Count());
             foreach (var cardFromDb in cardsFromDb)
-                CollectionAssert.Contains(cardFromDb.TagsInCards.Select(tag => tag.TagId).ToArray(), tagToAddId);
+                Assert.Contains(tagToAddId, cardFromDb.TagsInCards.Select(tag => tag.TagId));
         }
     }
     [TestMethod()]
@@ -178,7 +178,7 @@ public class AddTagToCardsTests
         using (var dbContext = new MemCheckDbContext(db))
         {
             var cardFromDb = dbContext.Cards.AsNoTracking().Include(card => card.TagsInCards).Include(card => card.VersionCreator).Single();
-            CollectionAssert.Contains(cardFromDb.TagsInCards.Select(tag => tag.TagId).ToArray(), tag1Id);
+            Assert.Contains(tag1Id, cardFromDb.TagsInCards.Select(tag => tag.TagId));
             Assert.Contains(tag1Name, cardFromDb.VersionDescription);
             Assert.AreEqual(CardVersionType.Changes, cardFromDb.VersionType);
             Assert.AreEqual(user.Id, cardFromDb.VersionCreator.Id);
@@ -196,9 +196,9 @@ public class AddTagToCardsTests
         using (var dbContext = new MemCheckDbContext(db))
         {
             var cardFromDb = dbContext.Cards.AsNoTracking().Include(card => card.TagsInCards).Single();
-            var tagsInCard = cardFromDb.TagsInCards.Select(tag => tag.TagId).ToArray();
-            CollectionAssert.Contains(tagsInCard, tag1Id);
-            CollectionAssert.Contains(tagsInCard, tag2Id);
+            var tagsInCard = cardFromDb.TagsInCards.Select(tag => tag.TagId);
+            Assert.Contains(tag1Id, tagsInCard);
+            Assert.Contains(tag2Id, tagsInCard);
             Assert.Contains(tag2Name, cardFromDb.VersionDescription);
             Assert.AreEqual(CardVersionType.Changes, cardFromDb.VersionType);
 
@@ -257,7 +257,7 @@ public class AddTagToCardsTests
         using (var dbContext = new MemCheckDbContext(db))
         {
             var cardFromDb = dbContext.Cards.AsNoTracking().Include(card => card.TagsInCards).Single();
-            CollectionAssert.Contains(cardFromDb.TagsInCards.Select(tag => tag.TagId).ToArray(), persoTagId);
+            Assert.Contains(persoTagId, cardFromDb.TagsInCards.Select(tag => tag.TagId));
         }
     }
 }

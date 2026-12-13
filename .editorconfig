@@ -9,6 +9,7 @@ max_line_length = 500
 
 [*.cs]
 dotnet_analyzer_diagnostic.severity = error
+dotnet_diagnostic.CS8019.severity = error
 dotnet_style_namespace_match_folder = true
 dotnet_sort_system_directives_first = true
 dotnet_style_qualification_for_field = false
@@ -106,7 +107,7 @@ generated_code = true
 dotnet_diagnostic.CS8019.severity = none
 
 # Azure Functions generates this file with an unnecessary using directive; keep CS8019 enabled elsewhere.
-[GeneratedFunctionExecutor.g.cs]
+[**/GeneratedFunctionExecutor.g.cs]
 generated_code = true
 dotnet_diagnostic.CS8019.severity = none
 
