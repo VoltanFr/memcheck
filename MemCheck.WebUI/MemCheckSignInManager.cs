@@ -13,6 +13,16 @@ public class MemCheckSignInManager : SignInManager<MemCheckUser>
     public MemCheckSignInManager(UserManager<MemCheckUser> userManager, IHttpContextAccessor contextAccessor, IUserClaimsPrincipalFactory<MemCheckUser> claimsFactory, IOptions<IdentityOptions> optionsAccessor, ILogger<SignInManager<MemCheckUser>> logger, IAuthenticationSchemeProvider schemes, IUserConfirmation<MemCheckUser> confirmation) : base(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
     {
     }
+    public override async Task<bool> CanSignInAsync(MemCheckUser user)
+    {
+        if (!await base.CanSignInAsync(user))
+            return false;
+
+        // Enable lockout for accounts created before the policy changed.
+        return await UserManager.GetLockoutEnabledAsync(user)
+            || (await UserManager.SetLockoutEnabledAsync(user, true)).Succeeded;
+    }
+
     public override Task SignOutAsync()
     {
         //MemCheckRequestCultureProvider.AddCultureCookie(Context.Features, Context.Response, MemCheckRequestCultureProvider.French.Name, true);
