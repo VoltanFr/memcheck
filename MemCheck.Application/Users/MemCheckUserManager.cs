@@ -54,7 +54,9 @@ public sealed class MemCheckUserManager : UserManager<MemCheckUser>
     {
         options.SignIn.RequireConfirmedAccount = true;
         options.User.RequireUniqueEmail = false;
-        options.Lockout.AllowedForNewUsers = false;
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     }
     public async Task<MemCheckUser> GetExistingUserAsync(ClaimsPrincipal principal)
     {

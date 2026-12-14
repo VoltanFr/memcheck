@@ -19,6 +19,26 @@ public class MemCheckUserManagerTests
     #endregion
 
     [TestMethod()]
+    public async Task FifthFailureLocksOnlyTheFailingAccount()
+    {
+        using var db = new MemCheckDbContext(DbHelper.GetEmptyTestDB());
+        using var manager = UserHelper.GetUserManager(db);
+        var user = UserHelper.Create();
+        var other = UserHelper.Create();
+        Assert.IsTrue((await manager.CreateAsync(user)).Succeeded);
+        Assert.IsTrue((await manager.CreateAsync(other)).Succeeded);
+        Assert.IsTrue(await manager.GetLockoutEnabledAsync(user));
+        Assert.AreEqual(TimeSpan.FromMinutes(15), manager.Options.Lockout.DefaultLockoutTimeSpan);
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            Assert.IsFalse(await manager.IsLockedOutAsync(user));
+            Assert.IsTrue((await manager.AccessFailedAsync(user)).Succeeded);
+        }
+        Assert.IsTrue(await manager.IsLockedOutAsync(user));
+        Assert.IsFalse(await manager.IsLockedOutAsync(other));
+    }
+
+    [TestMethod()]
     public async Task NameTooLong()
     {
         var db = DbHelper.GetEmptyTestDB();
@@ -329,7 +349,7 @@ public class MemCheckUserManagerTests
             Assert.AreEqual(userToCreate.Email, userFromDb.Email);
             Assert.IsNull(userFromDb.DeletionDate);
             Assert.IsTrue(userFromDb.EmailConfirmed);
-            Assert.IsFalse(userFromDb.LockoutEnabled);
+            Assert.IsTrue(userFromDb.LockoutEnabled);
             Assert.IsNull(userFromDb.LockoutEnd);
             Assert.IsNotNull(userFromDb.PasswordHash);
 
@@ -375,7 +395,7 @@ public class MemCheckUserManagerTests
                 Assert.AreEqual(user1.Email, user1FromDb.Email);
                 Assert.IsNull(user1FromDb.DeletionDate);
                 Assert.IsTrue(user1FromDb.EmailConfirmed);
-                Assert.IsFalse(user1FromDb.LockoutEnabled);
+                Assert.IsTrue(user1FromDb.LockoutEnabled);
                 Assert.IsNull(user1FromDb.LockoutEnd);
 
                 var user1Decks = await new GetUserDecks(dbContext.AsCallContext()).RunAsync(new GetUserDecks.Request(user1.Id));
@@ -393,7 +413,7 @@ public class MemCheckUserManagerTests
                 Assert.AreEqual(user2.Email, user2FromDb.Email);
                 Assert.IsNull(user2FromDb.DeletionDate);
                 Assert.IsTrue(user2FromDb.EmailConfirmed);
-                Assert.IsFalse(user2FromDb.LockoutEnabled);
+                Assert.IsTrue(user2FromDb.LockoutEnabled);
                 Assert.IsNull(user2FromDb.LockoutEnd);
 
                 var user2Decks = await new GetUserDecks(dbContext.AsCallContext()).RunAsync(new GetUserDecks.Request(user2.Id));
