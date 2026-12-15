@@ -68,6 +68,7 @@ public sealed class Startup
     }
     public void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<LoginRateLimitFilter>();
         services.AddLocalization(option => option.ResourcesPath = "Resources");
         services.AddMvc(option =>
         {
