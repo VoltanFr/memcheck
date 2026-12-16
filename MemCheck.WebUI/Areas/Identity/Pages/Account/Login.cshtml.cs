@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 namespace MemCheck.WebUI.Areas.Identity.Pages.Account;
 
 [AllowAnonymous]
+[ServiceFilter(typeof(LoginRateLimitFilter))]
 public class LoginModel : PageModel
 {
     #region Fields
