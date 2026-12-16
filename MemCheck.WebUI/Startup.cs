@@ -18,6 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace MemCheck.WebUI;
@@ -115,6 +117,17 @@ public sealed class Startup
             .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
             .AddDataAnnotationsLocalization();
 
+        services.Configure<SecurityStampValidatorOptions>(options =>
+        {
+            options.OnRefreshingPrincipal = context =>
+            {
+                if (context.CurrentPrincipal?.HasClaim("amr", "mfa") == true
+                    && context.NewPrincipal?.Identity is ClaimsIdentity identity && !identity.HasClaim("amr", "mfa"))
+                    identity.AddClaim(new Claim("amr", "mfa"));
+                return Task.CompletedTask;
+            };
+        });
+
         services.ConfigureApplicationCookie(options =>
         {
             options.LoginPath = "/Identity/Account/Login";
@@ -122,6 +135,33 @@ public sealed class Startup
             options.AccessDeniedPath = "/Identity/Account/AccessDenied";
             options.ExpireTimeSpan = TimeSpan.FromDays(10);
             options.SlidingExpiration = true;
+            var validateStamp = options.Events.OnValidatePrincipal;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                await validateStamp(context);
+                var principal = context.Principal;
+                if (principal == null)
+                    return;
+
+                var services = context.HttpContext.RequestServices;
+                var users = services.GetRequiredService<UserManager<MemCheckUser>>();
+                if (principal.IsInRole(IRoleChecker.AdminRoleName))
+                {
+                    // Invalidate pre-enrollment cookies and revoked keys immediately.
+                    var signIn = services.GetRequiredService<SignInManager<MemCheckUser>>();
+                    if (!principal.HasClaim("amr", "mfa") || await signIn.ValidateSecurityStampAsync(principal) == null)
+                        context.RejectPrincipal();
+                    return;
+                }
+
+                // Some application checks read roles from the DB. Reject stale cookies after promotion.
+                var db = services.GetRequiredService<MemCheckDbContext>();
+                var admin = users.NormalizeName(IRoleChecker.AdminRoleName);
+                if (!Guid.TryParse(users.GetUserId(principal), out var id)
+                    || await db.UserRoles.AnyAsync(link => link.UserId == id
+                        && db.Roles.Any(role => role.Id == link.RoleId && role.NormalizedName == admin)))
+                    context.RejectPrincipal();
+            };
         });
 
         services.Configure<CookiePolicyOptions>(options =>
