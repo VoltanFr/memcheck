@@ -1,4 +1,5 @@
-﻿using MemCheck.Domain;
+﻿using MemCheck.Application.QueryValidation;
+using MemCheck.Domain;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -18,10 +19,18 @@ public class MemCheckSignInManager : SignInManager<MemCheckUser>
         if (!await base.CanSignInAsync(user))
             return false;
 
+        if (await UserManager.GetTwoFactorEnabledAsync(user)
+            && (!await UserManager.IsEmailConfirmedAsync(user) || string.IsNullOrWhiteSpace(user.Email)))
+            return false;
+
         // Enable lockout for accounts created before the policy changed.
         return await UserManager.GetLockoutEnabledAsync(user)
             || (await UserManager.SetLockoutEnabledAsync(user, true)).Succeeded;
     }
+
+    public override async Task<bool> IsTwoFactorClientRememberedAsync(MemCheckUser user) =>
+        !await UserManager.IsInRoleAsync(user, IRoleChecker.AdminRoleName)
+        && await base.IsTwoFactorClientRememberedAsync(user);
 
     public override Task SignOutAsync()
     {

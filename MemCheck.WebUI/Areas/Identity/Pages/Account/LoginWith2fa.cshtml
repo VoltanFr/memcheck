@@ -1,0 +1,16 @@
+@page
+@model LoginWith2faModel
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@{
+    ViewData["Title"] = Localizer["EmailCode"];
+    ViewData["HelpPage"] = "/account";
+}
+<div class="login-maindiv">
+    <form method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <label asp-for="Code">@Localizer["EmailCode"]</label>
+        <input asp-for="Code" type="password" maxlength="6" autocomplete="one-time-code" inputmode="numeric" class="form-control" />
+        <button type="submit" class="btn btn-primary">@Localizer["Verify"]</button>
+        <a asp-page="./Login">@Localizer["Restart"]</a>
+    </form>
+</div>

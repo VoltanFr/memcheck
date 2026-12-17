@@ -1,13 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<VersionPrefix>0.194.16</VersionPrefix>
+		<VersionPrefix>0.194.17</VersionPrefix>
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
     </PropertyGroup>
 
     <ItemGroup Label="Package references">
-		<!--<PackageReference Include="Azure.Communication.Email" />-->
+		<PackageReference Include="Azure.Communication.Email" />
 		<PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" />
 		<!--<PackageReference Include="Microsoft.EntityFrameworkCore.Design" />-->
 		<PackageReference Include="Newtonsoft.Json" />
