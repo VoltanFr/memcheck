@@ -6,6 +6,39 @@
 }
 
 <div class="container">
+    <section class="mb-4">
+        <h4>Two-factor authentication for @User.Identity?.Name</h4>
+        @if (Model.Error != null)
+        {
+            <p class="alert alert-danger" role="alert">@Model.Error</p>
+        }
+        @if (Model.Enabled)
+        {
+            <p class="text-success">Enabled. Your authenticator app is required at sign-in.</p>
+        }
+        else if (Model.SetupKey == null)
+        {
+            <p>Optional. Confirm your password to set up an authenticator app for your account.</p>
+            <form method="post" asp-page-handler="Start">
+                <label for="password">Current password</label>
+                <input class="form-control mb-2" id="password" name="password" type="password" autocomplete="current-password" required />
+                <button class="btn btn-primary" type="submit">Set up two-factor authentication</button>
+            </form>
+        }
+        else
+        {
+            <p>Add a time-based account in your authenticator app using this private key.</p>
+            <p><code>@Model.SetupKey</code></p>
+            <p>Enter the six-digit code within 10 minutes. After activation you will need to sign in again.</p>
+            <form method="post" asp-page-handler="Enable">
+                <input type="hidden" name="ticket" value="@Model.Ticket" />
+                <label for="code">Authenticator code</label>
+                <input class="form-control mb-2" id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required />
+                <button class="btn btn-primary" type="submit">Enable two-factor authentication</button>
+                <a class="btn btn-link" asp-page="./Index">Cancel</a>
+            </form>
+        }
+    </section>
     <div class="section" style="padding-bottom:30px">
         <h4>@ViewData["Title"]</h4>
         <table class="table table-striped">
