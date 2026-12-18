@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <AzureFunctionsVersion>v4</AzureFunctionsVersion>
-        <VersionPrefix>0.33.7</VersionPrefix>
+        <VersionPrefix>0.34.0</VersionPrefix>
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
     </PropertyGroup>
@@ -9,7 +9,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker" />
-        <PackageReference Include="Microsoft.Azure.Functions.Worker.ApplicationInsights" />
+        <PackageReference Include="Microsoft.Azure.Functions.Worker.OpenTelemetry" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Abstractions" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Storage" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
