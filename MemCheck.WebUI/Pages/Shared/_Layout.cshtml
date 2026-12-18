@@ -4,6 +4,7 @@
 @using MemCheck.Application.QueryValidation;
 @inject SignInManager<MemCheckUser> SignInManager
 @inject UserManager<MemCheckUser> UserManager
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @inject IViewLocalizer Localizer
 
 <!DOCTYPE html>
@@ -11,6 +12,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <title>Mnesios - @ViewData["Title"]</title>
 
     <environment include="Development">
@@ -165,6 +167,7 @@
             <script src="~/lib/vant/vant.min.js" asp-append-version="true"></script>
         </environment>
 
+        <script src="~/js/Antiforgery.js" asp-append-version="true"></script>
         <script type="module" src="~/js/Common.js" asp-append-version="true"></script>
         <script type="module" src="~/js/MarkdownConversion.js" asp-append-version="true"></script>
         <script type="module" src="~/js/site.js" asp-append-version="true"></script>
