@@ -120,4 +120,6 @@
   <data name="InvalidLoginAttempt" xml:space="preserve">
     <value>Échec de connexion.</value>
   </data>
+  <data name="CodeUnavailable"><value>Impossible d’envoyer le code. Attendez 30 secondes avant de réessayer.</value></data>
+  <data name="InvalidEmailCode"><value>Code incorrect ou expiré.</value></data>
 </root>
