@@ -9,7 +9,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker" />
-        <PackageReference Include="Microsoft.Azure.Functions.Worker.ApplicationInsights" />
+        <PackageReference Include="Microsoft.Azure.Functions.Worker.OpenTelemetry" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Abstractions" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Storage" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
