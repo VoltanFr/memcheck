@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
@@ -83,10 +82,6 @@ public abstract class AbstractMemCheckAzureFunction
             }
             else
                 logger.LogError("No inner");
-            logger.LogError("****** Env vars");
-            var envVars = Environment.GetEnvironmentVariables();
-            foreach (DictionaryEntry envVar in envVars)
-                logger.LogError("'{EnvVarKey}'='{EnvVarValue}'", envVar.Key, envVar.Value);
             throw;
         }
     }
