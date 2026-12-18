@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 
 namespace MemCheck.WebUI.Controllers;
 
-[AutoValidateAntiforgeryToken]
 public abstract class MemCheckController : Controller, ILocalized
 {
     #region Fields
