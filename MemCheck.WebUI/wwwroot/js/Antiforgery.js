@@ -1,4 +1,5 @@
 axios.interceptors.request.use(config => {
+    // AutoValidateAntiforgeryToken skips these methods, so avoid reading and sending the token.
     if (['get', 'head', 'options', 'trace'].includes(config.method))
         return config;
 
