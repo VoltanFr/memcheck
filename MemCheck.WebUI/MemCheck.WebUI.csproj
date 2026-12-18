@@ -7,7 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup Label="Package references">
-		<PackageReference Include="Azure.Communication.Email" />
+		<!--<PackageReference Include="Azure.Communication.Email" />-->
 		<PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" />
 		<!--<PackageReference Include="Microsoft.EntityFrameworkCore.Design" />-->
 		<PackageReference Include="Newtonsoft.Json" />

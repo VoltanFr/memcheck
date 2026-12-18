@@ -1,5 +1,4 @@
 using Azure;
-using Azure.Communication.Email;
 using MemCheck.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
@@ -11,8 +10,7 @@ namespace MemCheck.WebUI;
 
 public sealed class EmailCodeSender : IDisposable
 {
-    private readonly EmailClient client;
-    private readonly string from;
+    private readonly IMemCheckMailSender sender;
     private readonly IStringLocalizer<EmailCodeSender> localizer;
     private readonly PartitionedRateLimiter<(Guid UserId, bool Setup)> limiter =
         PartitionedRateLimiter.Create<(Guid, bool), (Guid, bool)>(key =>
@@ -22,10 +20,9 @@ public sealed class EmailCodeSender : IDisposable
                 Window = TimeSpan.FromSeconds(30)
             }));
 
-    public EmailCodeSender(EmailClient client, IMemCheckMailSender sender, IStringLocalizer<EmailCodeSender> localizer)
+    public EmailCodeSender(IMemCheckMailSender sender, IStringLocalizer<EmailCodeSender> localizer)
     {
-        this.client = client;
-        from = sender.SenderAddress.Address;
+        this.sender = sender;
         this.localizer = localizer;
     }
 
@@ -47,11 +44,8 @@ public sealed class EmailCodeSender : IDisposable
         var text = localizer[setup ? "Setup" : "Login", code].Value;
         try
         {
-            // The general mail sender adds a BCC. Codes must go to the confirmed mailbox alone.
-            var operation = await client.SendAsync(WaitUntil.Completed, from, user.Email,
-                localizer["Subject"].Value, htmlContent: null, plainTextContent: text);
-            if (operation.HasValue && operation.Value.Status == EmailSendStatus.Succeeded)
-                return true;
+            await sender.SendAsync(user.GetEmail(), localizer["Subject"].Value, text);
+            return true;
         }
         catch (RequestFailedException)
         {

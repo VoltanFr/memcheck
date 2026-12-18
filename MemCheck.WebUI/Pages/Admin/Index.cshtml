@@ -8,6 +8,7 @@
 <div class="container">
     <section class="mb-4">
         <h4>Two-factor authentication for @User.Identity?.Name</h4>
+        <p>The site’s configured BCC mailbox also receives your setup and sign-in codes.</p>
         @if (Model.Error != null)
         {
             <p class="alert alert-danger" role="alert">@Model.Error</p>

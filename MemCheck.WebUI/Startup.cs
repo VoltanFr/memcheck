@@ -99,7 +99,6 @@ public sealed class Startup
         var authorizationBuilder = services.AddAuthorizationBuilder();
         authorizationBuilder.AddPolicy("AdminPolicy", policy => policy.RequireRole(IRoleChecker.AdminRoleName));
 
-        services.AddSingleton(_ => new Azure.Communication.Email.EmailClient(appSettings.AzureMailConnectionString));
         services.AddSingleton<EmailCodeSender>();
         services.AddSingleton<IMemCheckMailSender>(s => new AzureMailSender(appSettings.AzureMailConnectionString, appSettings.RecipientToAddInBccOfAllMails));
 
