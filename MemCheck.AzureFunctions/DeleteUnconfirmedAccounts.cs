@@ -26,7 +26,7 @@ public sealed class DeleteUnconfirmedAccounts : AbstractMemCheckAzureFunction
         var accounts = await UnconfirmedAccountCleanup.PreviewAsync(NewCallContext(), BotUserId, StartTime);
         var report = new StringBuilder()
             .Append("<p><strong>Dry run. No accounts were changed.</strong></p>")
-            .Append(CultureInfo.InvariantCulture, $"<p>Accounts that would be anonymized: {accounts.Count} (oldest first, daily limit 100, unconfirmed for more than 30 days).</p>");
+            .Append(CultureInfo.InvariantCulture, $"<p>Accounts that would be permanently deleted: {accounts.Count} (oldest first, daily limit 100, unconfirmed for more than 30 days).</p>");
         if (accounts.Count > 0)
         {
             report.Append("<table><tr><th>Username</th><th>Account ID</th><th>Registered (UTC)</th></tr>");

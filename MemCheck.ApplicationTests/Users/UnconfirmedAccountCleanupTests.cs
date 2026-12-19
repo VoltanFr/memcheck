@@ -36,6 +36,16 @@ public class UnconfirmedAccountCleanupTests
         (await RegisterAsync()).LastSeenUtcDate = now.AddDays(-29);
         (await RegisterAsync()).RegistrationUtcDate = now.AddDays(-30);
         (await RegisterAsync()).RegistrationUtcDate = DateTime.MinValue;
+        var formerContributor = await RegisterAsync();
+        db.TagPreviousVersions.Add(new TagPreviousVersion
+        {
+            Tag = Guid.NewGuid(),
+            CreatingUser = formerContributor,
+            Name = "Archived",
+            Description = "Previous tag",
+            VersionDescription = "Created",
+            VersionUtcDate = now.AddDays(-30)
+        });
         var active = await RegisterAsync();
         (await db.Decks.SingleAsync(d => d.Owner.Id == active.Id)).Description = "Custom";
         await db.SaveChangesAsync();
