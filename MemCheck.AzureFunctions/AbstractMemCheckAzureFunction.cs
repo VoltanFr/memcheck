@@ -91,10 +91,10 @@ public abstract class AbstractMemCheckAzureFunction
         if (connectionString == null)
             throw new InvalidOperationException("'AzureMailConnectionString' environment variable is not set");
 
-        var recipientToAddInBccOfAllMails = Environment.GetEnvironmentVariable("RecipientToAddInBccOfAllMails");
-        if (recipientToAddInBccOfAllMails == null)
+        var administrativeMailbox = Environment.GetEnvironmentVariable("RecipientToAddInBccOfAllMails");
+        if (administrativeMailbox == null)
             throw new InvalidOperationException("'RecipientToAddInBccOfAllMails' environment variable is not set");
-        return new AzureMailSender(connectionString, recipientToAddInBccOfAllMails);
+        return new AzureMailSender(connectionString, administrativeMailbox);
     }
     protected CallContext NewCallContext()
     {

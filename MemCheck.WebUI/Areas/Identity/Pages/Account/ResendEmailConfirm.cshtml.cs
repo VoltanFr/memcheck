@@ -20,10 +20,10 @@ public class ResendEmailConfirmModel : PageModel
 {
     #region Fields
     private readonly UserManager<MemCheckUser> userManager;
-    private readonly IMemCheckMailSender emailSender;
+    private readonly AzureMailSender emailSender;
     private readonly IStringLocalizer<ResendEmailConfirmModel> localizer;
     #endregion
-    public ResendEmailConfirmModel(UserManager<MemCheckUser> userManager, IMemCheckMailSender emailSender, IStringLocalizer<ResendEmailConfirmModel> localizer)
+    public ResendEmailConfirmModel(UserManager<MemCheckUser> userManager, AzureMailSender emailSender, IStringLocalizer<ResendEmailConfirmModel> localizer)
     {
         this.userManager = userManager;
         this.emailSender = emailSender;
@@ -64,7 +64,7 @@ public class ResendEmailConfirmModel : PageModel
                 mailBody.Append(CultureInfo.InvariantCulture, $"<p>{localizer["AfterHyperLink"].Value}</p>");
                 mailBody.Append(CultureInfo.InvariantCulture, $"<p>{localizer["Final"].Value}</p>");
 
-                await emailSender.SendAsync(new MemCheckEmailAddress(Input.Email, user.GetUserName()), localizer["MailSubject"], mailBody.ToString());
+                await emailSender.SendAuthenticationAsync(new MemCheckEmailAddress(Input.Email, user.GetUserName()), localizer["MailSubject"], mailBody.ToString());
             }
         }
 

@@ -1,4 +1,5 @@
 using Azure;
+using MemCheck.AzureComponents;
 using MemCheck.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
@@ -10,7 +11,7 @@ namespace MemCheck.WebUI;
 
 public sealed class EmailCodeSender : IDisposable
 {
-    private readonly IMemCheckMailSender sender;
+    private readonly AzureMailSender sender;
     private readonly IStringLocalizer<EmailCodeSender> localizer;
     private readonly PartitionedRateLimiter<(Guid UserId, bool Setup)> limiter =
         PartitionedRateLimiter.Create<(Guid, bool), (Guid, bool)>(key =>
@@ -20,7 +21,7 @@ public sealed class EmailCodeSender : IDisposable
                 Window = TimeSpan.FromSeconds(30)
             }));
 
-    public EmailCodeSender(IMemCheckMailSender sender, IStringLocalizer<EmailCodeSender> localizer)
+    public EmailCodeSender(AzureMailSender sender, IStringLocalizer<EmailCodeSender> localizer)
     {
         this.sender = sender;
         this.localizer = localizer;
@@ -44,7 +45,7 @@ public sealed class EmailCodeSender : IDisposable
         var text = localizer[setup ? "Setup" : "Login", code].Value;
         try
         {
-            await sender.SendAsync(user.GetEmail(), localizer["Subject"].Value, text);
+            await sender.SendAuthenticationAsync(user.GetEmail(), localizer["Subject"].Value, text);
             return true;
         }
         catch (RequestFailedException)

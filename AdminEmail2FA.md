@@ -4,11 +4,9 @@ Cette variante de MemCheck.WebUI 0.194.17 part de la même version 0.194.16 que 
 
 ## Déploiement
 
-Aucun compte n’est activé automatiquement. Les tables Identity existantes suffisent. Les codes d’activation et de connexion suivent le circuit habituel de `IMemCheckMailSender`. Le titulaire reçoit le message à son adresse confirmée et la boîte configurée par `RecipientToAddInBccOfAllMails` en reçoit une copie intégrale en CCI.
+Aucun compte n’est activé automatiquement. Les tables Identity existantes suffisent. Les codes d’activation et de connexion, les liens de réinitialisation et les liens de confirmation sont envoyés uniquement au destinataire. Après succès déclaré par Azure, la boîte configurée par `RecipientToAddInBccOfAllMails` reçoit un avis distinct indiquant l’adresse du destinataire, sans code ni lien. Les autres messages conservent leur CCI.
 
-**Cette boîte reçoit à la fois les codes valides et les liens de réinitialisation de mot de passe.** Sa compromission peut donner accès aux comptes administrateurs. Restreindre les accès et les délégations, contrôler les règles de transfert et protéger cette boîte avec un facteur indépendant.
-
-En préproduction, configurer deux boîtes de test distinctes. Pour l’activation puis pour la connexion, vérifier que les deux reçoivent le même message, que le destinataire en CCI reste invisible et que le code ne peut être utilisé qu’une seule fois.
+En préproduction, utiliser deux boîtes distinctes. Vérifier ce comportement pour chaque type de message et contrôler que le code ne peut être utilisé qu’une seule fois.
 
 La fusion sur `master` déclenche le déploiement Azure. Attendre la mise à jour de toutes les instances avant toute activation. Les instances doivent partager la base et les clés ASP.NET Core Data Protection. Ne pas revenir à une version dépourvue du formulaire de code après les premières inscriptions.
 

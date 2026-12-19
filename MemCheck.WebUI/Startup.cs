@@ -102,7 +102,8 @@ public sealed class Startup
         authorizationBuilder.AddPolicy("AdminPolicy", policy => policy.RequireRole(IRoleChecker.AdminRoleName));
 
         services.AddSingleton<EmailCodeSender>();
-        services.AddSingleton<IMemCheckMailSender>(s => new AzureMailSender(appSettings.AzureMailConnectionString, appSettings.RecipientToAddInBccOfAllMails));
+        services.AddSingleton<IMemCheckMailSender>(s => s.GetRequiredService<AzureMailSender>());
+        services.AddSingleton(s => new AzureMailSender(appSettings.AzureMailConnectionString, appSettings.AdministrativeMailbox));
 
         services.AddRazorPages().AddRazorPagesOptions(config =>
             {
