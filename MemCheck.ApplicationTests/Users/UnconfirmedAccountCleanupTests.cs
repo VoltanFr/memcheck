@@ -13,11 +13,10 @@ namespace MemCheck.Application.Users;
 public class UnconfirmedAccountCleanupTests
 {
     [TestMethod]
-    public async Task OnlyUnusedExpiredAccountsAreAnonymizedOnce()
+    public async Task PreviewListsOnlyEligibleAccountsWithoutChangingThem()
     {
         var options = DbHelper.GetEmptyTestDB();
         using var db = new MemCheckDbContext(options);
-        using var manager = UserHelper.GetUserManager(db);
         var now = DateTime.UtcNow;
 
         async Task<MemCheckUser> RegisterAsync()
@@ -42,13 +41,20 @@ public class UnconfirmedAccountCleanupTests
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
-        Assert.AreEqual(1, await UnconfirmedAccountCleanup.RunAsync(context, manager, bot.Id, now));
-        db.ChangeTracker.Clear();
-        var deleted = await db.Users.SingleAsync(u => u.Id == expired.Id);
-        Assert.AreEqual(now, deleted.DeletionDate);
-        Assert.IsNull((await db.Users.SingleAsync(u => u.Id == admin.Id)).DeletionDate);
-        Assert.AreEqual(DeleteUserAccount.DeletedUserEmail, deleted.Email);
-        Assert.IsFalse(await db.Decks.AnyAsync(d => d.Owner.Id == expired.Id));
-        Assert.AreEqual(0, await UnconfirmedAccountCleanup.RunAsync(context, manager, bot.Id, now));
+        var expected = new UnconfirmedAccountCleanup.Candidate(expired.Id, expired.UserName, expired.RegistrationUtcDate);
+        for (var run = 0; run < 2; run++)
+        {
+            var preview = await UnconfirmedAccountCleanup.PreviewAsync(context, bot.Id, now);
+            Assert.AreEqual(1, preview.Count);
+            Assert.AreEqual(expected, preview[0]);
+            Assert.IsFalse(db.ChangeTracker.HasChanges());
+        }
+
+        using var verification = new MemCheckDbContext(options);
+        var unchanged = await verification.Users.SingleAsync(u => u.Id == expired.Id);
+        Assert.IsNull(unchanged.DeletionDate);
+        Assert.AreEqual(expired.Email, unchanged.Email);
+        Assert.AreEqual(expired.UserName, unchanged.UserName);
+        Assert.IsTrue(await verification.Decks.AnyAsync(d => d.Owner.Id == expired.Id));
     }
 }
