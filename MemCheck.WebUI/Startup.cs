@@ -103,7 +103,7 @@ public sealed class Startup
 
         services.AddSingleton<EmailCodeSender>();
         services.AddSingleton<IMemCheckMailSender>(s => s.GetRequiredService<AzureMailSender>());
-        services.AddSingleton(s => new AzureMailSender(appSettings.AzureMailConnectionString, appSettings.RecipientToAddInBccOfAllMails));
+        services.AddSingleton(s => new AzureMailSender(appSettings.AzureMailConnectionString, appSettings.SharedMailbox));
 
         services.AddRazorPages().AddRazorPagesOptions(config =>
             {

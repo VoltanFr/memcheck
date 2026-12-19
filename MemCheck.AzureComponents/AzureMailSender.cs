@@ -13,17 +13,17 @@ public sealed class AzureMailSender : IMemCheckMailSender
 {
     #region Fields
     private readonly EmailClient emailClient;
-    private readonly EmailAddress recipientToAddInBccOfAllMails;
+    private readonly EmailAddress sharedMailbox;
     #endregion
-    public AzureMailSender(string connectionString, string recipientToAddInBccOfAllMails)
-        : this(new EmailClient(connectionString), recipientToAddInBccOfAllMails)
+    public AzureMailSender(string connectionString, string sharedMailbox)
+        : this(new EmailClient(connectionString), sharedMailbox)
     {
     }
 
-    internal AzureMailSender(EmailClient client, string recipientToAddInBccOfAllMails)
+    internal AzureMailSender(EmailClient client, string sharedMailbox)
     {
         emailClient = client;
-        this.recipientToAddInBccOfAllMails = new EmailAddress(recipientToAddInBccOfAllMails);
+        this.sharedMailbox = new EmailAddress(sharedMailbox);
     }
     public async Task SendAsync(MemCheckEmailAddress recipient, string subject, string htmlMessage)
     {
@@ -31,7 +31,7 @@ public sealed class AzureMailSender : IMemCheckMailSender
     }
     public async Task SendAsync(IEnumerable<MemCheckEmailAddress> recipients, string subject, string htmlMessage)
     {
-        var addresses = new EmailRecipients(recipients.Select(r => new EmailAddress(r.Address, r.DisplayName)), bcc: recipientToAddInBccOfAllMails.AsArray());
+        var addresses = new EmailRecipients(recipients.Select(r => new EmailAddress(r.Address, r.DisplayName)), bcc: sharedMailbox.AsArray());
         await DeliverAsync(addresses, subject, htmlMessage).ConfigureAwait(false);
     }
 
@@ -43,7 +43,7 @@ public sealed class AzureMailSender : IMemCheckMailSender
         try
         {
             var notice = $"An authentication message was sent to {recipient.Address}.";
-            await DeliverAsync(new EmailRecipients(recipientToAddInBccOfAllMails.AsArray()),
+            await DeliverAsync(new EmailRecipients(sharedMailbox.AsArray()),
                 "MemCheck authentication", notice, System.Net.WebUtility.HtmlEncode(notice)).ConfigureAwait(false);
         }
         catch (Exception error) when (error is RequestFailedException or OperationCanceledException)
