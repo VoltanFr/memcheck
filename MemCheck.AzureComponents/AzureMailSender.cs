@@ -42,8 +42,9 @@ public sealed class AzureMailSender : IMemCheckMailSender
 
         try
         {
+            var notice = $"An authentication message was sent to {recipient.Address}.";
             await DeliverAsync(new EmailRecipients(recipientToAddInBccOfAllMails.AsArray()),
-                "MemCheck authentication", "An authentication message was sent to a user.").ConfigureAwait(false);
+                "MemCheck authentication", notice, System.Net.WebUtility.HtmlEncode(notice)).ConfigureAwait(false);
         }
         catch (Exception error) when (error is RequestFailedException or OperationCanceledException)
         {
@@ -51,9 +52,9 @@ public sealed class AzureMailSender : IMemCheckMailSender
         }
     }
 
-    private async Task DeliverAsync(EmailRecipients addresses, string subject, string body)
+    private async Task DeliverAsync(EmailRecipients addresses, string subject, string body, string? html = null)
     {
-        var content = new EmailContent(subject) { PlainText = body, Html = body };
+        var content = new EmailContent(subject) { PlainText = body, Html = html ?? body };
         var message = new EmailMessage(SenderAddress.Address, addresses, content);
         var operation = await emailClient.SendAsync(WaitUntil.Completed, message).ConfigureAwait(false);
         if (!operation.HasValue || operation.Value.Status != EmailSendStatus.Succeeded)

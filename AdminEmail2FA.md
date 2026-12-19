@@ -4,7 +4,7 @@ Cette variante de MemCheck.WebUI 0.194.17 part de la même version 0.194.16 que 
 
 ## Déploiement
 
-Aucun compte n’est activé automatiquement. Les tables Identity existantes suffisent. Les codes d’activation et de connexion, les liens de réinitialisation et les liens de confirmation sont envoyés uniquement au destinataire. Après succès déclaré par Azure, la boîte configurée par `RecipientToAddInBccOfAllMails` reçoit un avis générique distinct, sans identité, code ni lien. Les autres messages conservent leur CCI.
+Aucun compte n’est activé automatiquement. Les tables Identity existantes suffisent. Les codes d’activation et de connexion, les liens de réinitialisation et les liens de confirmation sont envoyés uniquement au destinataire. Après succès déclaré par Azure, la boîte configurée par `RecipientToAddInBccOfAllMails` reçoit un avis distinct indiquant l’adresse du destinataire, sans code ni lien. Les autres messages conservent leur CCI.
 
 En préproduction, utiliser deux boîtes distinctes. Vérifier ce comportement pour chaque type de message et contrôler que le code ne peut être utilisé qu’une seule fois.
 

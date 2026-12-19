@@ -48,8 +48,18 @@ public sealed class AzureMailSenderTests
         var notice = messages[1];
         Assert.AreEqual(Shared, notice.Recipients.To[0].Address);
         Assert.AreEqual("MemCheck authentication", notice.Content.Subject);
-        Assert.AreEqual("An authentication message was sent to a user.", notice.Content.Html);
+        Assert.AreEqual("An authentication message was sent to user@example.org.", notice.Content.Html);
         Assert.AreEqual(notice.Content.Html, notice.Content.PlainText);
+    }
+
+    [TestMethod]
+    public async Task NoticeEncodesAddressOnlyInHtml()
+    {
+        var recipient = new MemCheckEmailAddress("a&b@example.org", "Private name");
+        await CreateSender(EmailSendStatus.Succeeded).SendAuthenticationAsync(recipient, "code", "123456");
+        var notice = messages[1].Content;
+        Assert.AreEqual("An authentication message was sent to a&b@example.org.", notice.PlainText);
+        Assert.AreEqual("An authentication message was sent to a&amp;b@example.org.", notice.Html);
     }
 
     [TestMethod]
@@ -67,7 +77,7 @@ public sealed class AzureMailSenderTests
         await sender.SendAuthenticationAsync(user, "code", "123456");
         Assert.HasCount(2, messages);
         Assert.AreEqual("123456", messages[0].Content.PlainText);
-        Assert.AreEqual("An authentication message was sent to a user.", messages[1].Content.PlainText);
+        Assert.AreEqual("An authentication message was sent to user@example.org.", messages[1].Content.PlainText);
     }
 
     [TestMethod]
