@@ -45,7 +45,7 @@ public sealed class AzureMailSender : IMemCheckMailSender
             await DeliverAsync(new EmailRecipients(recipientToAddInBccOfAllMails.AsArray()),
                 "MemCheck authentication", "An authentication message was sent to a user.").ConfigureAwait(false);
         }
-        catch (RequestFailedException)
+        catch (Exception error) when (error is RequestFailedException or OperationCanceledException)
         {
             await Console.Error.WriteLineAsync("Authentication notification failed.").ConfigureAwait(false);
         }

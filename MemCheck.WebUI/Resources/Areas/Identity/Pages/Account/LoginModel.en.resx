@@ -120,5 +120,6 @@
   <data name="InvalidLoginAttempt" xml:space="preserve">
     <value>Invalid login attempt.</value>
   </data>
-  <data name="InvalidAuthenticatorCode"><value>Invalid or expired code.</value></data>
+  <data name="CodeUnavailable"><value>Unable to send the code. Wait 30 seconds before trying again.</value></data>
+  <data name="InvalidEmailCode"><value>Invalid or expired code.</value></data>
 </root>

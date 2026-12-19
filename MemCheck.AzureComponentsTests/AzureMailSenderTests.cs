@@ -3,6 +3,7 @@ using Azure.Communication.Email;
 using MemCheck.Domain;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,14 +19,19 @@ public sealed class AzureMailSenderTests
     private readonly MemCheckEmailAddress user = new("user@example.org", "User");
     private const string Shared = "shared@example.org";
 
-    private AzureMailSender CreateSender(EmailSendStatus status)
+    private AzureMailSender CreateSender(EmailSendStatus status, bool timeoutOnNotice = false)
     {
         var operation = new Mock<EmailSendOperation>();
         operation.SetupGet(o => o.HasValue).Returns(true);
         operation.SetupGet(o => o.Value).Returns(EmailModelFactory.EmailSendResult("id", status));
         var client = new Mock<EmailClient>();
         client.Setup(c => c.SendAsync(WaitUntil.Completed, It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()))
-            .Callback<WaitUntil, EmailMessage, CancellationToken>((_, message, _) => messages.Add(message))
+            .Callback<WaitUntil, EmailMessage, CancellationToken>((_, message, _) =>
+            {
+                messages.Add(message);
+                if (timeoutOnNotice && messages.Count == 2)
+                    throw new OperationCanceledException();
+            })
             .ReturnsAsync(operation.Object);
         return new AzureMailSender(client.Object, Shared);
     }
@@ -52,6 +58,16 @@ public sealed class AzureMailSenderTests
         var sender = CreateSender(EmailSendStatus.Failed);
         await Assert.ThrowsExactlyAsync<RequestFailedException>(() => sender.SendAuthenticationAsync(user, "subject", "link"));
         Assert.HasCount(1, messages);
+    }
+
+    [TestMethod]
+    public async Task NoticeTimeoutDoesNotInvalidateSuccessfulCodeDelivery()
+    {
+        var sender = CreateSender(EmailSendStatus.Succeeded, timeoutOnNotice: true);
+        await sender.SendAuthenticationAsync(user, "code", "123456");
+        Assert.HasCount(2, messages);
+        Assert.AreEqual("123456", messages[0].Content.PlainText);
+        Assert.AreEqual("An authentication message was sent to a user.", messages[1].Content.PlainText);
     }
 
     [TestMethod]

@@ -5,7 +5,7 @@
 This repo holds the MemCheck project, source for the [Mnesios web site](https://www.mnesios.com/).
 Mnesios is a flashcard web site, a tool to help you know things by heart. The [end user doc](https://userdoc.mnesios.com/) (in French only) is made of GitHub pages generated from the [memcheck-user-doc repo](https://github.com/VoltanFr/memcheck-user-doc).
 
-Before deployment, follow the [mandatory administrator TOTP enrollment guide](AdminTotp.md).
+For the optional administrator email verification flow, see the [deployment and comparison guide](AdminEmail2FA.md).
 
 ## Development
 

@@ -91,6 +91,7 @@ public sealed class Startup
         services.AddIdentity<MemCheckUser, MemCheckUserRole>(options => MemCheckUserManager.SetupIdentityOptions(options))
             .AddEntityFrameworkStores<MemCheckDbContext>()
             .AddDefaultTokenProviders()
+            .AddTokenProvider<EmailCodeProvider>(EmailCodeProvider.ProviderName)
             .AddUserManager<MemCheckUserManager>()
             //.AddDefaultUI()
             .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
@@ -100,6 +101,7 @@ public sealed class Startup
         var authorizationBuilder = services.AddAuthorizationBuilder();
         authorizationBuilder.AddPolicy("AdminPolicy", policy => policy.RequireRole(IRoleChecker.AdminRoleName));
 
+        services.AddSingleton<EmailCodeSender>();
         services.AddSingleton<IMemCheckMailSender>(s => s.GetRequiredService<AzureMailSender>());
         services.AddSingleton(s => new AzureMailSender(appSettings.AzureMailConnectionString, appSettings.RecipientToAddInBccOfAllMails));
 
@@ -133,7 +135,6 @@ public sealed class Startup
 
         services.ConfigureApplicationCookie(options =>
         {
-            options.Cookie.Name = ".MemCheck.Totp.v1";
             options.LoginPath = "/Identity/Account/Login";
             options.LogoutPath = "/Identity/Account/Logout";
             options.AccessDeniedPath = "/Identity/Account/AccessDenied";
@@ -155,8 +156,7 @@ public sealed class Startup
                     var signIn = services.GetRequiredService<SignInManager<MemCheckUser>>();
                     var user = await signIn.ValidateSecurityStampAsync(principal);
                     if (user == null || !await users.IsInRoleAsync(user, IRoleChecker.AdminRoleName)
-                        || !principal.HasClaim("amr", "mfa") || !await users.GetTwoFactorEnabledAsync(user)
-                        || string.IsNullOrEmpty(await users.GetAuthenticatorKeyAsync(user)))
+                        || (await users.GetTwoFactorEnabledAsync(user) && !principal.HasClaim("amr", "mfa")))
                         context.RejectPrincipal();
                     return;
                 }
