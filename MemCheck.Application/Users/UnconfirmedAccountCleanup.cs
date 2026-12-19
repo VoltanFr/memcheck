@@ -1,3 +1,4 @@
+using MemCheck.Application.Heaping;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -20,12 +21,18 @@ public static class UnconfirmedAccountCleanup
             && u.LastSeenUtcDate == DateTime.MinValue && u.Id != botId
             && !db.UserRoles.Any(r => r.UserId == u.Id)
             && !db.UserLogins.Any(l => l.UserId == u.Id)
-            && !db.Decks.Any(d => d.Owner.Id == u.Id && (d.Description != MemCheckUserManager.DefaultDeckName || d.CardInDecks.Any()))
+            && db.Decks.Count(d => d.Owner.Id == u.Id) <= 1
+            && !db.Decks.Any(d => d.Owner.Id == u.Id && (d.Description != MemCheckUserManager.DefaultDeckName || d.HeapingAlgorithmId != HeapingAlgorithms.DefaultAlgoId || d.CardInDecks.Any()))
             && !u.UserCardRating.Any() && !u.UsersWithView.Any() && !u.UsersWithViewOnPreviousVersion.Any()
             && !db.Cards.Any(c => c.VersionCreator.Id == u.Id)
+            && !db.CardPreviousVersions.Any(c => c.VersionCreator.Id == u.Id)
             && !db.Images.Any(i => i.Owner.Id == u.Id)
+            && !db.ImagePreviousVersions.Any(i => i.Owner.Id == u.Id)
             && !db.Tags.Any(t => t.CreatingUser.Id == u.Id)
+            && !db.TagPreviousVersions.Any(t => t.CreatingUser.Id == u.Id)
             && !db.CardDiscussionEntries.Any(e => e.Creator.Id == u.Id)
+            && !db.CardDiscussionEntryPreviousVersions.Any(e => e.Creator.Id == u.Id)
+            && !db.CardDiscussionDeletedEntries.Any(e => e.DeletetionAuthor.Id == u.Id)
             && !db.CardNotifications.Any(n => n.UserId == u.Id)
             && !db.SearchSubscriptions.Any(s => s.UserId == u.Id));
 
