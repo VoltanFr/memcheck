@@ -16,10 +16,8 @@ public class UnconfirmedAccountCleanupTests
     public async Task OnlyUnusedExpiredAccountsAreAnonymizedOnce()
     {
         var options = DbHelper.GetEmptyTestDB();
-        var admin = await UserHelper.CreateInDbAsync(options);
         using var db = new MemCheckDbContext(options);
         using var manager = UserHelper.GetUserManager(db);
-        var context = db.AsCallContext(new TestRoleChecker(admin));
         var now = DateTime.UtcNow;
 
         async Task<MemCheckUser> RegisterAsync()
@@ -32,6 +30,8 @@ public class UnconfirmedAccountCleanupTests
         }
 
         var expired = await RegisterAsync();
+        var admin = await RegisterAsync();
+        var context = db.AsCallContext(new TestRoleChecker(admin.Id));
         var bot = await RegisterAsync();
         (await RegisterAsync()).EmailConfirmed = true;
         (await RegisterAsync()).LastSeenUtcDate = now.AddDays(-29);
@@ -42,12 +42,13 @@ public class UnconfirmedAccountCleanupTests
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
-        Assert.AreEqual(1, await UnconfirmedAccountCleanup.RunAsync(context, manager, admin, bot.Id, now));
+        Assert.AreEqual(1, await UnconfirmedAccountCleanup.RunAsync(context, manager, bot.Id, now));
         db.ChangeTracker.Clear();
         var deleted = await db.Users.SingleAsync(u => u.Id == expired.Id);
         Assert.AreEqual(now, deleted.DeletionDate);
+        Assert.IsNull((await db.Users.SingleAsync(u => u.Id == admin.Id)).DeletionDate);
         Assert.AreEqual(DeleteUserAccount.DeletedUserEmail, deleted.Email);
         Assert.IsFalse(await db.Decks.AnyAsync(d => d.Owner.Id == expired.Id));
-        Assert.AreEqual(0, await UnconfirmedAccountCleanup.RunAsync(context, manager, admin, bot.Id, now));
+        Assert.AreEqual(0, await UnconfirmedAccountCleanup.RunAsync(context, manager, bot.Id, now));
     }
 }
