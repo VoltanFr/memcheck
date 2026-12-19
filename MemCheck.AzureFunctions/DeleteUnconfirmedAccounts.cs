@@ -24,7 +24,7 @@ public sealed class DeleteUnconfirmedAccounts : AbstractMemCheckAzureFunction
     }
     protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
     {
-        var count = await UnconfirmedAccountCleanup.RunAsync(NewCallContext(), manager, AdminUserId, BotUserId, StartTime);
+        var count = await UnconfirmedAccountCleanup.RunAsync(NewCallContext(), manager, BotUserId, StartTime);
         var report = new StringBuilder().Append(CultureInfo.InvariantCulture, $"<p>Unconfirmed accounts anonymized after 30 days: {count}</p>");
         return new RunResult(defaultMailSubject, report);
     }

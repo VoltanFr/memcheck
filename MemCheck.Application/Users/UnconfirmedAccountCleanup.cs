@@ -10,14 +10,14 @@ namespace MemCheck.Application.Users;
 
 public static class UnconfirmedAccountCleanup
 {
-    public static async Task<int> RunAsync(CallContext context, UserManager<MemCheckUser> userManager, Guid adminId, Guid botId, DateTime nowUtc)
+    public static async Task<int> RunAsync(CallContext context, UserManager<MemCheckUser> userManager, Guid botId, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(context);
         var db = context.DbContext;
         var cutoff = nowUtc.AddDays(-30);
         var candidates = db.Users.Where(u => !u.EmailConfirmed && u.DeletionDate == null
             && u.RegistrationUtcDate > DateTime.MinValue && u.RegistrationUtcDate < cutoff
-            && u.LastSeenUtcDate == DateTime.MinValue && u.Id != adminId && u.Id != botId
+            && u.LastSeenUtcDate == DateTime.MinValue && u.Id != botId
             && !db.UserRoles.Any(r => r.UserId == u.Id)
             && !db.UserLogins.Any(l => l.UserId == u.Id)
             && !db.Decks.Any(d => d.Owner.Id == u.Id && (d.Description != MemCheckUserManager.DefaultDeckName || d.CardInDecks.Any()))
@@ -35,10 +35,11 @@ public static class UnconfirmedAccountCleanup
         {
             // Recheck under lock so confirmation cannot race with password removal and anonymization.
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-            if (!await candidates.AnyAsync(u => u.Id == id))
+            var user = await candidates.SingleOrDefaultAsync(u => u.Id == id);
+            if (user == null || await context.RoleChecker.UserIsAdminAsync(user))
                 continue;
 
-            await new DeleteUserAccount(context, userManager, nowUtc).RunAsync(new DeleteUserAccount.Request(adminId, id));
+            await new AccountDeletion(db, userManager, nowUtc).DeleteAsync(id);
             await transaction.CommitAsync();
             deleted++;
         }
