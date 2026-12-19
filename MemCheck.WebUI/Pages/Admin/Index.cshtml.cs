@@ -3,7 +3,6 @@ using MemCheck.Basics;
 using MemCheck.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Connections.Features;
@@ -13,7 +12,6 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Diagnostics;
-using System.Threading.Tasks;
 
 namespace MemCheck.WebUI.Pages.Admin;
 
@@ -38,65 +36,14 @@ public sealed class IndexModel : PageModel
     public string EnvironmentVersion { get; set; } = null!;
     public IEnumerable<string> MemCheckAssemblies { get; set; } = null!;
 
-    private readonly SignInManager<MemCheckUser> signIn;
-    private UserManager<MemCheckUser> Users => signIn.UserManager;
-    public bool Enabled { get; private set; }
-    public bool CodeSent { get; private set; }
-    public string? Error { get; private set; }
-
-    public IndexModel(IWebHostEnvironment currentEnvironment, IMemCheckMailSender emailSender,
-        SignInManager<MemCheckUser> signIn)
+    public IndexModel(IWebHostEnvironment currentEnvironment, IMemCheckMailSender emailSender)
     {
-        this.signIn = signIn;
         this.currentEnvironment = currentEnvironment;
         EmailSenderAddress = emailSender.SenderAddress.Address;
     }
-    public async Task<IActionResult> OnGetAsync()
+
+    public PageResult OnGet()
     {
-        var user = await Users.GetUserAsync(User);
-        if (user == null)
-            return Forbid();
-        Enabled = await Users.GetTwoFactorEnabledAsync(user);
-        return RenderPage();
-    }
-
-    public async Task<IActionResult> OnPostStartAsync([FromForm] string? password, [FromServices] EmailCodeSender codes)
-    {
-        var user = await Users.GetUserAsync(User);
-        if (user == null || !await Users.IsInRoleAsync(user, IRoleChecker.AdminRoleName) || user.TwoFactorEnabled)
-            return Forbid();
-
-        if (string.IsNullOrEmpty(password) || !(await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)).Succeeded)
-            return RenderPage("Password verification failed. Check your password or try again later.");
-
-        CodeSent = await codes.SendAsync(Users, user, setup: true);
-        return RenderPage(CodeSent ? null : "Could not send the code. Wait 30 seconds before trying again.");
-    }
-
-    public async Task<IActionResult> OnPostEnableAsync([FromForm] string? code)
-    {
-        var user = await Users.GetUserAsync(User);
-        if (user == null || !await Users.IsInRoleAsync(user, IRoleChecker.AdminRoleName)
-            || user.TwoFactorEnabled || await Users.IsLockedOutAsync(user))
-            return Forbid();
-
-        if (code?.Length != 6 || !await Users.VerifyUserTokenAsync(user, EmailCodeProvider.ProviderName, EmailCodeProvider.SetupPurpose, code))
-        {
-            if (!(await Users.AccessFailedAsync(user)).Succeeded || await Users.IsLockedOutAsync(user))
-                return RedirectToPage("/Account/Lockout", new { area = "Identity" });
-            CodeSent = true;
-            return RenderPage("Invalid or expired code. Check your email or start again.");
-        }
-        if (!(await Users.SetTwoFactorEnabledAsync(user, true)).Succeeded)
-            return RenderPage("Could not enable two-factor authentication. Start again.");
-
-        await signIn.SignOutAsync();
-        return RedirectToPage("/Account/Login", new { area = "Identity" });
-    }
-
-    private PageResult RenderPage(string? error = null)
-    {
-        Error = error;
         WebRootPath = currentEnvironment.WebRootPath;
         ApplicationName = currentEnvironment.ApplicationName;
         EnvironmentName = currentEnvironment.EnvironmentName;

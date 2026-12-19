@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Threading.Tasks;
+using MemCheck.AzureComponents;
 using MemCheck.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -20,12 +21,12 @@ public class RegisterModel : PageModel
 {
     private readonly SignInManager<MemCheckUser> _signInManager;
     private readonly UserManager<MemCheckUser> _userManager;
-    private readonly IMemCheckMailSender _emailSender;
+    private readonly AzureMailSender _emailSender;
     private readonly IStringLocalizer<RegisterModel> localizer;
     private readonly ITurnstileValidator turnstileValidator;
     public const string TurnstileAction = "Register";
 
-    public RegisterModel(UserManager<MemCheckUser> userManager, SignInManager<MemCheckUser> signInManager, IMemCheckMailSender emailSender, IStringLocalizer<RegisterModel> localizer, ITurnstileValidator turnstileValidator)
+    public RegisterModel(UserManager<MemCheckUser> userManager, SignInManager<MemCheckUser> signInManager, AzureMailSender emailSender, IStringLocalizer<RegisterModel> localizer, ITurnstileValidator turnstileValidator)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -106,7 +107,7 @@ public class RegisterModel : PageModel
                 mailBody.Append(CultureInfo.InvariantCulture, $"<p>{localizer["AfterHyperLink"].Value}</p>");
                 mailBody.Append(CultureInfo.InvariantCulture, $"<p>{localizer["Final"].Value}</p>");
                 mailBody.Append(CultureInfo.InvariantCulture, $"<p>{localizer["CheckTheDoc"].Value} <a href='https://userdoc.mnesios.com/'>https://userdoc.mnesios.com/</a>.</p>");
-                await _emailSender.SendAsync(new MemCheckEmailAddress(Input.Email, user.GetUserName()), localizer["MailSubject"].Value, mailBody.ToString());
+                await _emailSender.SendAuthenticationAsync(new MemCheckEmailAddress(Input.Email, user.GetUserName()), localizer["MailSubject"].Value, mailBody.ToString());
 
                 if (_userManager.Options.SignIn.RequireConfirmedAccount)
                     return RedirectToPage("RegisterConfirmation", new { UserAddress = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(Input.Email)) });

@@ -28,18 +28,18 @@ public sealed class LoginWith2faModel : PageModel
     public async Task<IActionResult> OnGetAsync() =>
         await signInManager.GetTwoFactorAuthenticationUserAsync() == null ? RedirectToPage("./Login") : Page();
 
-    public async Task<IActionResult> OnPostAsync(bool rememberMe)
+    public async Task<IActionResult> OnPostAsync()
     {
         if (!ModelState.IsValid)
             return Page();
 
-        var result = await signInManager.TwoFactorSignInAsync(EmailCodeProvider.ProviderName, Code, rememberMe, rememberClient: false);
+        var result = await signInManager.TwoFactorAuthenticatorSignInAsync(Code, isPersistent: false, rememberClient: false);
         if (result.Succeeded)
             return LocalRedirect("/");
         if (result.IsLockedOut)
             return RedirectToPage("./Lockout");
 
-        ModelState.AddModelError(string.Empty, localizer["InvalidEmailCode"].Value);
+        ModelState.AddModelError(string.Empty, localizer["InvalidAuthenticatorCode"].Value);
         return Page();
     }
 }

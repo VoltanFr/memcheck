@@ -16,8 +16,13 @@ public sealed class AzureMailSender : IMemCheckMailSender
     private readonly EmailAddress recipientToAddInBccOfAllMails;
     #endregion
     public AzureMailSender(string connectionString, string recipientToAddInBccOfAllMails)
+        : this(new EmailClient(connectionString), recipientToAddInBccOfAllMails)
     {
-        emailClient = new EmailClient(connectionString);
+    }
+
+    internal AzureMailSender(EmailClient client, string recipientToAddInBccOfAllMails)
+    {
+        emailClient = client;
         this.recipientToAddInBccOfAllMails = new EmailAddress(recipientToAddInBccOfAllMails);
     }
     public async Task SendAsync(MemCheckEmailAddress recipient, string subject, string htmlMessage)
@@ -26,17 +31,33 @@ public sealed class AzureMailSender : IMemCheckMailSender
     }
     public async Task SendAsync(IEnumerable<MemCheckEmailAddress> recipients, string subject, string htmlMessage)
     {
-        var content = new EmailContent(subject)
-        {
-            PlainText = htmlMessage,
-            Html = htmlMessage
-        };
-        var recipientAddresses = new EmailRecipients(recipients.Select(r => new EmailAddress(r.Address, r.DisplayName)), bcc: recipientToAddInBccOfAllMails.AsArray());
-        var emailMessage = new EmailMessage(SenderAddress.Address, recipientAddresses, content);
-        var emailSendOperation = await emailClient.SendAsync(WaitUntil.Completed, emailMessage);
+        var addresses = new EmailRecipients(recipients.Select(r => new EmailAddress(r.Address, r.DisplayName)), bcc: recipientToAddInBccOfAllMails.AsArray());
+        await DeliverAsync(addresses, subject, htmlMessage).ConfigureAwait(false);
+    }
 
-        if (!emailSendOperation.HasCompleted)
-            Console.WriteLine("Mail sending failed");
+    public async Task SendAuthenticationAsync(MemCheckEmailAddress recipient, string subject, string htmlMessage)
+    {
+        var addresses = new EmailRecipients(new EmailAddress(recipient.Address, recipient.DisplayName).AsArray());
+        await DeliverAsync(addresses, subject, htmlMessage).ConfigureAwait(false);
+
+        try
+        {
+            await DeliverAsync(new EmailRecipients(recipientToAddInBccOfAllMails.AsArray()),
+                "MemCheck authentication", "An authentication message was sent to a user.").ConfigureAwait(false);
+        }
+        catch (RequestFailedException)
+        {
+            await Console.Error.WriteLineAsync("Authentication notification failed.").ConfigureAwait(false);
+        }
+    }
+
+    private async Task DeliverAsync(EmailRecipients addresses, string subject, string body)
+    {
+        var content = new EmailContent(subject) { PlainText = body, Html = body };
+        var message = new EmailMessage(SenderAddress.Address, addresses, content);
+        var operation = await emailClient.SendAsync(WaitUntil.Completed, message).ConfigureAwait(false);
+        if (!operation.HasValue || operation.Value.Status != EmailSendStatus.Succeeded)
+            throw new RequestFailedException("Mail sending failed");
     }
     public MemCheckEmailAddress SenderAddress => new("DoNotReply@mnesios.com", "Don't reply");
 }

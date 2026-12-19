@@ -12,7 +12,7 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="EmailCode"><value>Six-digit code sent by email, valid for five minutes</value></data>
+  <data name="AuthenticatorCode"><value>Six-digit code from your authenticator app</value></data>
   <data name="Restart"><value>Restart sign-in</value></data>
   <data name="Verify"><value>Verify</value></data>
 </root>

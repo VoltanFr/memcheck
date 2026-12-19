@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
@@ -63,16 +62,7 @@ public class LoginModel : PageModel
                 return LocalRedirect("/");
 
             if (result.RequiresTwoFactor)
-            {
-                var codes = HttpContext.RequestServices.GetRequiredService<EmailCodeSender>();
-                var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
-                if (user != null && await codes.SendAsync(_signInManager.UserManager, user, setup: false))
-                    return RedirectToPage("./LoginWith2fa", new { Input.RememberMe });
-
-                await HttpContext.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme);
-                ModelState.AddModelError(string.Empty, localizer["CodeUnavailable"].Value);
-                return Page();
-            }
+                return RedirectToPage("./LoginWith2fa");
 
             if (result.IsLockedOut)
                 return RedirectToPage("./Lockout");

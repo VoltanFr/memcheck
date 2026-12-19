@@ -19,8 +19,10 @@ public class MemCheckSignInManager : SignInManager<MemCheckUser>
         if (!await base.CanSignInAsync(user))
             return false;
 
-        if (await UserManager.GetTwoFactorEnabledAsync(user)
-            && (!await UserManager.IsEmailConfirmedAsync(user) || string.IsNullOrWhiteSpace(user.Email)))
+        var enabled = await UserManager.GetTwoFactorEnabledAsync(user);
+        if (!enabled && await UserManager.IsInRoleAsync(user, IRoleChecker.AdminRoleName))
+            return false;
+        if (enabled && string.IsNullOrEmpty(await UserManager.GetAuthenticatorKeyAsync(user)))
             return false;
 
         // Enable lockout for accounts created before the policy changed.
