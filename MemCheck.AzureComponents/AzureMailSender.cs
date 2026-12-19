@@ -13,17 +13,17 @@ public sealed class AzureMailSender : IMemCheckMailSender
 {
     #region Fields
     private readonly EmailClient emailClient;
-    private readonly EmailAddress sharedMailbox;
+    private readonly EmailAddress administrativeMailbox;
     #endregion
-    public AzureMailSender(string connectionString, string sharedMailbox)
-        : this(new EmailClient(connectionString), sharedMailbox)
+    public AzureMailSender(string connectionString, string administrativeMailbox)
+        : this(new EmailClient(connectionString), administrativeMailbox)
     {
     }
 
-    internal AzureMailSender(EmailClient client, string sharedMailbox)
+    internal AzureMailSender(EmailClient client, string administrativeMailbox)
     {
         emailClient = client;
-        this.sharedMailbox = new EmailAddress(sharedMailbox);
+        this.administrativeMailbox = new EmailAddress(administrativeMailbox);
     }
     public async Task SendAsync(MemCheckEmailAddress recipient, string subject, string htmlMessage)
     {
@@ -31,7 +31,7 @@ public sealed class AzureMailSender : IMemCheckMailSender
     }
     public async Task SendAsync(IEnumerable<MemCheckEmailAddress> recipients, string subject, string htmlMessage)
     {
-        var addresses = new EmailRecipients(recipients.Select(r => new EmailAddress(r.Address, r.DisplayName)), bcc: sharedMailbox.AsArray());
+        var addresses = new EmailRecipients(recipients.Select(r => new EmailAddress(r.Address, r.DisplayName)), bcc: administrativeMailbox.AsArray());
         await DeliverAsync(addresses, subject, htmlMessage).ConfigureAwait(false);
     }
 
@@ -43,7 +43,7 @@ public sealed class AzureMailSender : IMemCheckMailSender
         try
         {
             var notice = $"An authentication message was sent to {recipient.Address}.";
-            await DeliverAsync(new EmailRecipients(sharedMailbox.AsArray()),
+            await DeliverAsync(new EmailRecipients(administrativeMailbox.AsArray()),
                 "MemCheck authentication", notice, System.Net.WebUtility.HtmlEncode(notice)).ConfigureAwait(false);
         }
         catch (Exception error) when (error is RequestFailedException or OperationCanceledException)
