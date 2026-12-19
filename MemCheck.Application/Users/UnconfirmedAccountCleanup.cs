@@ -1,8 +1,6 @@
-using MemCheck.Domain;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -10,7 +8,9 @@ namespace MemCheck.Application.Users;
 
 public static class UnconfirmedAccountCleanup
 {
-    public static async Task<int> RunAsync(CallContext context, UserManager<MemCheckUser> userManager, Guid botId, DateTime nowUtc)
+    public sealed record Candidate(Guid Id, string? UserName, DateTime RegistrationUtcDate);
+
+    public static async Task<IReadOnlyList<Candidate>> PreviewAsync(CallContext context, Guid botId, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(context);
         var db = context.DbContext;
@@ -29,20 +29,11 @@ public static class UnconfirmedAccountCleanup
             && !db.CardNotifications.Any(n => n.UserId == u.Id)
             && !db.SearchSubscriptions.Any(s => s.UserId == u.Id));
 
-        var ids = await candidates.OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Select(u => u.Id).Take(100).ToListAsync();
-        var deleted = 0;
-        foreach (var id in ids)
-        {
-            // Recheck under lock so confirmation cannot race with password removal and anonymization.
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-            var user = await candidates.SingleOrDefaultAsync(u => u.Id == id);
-            if (user == null || await context.RoleChecker.UserIsAdminAsync(user))
-                continue;
-
-            await new AccountDeletion(db, userManager, nowUtc).DeleteAsync(id);
-            await transaction.CommitAsync();
-            deleted++;
-        }
-        return deleted;
+        var batch = await candidates.AsNoTracking().OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Take(100).ToListAsync();
+        var result = new List<Candidate>();
+        foreach (var user in batch)
+            if (!await context.RoleChecker.UserIsAdminAsync(user))
+                result.Add(new Candidate(user.Id, user.UserName, user.RegistrationUtcDate));
+        return result;
     }
 }
