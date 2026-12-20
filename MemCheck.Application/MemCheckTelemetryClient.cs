@@ -1,5 +1,5 @@
 ﻿using Microsoft.ApplicationInsights;
-using System.Collections.Generic;
+using Microsoft.ApplicationInsights.DataContracts;
 
 namespace MemCheck.Application;
 
@@ -17,9 +17,9 @@ public sealed class MemCheckTelemetryClient : IMemCheckTelemetryClient
     }
     public void TrackEvent(string eventName, params (string key, string value)[] properties)
     {
-        var dico = new Dictionary<string, string>();
+        var telemetry = new EventTelemetry(eventName);
         foreach (var (key, value) in properties)
-            dico.Add(key, value);
-        telemetryClient.TrackEvent(eventName, dico);
+            telemetry.Properties.Add(key, value);
+        telemetryClient.TrackEvent(telemetry);
     }
 }

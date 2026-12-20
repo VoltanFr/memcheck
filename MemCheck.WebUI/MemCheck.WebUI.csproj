@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<VersionPrefix>0.195.2</VersionPrefix>
+		<VersionPrefix>0.195.3</VersionPrefix>
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
     </PropertyGroup>
