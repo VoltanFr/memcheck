@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using MemCheck.Application.Images;
 using MemCheck.Application.Users;
 using MemCheck.Database;
-using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -12,8 +12,8 @@ namespace MemCheck.AzureFunctions;
 
 public sealed class RefreshImageUsages : AbstractMemCheckAzureFunction
 {
-    public RefreshImageUsages(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<RefreshImageUsages> logger)
-        : base(telemetryConfiguration, memCheckDbContext, userManager, logger)
+    public RefreshImageUsages(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<RefreshImageUsages> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
     {
     }
     [Function(nameof(RefreshImageUsages))]

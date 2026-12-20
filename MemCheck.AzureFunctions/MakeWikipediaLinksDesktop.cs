@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using MemCheck.Application.Searching;
 using MemCheck.Application.Users;
 using MemCheck.Database;
-using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -64,8 +64,8 @@ public sealed class MakeWikipediaLinksDesktop : AbstractMemCheckAzureFunction
         return new RunResult(mailSubject, result);
     }
     #endregion
-    public MakeWikipediaLinksDesktop(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<MakeWikipediaLinksDesktop> logger)
-        : base(telemetryConfiguration, memCheckDbContext, userManager, logger)
+    public MakeWikipediaLinksDesktop(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<MakeWikipediaLinksDesktop> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
     {
     }
     [Function(nameof(MakeWikipediaLinksDesktop))]

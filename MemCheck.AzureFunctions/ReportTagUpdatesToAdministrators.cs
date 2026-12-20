@@ -5,7 +5,7 @@ using MemCheck.Application.Tags;
 using MemCheck.Application.Users;
 using MemCheck.Basics;
 using MemCheck.Database;
-using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -73,8 +73,8 @@ public sealed class ReportTagUpdatesToAdministrators : AbstractMemCheckAzureFunc
 
     }
     #endregion
-    public ReportTagUpdatesToAdministrators(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<SendStatsToAdministrators> logger)
-        : base(telemetryConfiguration, memCheckDbContext, userManager, logger)
+    public ReportTagUpdatesToAdministrators(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<SendStatsToAdministrators> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
     {
     }
     [Function(nameof(ReportTagUpdatesToAdministrators))]
