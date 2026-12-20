@@ -15,7 +15,6 @@ using MemCheck.Basics;
 using MemCheck.Database;
 using MemCheck.Domain;
 using Microsoft.ApplicationInsights;
-using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -49,11 +48,11 @@ public abstract class AbstractMemCheckAzureFunction
         return new Guid(envVarValue);
     }
     #endregion
-    protected AbstractMemCheckAzureFunction(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger logger)
+    protected AbstractMemCheckAzureFunction(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger logger)
     {
         try
         {
-            telemetryClient = new TelemetryClient(telemetryConfiguration);
+            this.telemetryClient = telemetryClient;
             this.memCheckDbContext = memCheckDbContext;
             this.logger = logger;
             AdminUserId = GetUserIdFromEnv("AdminUserId");

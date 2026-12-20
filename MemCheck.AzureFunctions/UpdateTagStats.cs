@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using MemCheck.Application.Tags;
 using MemCheck.Application.Users;
 using MemCheck.Database;
-using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -13,8 +13,8 @@ namespace MemCheck.AzureFunctions;
 
 public sealed class UpdateTagStats : AbstractMemCheckAzureFunction
 {
-    public UpdateTagStats(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<UpdateTagStats> logger)
-        : base(telemetryConfiguration, memCheckDbContext, userManager, logger)
+    public UpdateTagStats(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<UpdateTagStats> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
     {
     }
     [Function(nameof(UpdateTagStats))]

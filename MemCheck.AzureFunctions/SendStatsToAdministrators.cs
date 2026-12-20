@@ -9,7 +9,7 @@ using MemCheck.Application.Cards;
 using MemCheck.Application.Users;
 using MemCheck.Basics;
 using MemCheck.Database;
-using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -119,8 +119,8 @@ public sealed class SendStatsToAdministrators : AbstractMemCheckAzureFunction
         return new RunResult(defaultMailSubject, body);
     }
     #endregion
-    public SendStatsToAdministrators(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<SendStatsToAdministrators> logger)
-        : base(telemetryConfiguration, memCheckDbContext, userManager, logger)
+    public SendStatsToAdministrators(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<SendStatsToAdministrators> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
     {
     }
     [Function(nameof(SendStatsToAdministrators))]

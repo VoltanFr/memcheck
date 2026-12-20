@@ -2,7 +2,7 @@
 using MemCheck.Application.Notifiying;
 using MemCheck.Application.Users;
 using MemCheck.Database;
-using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
@@ -36,8 +36,8 @@ public sealed class SendNotifications : AbstractMemCheckAzureFunction
         }
     }
     #endregion
-    public SendNotifications(TelemetryConfiguration telemetryConfiguration, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<SendNotifications> logger)
-        : base(telemetryConfiguration, memCheckDbContext, userManager, logger)
+    public SendNotifications(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<SendNotifications> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
     {
     }
     [Function(nameof(SendNotifications))]
