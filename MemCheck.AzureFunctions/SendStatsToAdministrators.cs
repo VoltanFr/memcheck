@@ -60,7 +60,8 @@ public sealed class SendStatsToAdministrators : AbstractMemCheckAzureFunction
 
         writer.Append(CultureInfo.InvariantCulture, $"<h1>{allUsers.Count} Users</h1>")
             .Append("<p><table>")
-            .Append(@"<thead><tr><th scope=""col"">Name</th><th scope=""col"">Last seen</th><th scope=""col"">Registration</th><th scope=""col"">Decks</th></tr></thead>")
+            .Append(@"<thead><tr><th scope=""col"">Name</th><th scope=""col"">Last seen</th><th scope=""col"">Registration</th><th scope=""col"">Decks</th>")
+            .Append(@"<th scope=""col"">Administrator</th><th scope=""col"">Email confirmed</th></tr></thead>")
             .Append("<tbody>");
 
         foreach (var user in allUsers.OrderBy(user => user.UserName))
@@ -70,6 +71,8 @@ public sealed class SendStatsToAdministrators : AbstractMemCheckAzureFunction
                 .Append(CultureInfo.InvariantCulture, $"<td>{DateAsStringWithBoldIfRecent(user.LastSeenUtcDate)}</td>")
                 .Append(CultureInfo.InvariantCulture, $"<td>{DateAsStringWithBoldIfRecent(user.RegistrationUtcDate)}</td>")
                 .Append(CultureInfo.InvariantCulture, $"<td>{string.Join(',', user.Decks.Select(deck => $"{deck.Name}: {deck.CardCount} cards"))}</td>")
+                .Append(user.IsAdmin ? "<td>Yes</td>" : "<td>No</td>")
+                .Append(user.EmailConfirmed ? "<td>Yes</td>" : "<td>No</td>")
                 .Append("</tr>");
 
         writer = writer

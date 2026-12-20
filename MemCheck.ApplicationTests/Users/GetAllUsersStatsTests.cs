@@ -1,6 +1,7 @@
 ﻿using MemCheck.Application.Helpers;
 using MemCheck.Application.QueryValidation;
 using MemCheck.Database;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Linq;
@@ -11,6 +12,25 @@ namespace MemCheck.Application.Users;
 [TestClass()]
 public class GetAllUsersStatsTests
 {
+    [TestMethod()]
+    public async Task AdminAndEmailStatusAreIndependent()
+    {
+        var db = DbHelper.GetEmptyTestDB();
+        var adminId = await UserHelper.CreateInDbAsync(db);
+        var otherId = await UserHelper.CreateInDbAsync(db);
+        using var dbContext = new MemCheckDbContext(db);
+        (await dbContext.Users.SingleAsync(u => u.Id == adminId)).EmailConfirmed = false;
+        (await dbContext.Users.SingleAsync(u => u.Id == otherId)).EmailConfirmed = true;
+        await dbContext.SaveChangesAsync();
+
+        var result = await new GetAllUsersStats(dbContext.AsCallContext(new TestRoleChecker(adminId))).RunAsync(new GetAllUsersStats.Request(adminId, 10, 1, ""));
+        var admin = result.Users.Single(u => u.UserId == adminId);
+        var other = result.Users.Single(u => u.UserId == otherId);
+        Assert.IsTrue(admin.IsAdmin);
+        Assert.IsFalse(admin.EmailConfirmed);
+        Assert.IsFalse(other.IsAdmin);
+        Assert.IsTrue(other.EmailConfirmed);
+    }
     [TestMethod()]
     public async Task UserNotLoggedIn()
     {
