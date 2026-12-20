@@ -26,9 +26,9 @@ public sealed class GetAllUsersStats : RequestRunner<GetAllUsersStats.Request, G
         var resultUsers = new List<ResultUserModel>();
         foreach (var user in pageEntries)
         {
-            var roles = await RoleChecker.GetRolesAsync(user);
+            var roles = (await RoleChecker.GetRolesAsync(user)).ToArray();
             var decks = DbContext.Decks.AsNoTracking().Where(deck => deck.Owner.Id == user.Id).Select(deck => new ResultDeckModel(deck.Description, deck.CardInDecks.Count));
-            resultUsers.Add(new ResultUserModel(user.GetUserName(), user.Id, string.Join(',', roles), user.GetEmail().Address, user.MinimumCountOfDaysBetweenNotifs, user.LastNotificationUtcDate, user.LastSeenUtcDate, user.RegistrationUtcDate, decks));
+            resultUsers.Add(new ResultUserModel(user.GetUserName(), user.Id, roles, user.GetEmail().Address, user.EmailConfirmed, user.MinimumCountOfDaysBetweenNotifs, user.LastNotificationUtcDate, user.LastSeenUtcDate, user.RegistrationUtcDate, decks));
         }
         var result = new ResultModel(totalCount, pageCount, resultUsers);
         return new ResultWithMetrologyProperties<ResultModel>(result,
@@ -72,11 +72,13 @@ public sealed class GetAllUsersStats : RequestRunner<GetAllUsersStats.Request, G
     }
     public sealed class ResultUserModel
     {
-        public ResultUserModel(string userName, Guid userId, string roles, string email, int notifInterval, DateTime lastNotifUtcDate, DateTime lastSeenUtcDate, DateTime registrationUtcDate, IEnumerable<ResultDeckModel> decks)
+        public ResultUserModel(string userName, Guid userId, string[] roles, string email, bool emailConfirmed, int notifInterval, DateTime lastNotifUtcDate, DateTime lastSeenUtcDate, DateTime registrationUtcDate, IEnumerable<ResultDeckModel> decks)
         {
             UserName = userName;
             UserId = userId;
-            Roles = roles;
+            Roles = string.Join(',', roles);
+            IsAdmin = roles.Contains(IRoleChecker.AdminRoleName, StringComparer.OrdinalIgnoreCase);
+            EmailConfirmed = emailConfirmed;
             Email = email;
             NotifInterval = notifInterval;
             LastNotifUtcDate = lastNotifUtcDate;
@@ -87,6 +89,8 @@ public sealed class GetAllUsersStats : RequestRunner<GetAllUsersStats.Request, G
         public string UserName { get; }
         public Guid UserId { get; }
         public string Roles { get; }
+        public bool IsAdmin { get; }
+        public bool EmailConfirmed { get; }
         public string Email { get; }
         public int NotifInterval { get; }
         public DateTime LastNotifUtcDate { get; }
