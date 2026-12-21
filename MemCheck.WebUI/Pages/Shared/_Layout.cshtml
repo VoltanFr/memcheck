@@ -6,6 +6,7 @@
 @inject UserManager<MemCheckUser> UserManager
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @inject IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersions
 
 <!DOCTYPE html>
 <html lang="en">
@@ -13,6 +14,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    @* Relative imports must resolve to the same versioned URL as the module script below. *@
+    @{
+        var commonModule = Url.Content("~/js/Common.js")!;
+        var versionedCommonModule = FileVersions.AddFileVersionToPath(Context.Request.PathBase, commonModule);
+    }
+    <script type="importmap">
+        @Json.Serialize(new { imports = new System.Collections.Generic.Dictionary<string, string> { [commonModule] = versionedCommonModule } })
+    </script>
     <title>Mnesios - @ViewData["Title"]</title>
 
     <environment include="Development">
