@@ -29,6 +29,7 @@ public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
         var report = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"<p>Cards updated with typographic ellipses: {count}</p>");
 
+        report.AppendChangedCardLinks(result.ChangedCardGuids);
         return new RunResult($"{defaultMailSubject} ({count})", report);
     }
 }

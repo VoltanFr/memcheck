@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 
@@ -37,6 +38,19 @@ internal static class StringBuilderExtensions
         builder.Append(text);
         if (addBr)
             builder.Append("<br/>");
+    }
+    public static void AppendChangedCardLinks(this StringBuilder builder, ImmutableArray<Guid> changedCardGuids)
+    {
+        if (changedCardGuids.IsEmpty)
+            return;
+
+        using var list = builder.HtmlUl();
+        foreach (var cardId in changedCardGuids)
+        {
+            using var item = builder.HtmlLi();
+            var url = $"https://www.Mnesios.com/Authoring?CardId={cardId}";
+            builder.Append(CultureInfo.InvariantCulture, $"<a href=\"{url}\">{url}</a>");
+        }
     }
     public static IDisposable HtmlUl(this StringBuilder builder)
     {
