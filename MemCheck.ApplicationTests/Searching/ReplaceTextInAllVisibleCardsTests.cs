@@ -59,6 +59,37 @@ public class ReplaceTextInAllVisibleCardsTests
         Assert.IsTrue(secondResult.ChangedCardGuids.IsEmpty);
     }
     [TestMethod()]
+    public async Task CardEditedAfterSelectionIsDeferredUntilNextRun()
+    {
+        var db = DbHelper.GetEmptyTestDB();
+        var owner = await UserHelper.CreateInDbAsync(db);
+        var bot = await UserHelper.CreateInDbAsync(db);
+        await CardHelper.CreateIdAsync(db, owner, frontSide: "First...");
+        await CardHelper.CreateIdAsync(db, owner, frontSide: "Second...");
+        var request = ReplaceTextInAllVisibleCards.Request.ForEllipses(bot);
+
+        using (var context = new MemCheckDbContext(db))
+        {
+            // Edit whichever card is still pending after the first replacement.
+            context.SavedChanges += (_, _) =>
+            {
+                using var editor = new MemCheckDbContext(db);
+                editor.Cards.Where(card => card.VersionCreator.Id == owner)
+                    .ExecuteUpdate(setters => setters
+                        .SetProperty(card => card.FrontSide, "Edited...")
+                        .SetProperty(card => card.VersionUtcDate, card => card.VersionUtcDate.AddMinutes(1)));
+            };
+            var result = await new ReplaceTextInAllVisibleCards(context.AsCallContext()).RunAsync(request);
+            Assert.AreEqual(1, result.ChangedCardGuids.Length);
+        }
+
+        using var nextContext = new MemCheckDbContext(db);
+        var pendingId = await nextContext.Cards.Where(card => card.FrontSide == "Edited...").Select(card => card.Id).SingleAsync();
+        var nextResult = await new ReplaceTextInAllVisibleCards(nextContext.AsCallContext()).RunAsync(request);
+        Assert.AreEqual(pendingId, nextResult.ChangedCardGuids.Single());
+        await CardHelper.AssertCardHasFrontSide(db, pendingId, "Edited…");
+    }
+    [TestMethod()]
     public async Task UserNotLoggedIn()
     {
         var db = DbHelper.GetEmptyTestDB();

@@ -19,7 +19,7 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     protected override async Task<ResultWithMetrologyProperties<Result>> DoRunAsync(Request request)
     {
-        var cardIds = DbContext.Cards
+        var candidates = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId))
             .Where(card =>
@@ -28,24 +28,25 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 || EF.Functions.Like(card.AdditionalInfo, $"%{request.TextToReplace}%")
                 || EF.Functions.Like(card.References, $"%{request.TextToReplace}%")
             )
-            .Select(card => card.Id)
+            .Select(card => new { card.Id, card.VersionUtcDate })
             .ToImmutableArray();
 
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
-        foreach (var cardId in cardIds)
+        foreach (var candidate in candidates)
         {
-            //Reload card because in case of massive matches we don't want to hold all the cards in memory.
-
+            // Leave cards edited since selection for the next run.
             var card = await DbContext.Cards
                 .AsNoTracking()
                 .Include(card => card.CardLanguage)
                 .Include(card => card.TagsInCards)
                 .Include(card => card.UsersWithView)
-                .SingleAsync(card => card.Id == cardId);
+                .SingleOrDefaultAsync(card => card.Id == candidate.Id && card.VersionUtcDate == candidate.VersionUtcDate);
+            if (card == null)
+                continue;
 
             var updateRequest = new UpdateCard.Request(
-                cardId,
+                card.Id,
                 request.UserId,
                 card.FrontSide.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
                 card.BackSide.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
@@ -56,17 +57,12 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 card.UsersWithView.Select(uwv => uwv.UserId),
                 request.VersionDescription);
 
-            // A card may have changed since the initial query.
-            if (updateRequest.FrontSide == card.FrontSide && updateRequest.BackSide == card.BackSide
-                && updateRequest.AdditionalInfo == card.AdditionalInfo && updateRequest.References == card.References)
-                continue;
-
             // A front such as "..." would become too short to save.
             if (updateRequest.FrontSide.Length < CardInputValidator.MinFrontSideLength)
                 continue;
 
             await new UpdateCard(CallContext, newVersionUtcDate).RunAsync(updateRequest);
-            changedCardIds.Add(cardId);
+            changedCardIds.Add(card.Id);
         }
 
         var result = new Result(changedCardIds.ToImmutable());
