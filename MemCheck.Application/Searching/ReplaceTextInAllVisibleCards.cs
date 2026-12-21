@@ -59,10 +59,6 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 card.UsersWithView.Select(uwv => uwv.UserId),
                 request.VersionDescription);
 
-            // A front such as "..." would become too short to save.
-            if (updateRequest.FrontSide.Length < CardInputValidator.MinFrontSideLength)
-                continue;
-
             await new UpdateCard(CallContext, newVersionUtcDate).RunAsync(updateRequest);
             changedCardIds.Add(card.Id);
         }
@@ -80,22 +76,25 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        private int? MaxCards { get; init; }
+        private int MaxModifiedCardCount { get; init; } = int.MaxValue;
+        /// <summary>
+        /// Excludes cards whose front would be too short after replacement, then limits the batch
+        /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
+        /// </summary>
         internal IQueryable<Card> ApplyBatchLimit(IQueryable<Card> matches)
         {
-            if (MaxCards is not int limit)
-                return matches;
+            var eligible = matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
+            if (MaxModifiedCardCount == int.MaxValue)
+                return eligible;
 
-            // Invalid fronts must not occupy the same slots on every run.
-            return matches
-                .Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Length >= CardInputValidator.MinFrontSideLength)
+            return eligible
                 .OrderBy(card => card.VersionUtcDate)
                 .ThenBy(card => card.Id)
-                .Take(limit);
+                .Take(MaxModifiedCardCount);
         }
         public static Request ForEllipses(Guid userId)
         {
-            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis") { MaxCards = 100 };
+            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis") { MaxModifiedCardCount = 100 };
         }
         public async Task CheckValidityAsync(CallContext callContext)
         {

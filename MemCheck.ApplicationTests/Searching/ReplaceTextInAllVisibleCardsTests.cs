@@ -30,9 +30,17 @@ public class ReplaceTextInAllVisibleCardsTests
         Assert.AreEqual(DateTime.UnixEpoch.AddDays(1), batch[0].VersionUtcDate);
         var remaining = matches.Except(batch).AsQueryable();
         Assert.AreEqual(DateTime.UnixEpoch.AddDays(101), request.ApplyBatchLimit(remaining).Single().VersionUtcDate);
+    }
+    [TestMethod()]
+    public void UnlimitedReplacementAlsoExcludesShortFronts()
+    {
+        var request = new ReplaceTextInAllVisibleCards.Request(Guid.NewGuid(), "prefix", "", "Remove prefix");
+        var matches = Enumerable.Range(1, 101)
+            .Select(i => new Card { FrontSide = $"prefix abc{i}" })
+            .Append(new Card { FrontSide = "prefix ab" })
+            .AsQueryable();
 
-        var unlimited = new ReplaceTextInAllVisibleCards.Request(Guid.NewGuid(), "https://fr.m.wikipedia.org/", "https://fr.wikipedia.org/", "Update links");
-        Assert.AreEqual(matches.Length, unlimited.ApplyBatchLimit(matches.AsQueryable()).Count());
+        Assert.AreEqual(101, request.ApplyBatchLimit(matches).Count());
     }
     [TestMethod()]
     public void CardRequestsPreserveDotsUntilScheduledReplacement()
