@@ -3,6 +3,21 @@ import { dateTime } from '../Common.js';
 import { tellAxiosError } from '../Common.js';
 import { sleep } from '../Common.js';
 
+function priority(deck) {
+    if (deck.expiredCardCount)
+        return 0;
+    return deck.unknownCardCount ? 1 : 2;
+}
+
+function forecast(deck, labels) {
+    return [
+        { label: labels.expired, count: deck.expiredCardCount },
+        { label: labels.hour, count: deck.expiringNextHourCount },
+        { label: labels.day, count: deck.expiringFollowing24hCount },
+        { label: labels.days, count: deck.expiringFollowing3DaysCount },
+    ];
+}
+
 const app = Vue.createApp({
     data() {
         return {
@@ -17,15 +32,24 @@ const app = Vue.createApp({
     },
     beforeCreate() {
         this.dateTime = dateTime;
-        this.isValidDateTime = isValidDateTime;
     },
     computed: {
         onlyDeck() {
             return this.allData.userDecks.length === 1 ? this.allData.userDecks[0] : null;
         },
-        suggestion() {
-            const decks = this.allData.userDecks;
-            return decks.find(deck => deck.expiredCardCount) || decks.find(deck => deck.unknownCardCount);
+        sessions() {
+            const labels = document.getElementById('HomeDiv').dataset;
+            const formatter = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+                dateStyle: 'medium', timeStyle: 'short',
+            });
+            return this.allData.userDecks.map(deck => ({
+                ...deck,
+                nextExpiry: isValidDateTime(deck.nextExpiryUTCDate) ? formatter.format(new Date(deck.nextExpiryUTCDate)) : null,
+                forecast: forecast(deck, labels),
+            })).sort((a, b) => priority(a) - priority(b));
+        },
+        forecastPeak() {
+            return Math.max(1, ...this.sessions.flatMap(deck => deck.forecast.map(row => row.count)));
         },
         topics() {
             const query = this.query.trim().toLocaleLowerCase();

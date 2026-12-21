@@ -307,7 +307,7 @@
     <value>Cartes</value>
   </data>
   <data name="NextReview" xml:space="preserve">
-    <value>Prochaine révision</value>
+    <value>Prochaine expiration</value>
   </data>
   <data name="Hour" xml:space="preserve">
     <value>Dans l’heure</value>
@@ -338,5 +338,11 @@
   </data>
   <data name="AddFirst" xml:space="preserve">
     <value>Ajoutez vos premières cartes</value>
+  </data>
+  <data name="AlreadyExpired" xml:space="preserve">
+    <value>Déjà expirées</value>
+  </data>
+  <data name="NoExpiryScheduled" xml:space="preserve">
+    <value>Aucune prévue</value>
   </data>
 </root>

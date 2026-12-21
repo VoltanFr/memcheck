@@ -56,31 +56,23 @@
                     <i class="fas fa-expand"></i> @Localizer["FocusMode"]
                 </button>
             </div>
-            <div v-if="currentCard || answerCount" class="session-sky">
-                <div class="session-stats" aria-live="polite">
-                    <span><strong>{{remembered}}</strong>@Localizer["Remembered"]</span>
-                    <span><strong>{{missed}}</strong>@Localizer["Missed"]</span>
-                    <span v-if="currentCard"><strong>{{remainingCardsInLesson ?? '…'}}</strong>@Localizer["Remaining"]</span>
-                    <span v-else><strong>{{answerCount}}</strong>@Localizer["SessionCount"]</span>
-                </div>
-                <svg viewBox="0 0 360 70" role="img" aria-label="@Localizer["RecentAnswers"]">
-                    <title>@Localizer["RecentAnswers"]</title>
-                    <polyline points="14,44 51,25 88,35 125,14 162,40 199,54 236,33 273,42 310,16 347,28" fill="none" stroke="#969ddd" stroke-dasharray="4 5"/>
-                    <g v-for="(y, i) in [44,25,35,14,40,54,33,42,16,28]" v-bind:transform="'translate(' + (14 + i * 37) + ' ' + y + ')'">
-                        <circle v-if="i >= recentAnswers.length" r="4" fill="#303769" stroke="#c2caff" stroke-width="2" />
-                        <path v-else-if="recentAnswers[i]" d="M0 -12 Q2 -2 12 0 Q2 2 0 12 Q-2 2 -12 0 Q-2 -2 0 -12" fill="#86f1cf" />
-                        <circle v-else r="6" fill="#ffb57d" />
-                    </g>
-                </svg>
+            <div class="session-stats" v-if="currentCard ? !focusMode : answerCount" aria-live="polite">
+                <span v-if="currentCard">@Localizer["Remaining"] <strong>{{remainingCardsInLesson ?? '…'}}</strong></span>
+                <span v-else>@Localizer["SessionCount"] <strong>{{answerCount}}</strong></span>
+                <span>@Localizer["Remembered"] <strong>{{remembered}}</strong></span>
+                <span>@Localizer["Missed"] <strong>{{missed}}</strong></span>
+                <span class="history" v-if="recentAnswers.length" aria-hidden="true" title="@Localizer["RecentAnswers"]">
+                    <i v-for="known in recentAnswers" v-bind:class="{ recalled: known }"></i>
+                </span>
             </div>
             <div class="learning-card" v-if="currentCard">
                 <article class="recall-sheet" v-bind:key="currentCard.cardId">
                     <div class="side-label">@Localizer["QuestionLabel"] {{answerCount + 1}}</div>
                     <div ref="question" tabindex="-1" class="question markdown-render markdown-body" v-html="frontHtml"></div>
                     <div v-if="!backSideVisible" class="recall-modes" role="group" aria-label="@Localizer["Draft"]">
-                        <button v-bind:aria-pressed="mode === 'think'" v-on:click="changeMode('think')"><i class="fas fa-brain"></i> @Localizer["Recall"]</button>
-                        <button v-bind:aria-pressed="mode === 'write'" v-on:click="changeMode('write')"><i class="fas fa-keyboard"></i> @Localizer["Write"]</button>
-                        <button v-bind:aria-pressed="mode === 'draw'" v-on:click="changeMode('draw')"><i class="fas fa-pen"></i> @Localizer["Sketch"]</button>
+                        <button v-bind:aria-pressed="mode === 'think'" v-on:click="changeMode('think')">@Localizer["Recall"]</button>
+                        <button v-bind:aria-pressed="mode === 'write'" v-on:click="changeMode('write')">@Localizer["Write"]</button>
+                        <button v-bind:aria-pressed="mode === 'draw'" v-on:click="changeMode('draw')">@Localizer["Sketch"]</button>
                     </div>
                     <div class="comparison" v-bind:class="{ paired: backSideVisible && hasDraft }">
                         <div class="draft" v-if="backSideVisible ? hasDraft : mode !== 'think'">

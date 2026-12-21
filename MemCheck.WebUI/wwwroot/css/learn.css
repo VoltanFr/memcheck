@@ -1,7 +1,6 @@
 ﻿#LearnMainDiv {
-    width: min(96%, 940px);
+    width: min(96%, 840px);
     margin: auto;
-    --quiet: #54618a;
 }
 
 #LearnMainDiv .focused {
@@ -13,7 +12,7 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
     display: none;
 }
 
-.lesson-heading, .session-sky, .session-stats, .learning-card-footer, .small-buttons-ul {
+.lesson-heading, .session-stats, .learning-card-footer, .small-buttons-ul {
     display: flex;
     align-items: center;
     gap: .75rem;
@@ -26,7 +25,7 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
 
 .lesson-heading h1 {
     font-size: 1.55rem;
-    font-weight: 750;
+    font-weight: 650;
     margin: 0;
     letter-spacing: -.03em;
 }
@@ -43,9 +42,12 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
 
 .focus-switch {
     margin-left: auto;
-    padding: .55rem .85rem;
+    border-color: transparent;
+    background: transparent;
+    font-size: .88rem;
+    padding: .55rem .7rem;
     font-weight: 600;
-    border-radius: 12px;
+    border-radius: 9px;
 }
 
 .focus-switch[aria-pressed="true"], .focus-switch:hover, #LearnMainDiv .toolbar-button:hover {
@@ -53,63 +55,51 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
     color: white;
 }
 
-.session-sky {
-    justify-content: space-between;
-    padding: 1.3rem clamp(16px, 4vw, 46px) 2.8rem;
-    color: white;
-    border-radius: 24px 24px 0 0;
-    background:
-        radial-gradient(circle at 54% 24%, #fff9 1px, transparent 2px),
-        radial-gradient(circle at 85% 62%, #fff7 1px, transparent 2px),
-        radial-gradient(ellipse at 90% 100%, #5253b4, transparent 60%),
-        #1b254e;
-}
-
-.session-sky svg {
-    width: 46%;
-    max-width: 380px;
-}
-
 .session-stats {
-    gap: clamp(1.25rem, 4vw, 3.5rem);
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--quiet);
     font-size: .9rem;
+    flex-wrap: wrap;
 }
 
 .session-stats strong {
-    display: block;
-    font-size: 1.8rem;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.2;
+    color: var(--ink);
+    font-weight: 600;
+    margin-left: .2rem;
 }
 
-.session-stats span:first-child strong {
-    color: #86f1cf;
+.history {
+    display: flex;
+    margin-left: auto;
+    gap: 4px;
 }
 
-.session-stats span:nth-child(2) strong {
-    color: #ffb57d;
+.history i {
+    width: 12px;
+    height: 5px;
+    border-radius: 3px;
+    background: #d48b5d;
+}
+
+.history .recalled {
+    background: #409482;
 }
 
 .recall-sheet, .session-end {
-    padding: clamp(18px, 4vw, 46px);
+    padding: clamp(20px, 5vw, 56px) clamp(14px, 4vw, 44px);
     border: 1px solid var(--line);
     background: white;
-    border-radius: 24px;
-    box-shadow: 0 15px 32px #1721490d;
+    border-radius: 16px;
     text-align: center;
 }
 
-.session-sky + .learning-card, .session-sky + .session-end {
-    margin-top: -1.5rem;
-}
-
 .side-label, .learning-card .memcheck-input-div-header {
-    color: var(--accent);
+    color: var(--quiet);
     background: transparent;
-    font-weight: 750;
-    text-transform: uppercase;
-    letter-spacing: .13em;
-    font-size: .8rem;
+    font-weight: 500;
+    font-size: .9rem;
     height: auto;
 }
 
@@ -140,9 +130,7 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
 
 .recall-modes {
     display: inline-flex;
-    padding: 4px;
-    background: #f0f2f9;
-    border-radius: 14px;
+    border-bottom: 1px solid var(--line);
     max-width: 100%;
 }
 
@@ -151,15 +139,13 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
     color: var(--quiet);
     border: none;
     padding: .6rem 1rem;
-    font-weight: 600;
-    border-radius: 11px;
+    font-weight: 500;
     font-size: .94rem;
 }
 
 .recall-modes button[aria-pressed="true"] {
-    background: white;
     color: var(--accent);
-    box-shadow: 0 2px 6px #14224a20;
+    box-shadow: 0 2px var(--accent);
 }
 
 .comparison.paired {
@@ -200,7 +186,7 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
     padding: 1rem;
     background: #fbfbff;
     border: 1px solid #ccd3ea;
-    border-radius: 14px;
+    border-radius: 10px;
     color: var(--ink);
 }
 
@@ -233,17 +219,16 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
 .learning-card-footer button, .session-end button {
     border: none;
     padding: .9rem 1.2rem;
-    border-radius: 14px;
-    font-weight: 700;
+    border-radius: 10px;
+    font-weight: 600;
     min-height: 50px;
     flex: 1;
-    max-width: 315px;
+    max-width: 270px;
 }
 
 .reveal {
     color: white;
     background: var(--accent);
-    box-shadow: 0 6px 15px #4746b82b;
 }
 
 .again {
@@ -252,7 +237,7 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
 }
 
 .known {
-    background: #86f1cf;
+    background: #d8f4ec;
     color: #0c473c;
 }
 
@@ -270,12 +255,12 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
     font-size: .78rem;
 }
 
-.card-tools, .learning-card-tags, .learning-card .memcheck-input-div {
+.learning-card .memcheck-input-div {
     margin-top: 1rem;
     padding: 1rem;
     color: var(--quiet);
     background: white;
-    border-radius: 14px;
+    border-radius: 10px;
     border: 1px solid var(--line);
 }
 
@@ -287,7 +272,13 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
     gap: .35rem;
 }
 
-.popover-section-title, .card-tools summary {
+.card-tools, .learning-card-tags {
+    padding: .9rem .25rem 0;
+    font-size: .88rem;
+    color: var(--quiet);
+}
+
+.popover-section-title {
     font-weight: 650;
 }
 
@@ -330,35 +321,19 @@ body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
         padding: .5rem;
     }
 
-    .session-sky {
-        flex-direction: column;
-        padding: 1rem 1rem 1.65rem;
-        gap: 0;
-    }
-
     .session-stats {
-        width: 100%;
-        justify-content: space-around;
-        text-align: center;
+        gap: .5rem;
+        justify-content: space-between;
         font-size: .8rem;
-        gap: .35rem;
     }
 
-    .session-stats strong {
-        font-size: 1.4rem;
-    }
-
-    .session-sky svg {
-        width: 76%;
-        max-height: 46px;
+    .history {
+        display: none;
     }
 
     .recall-modes button {
-        display: grid;
-        gap: .25rem;
-        justify-items: center;
-        font-size: .82rem;
-        padding: .45rem .7rem;
+        font-size: .9rem;
+        padding: .55rem .65rem;
     }
 
     .learning-card-footer button {

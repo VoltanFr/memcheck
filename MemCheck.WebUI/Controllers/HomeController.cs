@@ -53,18 +53,19 @@ public class HomeController : MemCheckController
                 //Refreshing is useless
                 return TimeSpan.Zero;
 
-            if (userDecks.Any(deck => deck.ExpiredCardCount > 0))
-                return TimeSpan.FromMinutes(10);
+            var nextExpiry = userDecks.Min(deck => deck.NextExpiryUTCDate);
+            if (nextExpiry == DateTime.MaxValue && !userDecks.Any(deck => deck.ExpiredCardCount > 0))
+                return TimeSpan.Zero;
 
-            var sleepTimeForDecks = userDecks.Min(deck => deck.ExpiredCardCount > 0 ? TimeSpan.FromMinutes(10) : deck.NextExpiryUTCDate - DateTime.UtcNow);
-            return new[] { TimeSpan.FromMinutes(1), sleepTimeForDecks }.Max().Add(TimeSpan.FromMinutes(1));    //Not less than 2'
+            // Refresh near the next expiry and keep the rolling forecast current between expirations.
+            var seconds = (nextExpiry - DateTime.UtcNow).TotalSeconds;
+            return TimeSpan.FromSeconds(Math.Clamp(seconds + 1, 60, 600));
         }
         public GetAllResult(string? userName, bool anythingToLearn, int totalCardCountInDecksOfUser, IEnumerable<GetDecksWithLearnCounts.Result> userDecks, DateTime dataUTCDate, IEnumerable<GetAllResult_Tag> recommendedTagsForDemo)
         {
             UserName = userName;
             AnythingToLearn = anythingToLearn;
             TotalCardCountInDecksOfUser = totalCardCountInDecksOfUser;
-            //Formula below: if a deck is expired, it will not make us refresh before 10'. And anyway we won't refresh before 2'
             ReloadWaitTime = (int)GetReloadWaitTime(userDecks).TotalMilliseconds;
             UserDecks = userDecks;
             DataUTCDate = dataUTCDate;

@@ -1,13 +1,14 @@
 ﻿:root {
     --z-index-menu: 1000;
-    --ink: #192447;
+    --ink: #202334;
+    --quiet: #5a6276;
     --accent: #4746b8;
-    --line: #dce1ef;
+    --line: #e2e4ec;
 }
 
 .site-body {
     color: var(--ink);
-    background: #f5f7fc;
+    background: #fafbfc;
     font-family: system-ui, sans-serif;
 }
 
@@ -18,28 +19,28 @@
 }
 
 .layout-header-navbar .navbar-container {
-    max-width: 1440px;
+    max-width: 1280px;
     padding-inline: clamp(16px, 4vw, 56px);
 }
 
 .layout-header-navbar .navbar-memcheck-link {
     color: var(--ink);
-    font-size: 1.4rem;
-    font-weight: 800;
+    font-size: 1.25rem;
+    font-weight: 700;
     letter-spacing: -.04em;
 }
 
 .navbar-memcheck-link .mnesios-logo-tiny {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     margin-right: 9px;
 }
 
-.layout-header-navbar .nav-link,
+.layout-header-navbar .navbar-nav .nav-link,
 .layout-header-navbar .dropdown-item {
     color: #394465;
     font-size: .94rem;
-    font-weight: 550;
+    font-weight: 500;
     border-radius: 9px;
 }
 
