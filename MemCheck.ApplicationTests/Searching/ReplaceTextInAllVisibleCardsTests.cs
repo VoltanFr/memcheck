@@ -16,6 +16,25 @@ namespace MemCheck.Application.Searching;
 public class ReplaceTextInAllVisibleCardsTests
 {
     [TestMethod()]
+    public void EllipsisBatchTakesTheOldestHundredEligibleCards()
+    {
+        var request = ReplaceTextInAllVisibleCards.Request.ForEllipses(Guid.NewGuid());
+        var matches = Enumerable.Range(1, 101)
+            .Select(i => new Card { FrontSide = "Front...", VersionUtcDate = DateTime.UnixEpoch.AddDays(i) })
+            .Reverse()
+            .Prepend(new Card { FrontSide = "..." })
+            .ToArray();
+
+        var batch = request.ApplyBatchLimit(matches.AsQueryable()).ToArray();
+        Assert.AreEqual(100, batch.Length);
+        Assert.AreEqual(DateTime.UnixEpoch.AddDays(1), batch[0].VersionUtcDate);
+        var remaining = matches.Except(batch).AsQueryable();
+        Assert.AreEqual(DateTime.UnixEpoch.AddDays(101), request.ApplyBatchLimit(remaining).Single().VersionUtcDate);
+
+        var unlimited = new ReplaceTextInAllVisibleCards.Request(Guid.NewGuid(), "https://fr.m.wikipedia.org/", "https://fr.wikipedia.org/", "Update links");
+        Assert.AreEqual(matches.Length, unlimited.ApplyBatchLimit(matches.AsQueryable()).Count());
+    }
+    [TestMethod()]
     public void CardRequestsPreserveDotsUntilScheduledReplacement()
     {
         var userId = Guid.NewGuid();
