@@ -405,4 +405,7 @@
   <data name="OpenDiscussionPage" xml:space="preserve">
     <value>Discussion</value>
   </data>
+  <data name="RatingSaved" xml:space="preserve">
+    <value>Rating saved</value>
+  </data>
 </root>
