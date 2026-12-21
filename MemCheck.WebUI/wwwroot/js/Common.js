@@ -24,15 +24,13 @@ export function toast(mesg, title, success, duration) {
     const actualMesg = `<strong>${title}</strong><br/>${mesg}`;
     const icon = success ? 'thumb-circle' : 'fire';
     const actualDuration = duration ? duration : (success ? toastShortDuration : toastLongDuration);
-    // eslint-disable-next-line new-cap
-    globalThis.vant.Toast({ message: actualMesg, type: 'html', icon: icon, iconSize: 30, duration: actualDuration, className: 'toast-mesg', position: 'top', closeOnClick: true });
+    globalThis.vant.showToast({ message: actualMesg, type: 'html', icon: icon, iconSize: 30, duration: actualDuration, className: 'toast-mesg', position: 'top', closeOnClick: true });
 }
 
 export function toastWithoutIcon(mesg, title, duration) {
     const actualMesg = `<strong>${title}</strong><br/>${mesg}`;
     const actualDuration = duration ? duration : toastLongDuration;
-    // eslint-disable-next-line new-cap
-    globalThis.vant.Toast({ message: actualMesg, type: 'html', duration: actualDuration, className: 'toast-mesg', position: 'top', closeOnClick: true });
+    globalThis.vant.showToast({ message: actualMesg, type: 'html', duration: actualDuration, className: 'toast-mesg', position: 'top', closeOnClick: true });
 }
 
 function toastMemCheckControllerResult(axiosResultResponse, success) {
