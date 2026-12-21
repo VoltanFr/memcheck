@@ -2,6 +2,17 @@
   typeof exports === "object" && typeof module !== "undefined" ? factory(exports, require("vue")) : typeof define === "function" && define.amd ? define(["exports", "vue"], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, factory(global.vant = {}, global.Vue));
 })(this, function(exports2, vue) {
   "use strict";
+  const isDef = (val) => val !== void 0 && val !== null;
+  const isFunction = (val) => typeof val === "function";
+  const isObject = (val) => val !== null && typeof val === "object";
+  const isPromise = (val) => isObject(val) && isFunction(val.then) && isFunction(val.catch);
+  const isDate = (val) => Object.prototype.toString.call(val) === "[object Date]" && !Number.isNaN(val.getTime());
+  function isMobile(value) {
+    value = value.replace(/[^-|\d]/g, "");
+    return /^((\+86)|(86))?(1)\d{10}$/.test(value) || /^0[0-9-]{10,13}$/.test(value);
+  }
+  const isNumeric = (val) => typeof val === "number" || /^\d+(\.\d+)?$/.test(val);
+  const isIOS$1 = () => inBrowser$1 ? /ios|iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase()) : false;
   function noop() {
   }
   const extend = Object.assign;
@@ -11,7 +22,7 @@
     let result = object;
     keys.forEach((key) => {
       var _a;
-      result = (_a = result[key]) != null ? _a : "";
+      result = isObject(result) ? (_a = result[key]) != null ? _a : "" : "";
     });
     return result;
   }
@@ -23,6 +34,7 @@
       return ret;
     }, {});
   }
+  const toArray = (item) => Array.isArray(item) ? item : [item];
   const unknownProp = null;
   const numericProp = [Number, String];
   const truthProp = {
@@ -116,6 +128,7 @@
           if (vue.isVNode(child)) {
             result.push(child);
             if ((_a = child.component) == null ? void 0 : _a.subTree) {
+              result.push(child.component.subTree);
               traverse(child.component.subTree.children);
             }
             if (child.children) {
@@ -130,7 +143,9 @@
   }
   function sortChildren(parent, publicChildren, internalChildren) {
     const vnodes = flattenVNodes(parent.subTree.children);
-    internalChildren.sort((a, b) => vnodes.indexOf(a.vnode) - vnodes.indexOf(b.vnode));
+    internalChildren.sort(
+      (a, b) => vnodes.indexOf(a.vnode) - vnodes.indexOf(b.vnode)
+    );
     const orderedPublicChildren = internalChildren.map((item) => item.proxy);
     publicChildren.sort((a, b) => {
       const indexA = orderedPublicChildren.indexOf(a);
@@ -155,12 +170,18 @@
         publicChildren.splice(index, 1);
         internalChildren.splice(index, 1);
       };
-      vue.provide(key, Object.assign({
-        link,
-        unlink,
-        children: publicChildren,
-        internalChildren
-      }, value));
+      vue.provide(
+        key,
+        Object.assign(
+          {
+            link,
+            unlink,
+            children: publicChildren,
+            internalChildren
+          },
+          value
+        )
+      );
     };
     return {
       children: publicChildren,
@@ -298,7 +319,10 @@
     const add = (target2) => {
       const element = vue.unref(target2);
       if (element && !attached) {
-        element.addEventListener(type, listener, { capture, passive: passive2 });
+        element.addEventListener(type, listener, {
+          capture,
+          passive: passive2
+        });
         attached = true;
       }
     };
@@ -325,8 +349,12 @@
     }
     const { eventName = "click" } = options;
     const onClick = (event) => {
-      const element = vue.unref(target);
-      if (element && !element.contains(event.target)) {
+      const targets = Array.isArray(target) ? target : [target];
+      const isClickAway = targets.every((item) => {
+        const element = vue.unref(item);
+        return element && !element.contains(event.target);
+      });
+      if (isClickAway) {
         listener(event);
       }
     };
@@ -350,7 +378,7 @@
     }
     return { width, height };
   }
-  var overflowScrollReg = /scroll|auto/i;
+  var overflowScrollReg = /scroll|auto|overlay/i;
   var defaultRoot = inBrowser ? window : void 0;
   function isElement$1(node) {
     const ELEMENT_NODE_TYPE = 1;
@@ -401,17 +429,6 @@
       });
     }
   }
-  const isDef = (val) => val !== void 0 && val !== null;
-  const isFunction = (val) => typeof val === "function";
-  const isObject = (val) => val !== null && typeof val === "object";
-  const isPromise = (val) => isObject(val) && isFunction(val.then) && isFunction(val.catch);
-  const isDate = (val) => Object.prototype.toString.call(val) === "[object Date]" && !Number.isNaN(val.getTime());
-  function isMobile(value) {
-    value = value.replace(/[^-|\d]/g, "");
-    return /^((\+86)|(86))?(1)\d{10}$/.test(value) || /^0[0-9-]{10,13}$/.test(value);
-  }
-  const isNumeric = (val) => typeof val === "number" || /^\d+(\.\d+)?$/.test(val);
-  const isIOS$1 = () => inBrowser$1 ? /ios|iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase()) : false;
   function getScrollTop(el) {
     const top2 = "scrollTop" in el ? el.scrollTop : el.pageYOffset;
     return Math.max(top2, 0);
@@ -471,6 +488,12 @@
   }
   function getSizeStyle(originSize) {
     if (isDef(originSize)) {
+      if (Array.isArray(originSize)) {
+        return {
+          width: addUnit(originSize[0]),
+          height: addUnit(originSize[1])
+        };
+      }
       const size = addUnit(originSize);
       return {
         width: size,
@@ -580,7 +603,7 @@
     });
     return to;
   }
-  var stdin_default$1D = {
+  var stdin_default$1E = {
     name: "\u59D3\u540D",
     tel: "\u7535\u8BDD",
     save: "\u4FDD\u5B58",
@@ -590,25 +613,18 @@
     loading: "\u52A0\u8F7D\u4E2D...",
     noCoupon: "\u6682\u65E0\u4F18\u60E0\u5238",
     nameEmpty: "\u8BF7\u586B\u5199\u59D3\u540D",
+    addContact: "\u6DFB\u52A0\u8054\u7CFB\u4EBA",
     telInvalid: "\u8BF7\u586B\u5199\u6B63\u786E\u7684\u7535\u8BDD",
     vanCalendar: {
       end: "\u7ED3\u675F",
       start: "\u5F00\u59CB",
       title: "\u65E5\u671F\u9009\u62E9",
-      confirm: "\u786E\u5B9A",
-      startEnd: "\u5F00\u59CB/\u7ED3\u675F",
       weekdays: ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"],
       monthTitle: (year, month) => `${year}\u5E74${month}\u6708`,
       rangePrompt: (maxRange) => `\u6700\u591A\u9009\u62E9 ${maxRange} \u5929`
     },
     vanCascader: {
       select: "\u8BF7\u9009\u62E9"
-    },
-    vanContactCard: {
-      addText: "\u6DFB\u52A0\u8054\u7CFB\u4EBA"
-    },
-    vanContactList: {
-      addText: "\u65B0\u5EFA\u8054\u7CFB\u4EBA"
     },
     vanPagination: {
       prev: "\u4E0A\u4E00\u9875",
@@ -619,10 +635,10 @@
       loosing: "\u91CA\u653E\u5373\u53EF\u5237\u65B0..."
     },
     vanSubmitBar: {
-      label: "\u5408\u8BA1\uFF1A"
+      label: "\u5408\u8BA1:"
     },
     vanCoupon: {
-      unlimited: "\u65E0\u4F7F\u7528\u95E8\u69DB",
+      unlimited: "\u65E0\u95E8\u69DB",
       discount: (discount) => `${discount}\u6298`,
       condition: (condition) => `\u6EE1${condition}\u5143\u53EF\u7528`
     },
@@ -632,10 +648,10 @@
     },
     vanCouponList: {
       exchange: "\u5151\u6362",
-      close: "\u4E0D\u4F7F\u7528\u4F18\u60E0\u5238",
+      close: "\u4E0D\u4F7F\u7528",
       enable: "\u53EF\u7528",
       disabled: "\u4E0D\u53EF\u7528",
-      placeholder: "\u8BF7\u8F93\u5165\u4F18\u60E0\u7801"
+      placeholder: "\u8F93\u5165\u4F18\u60E0\u7801"
     },
     vanAddressEdit: {
       area: "\u5730\u533A",
@@ -643,11 +659,8 @@
       areaEmpty: "\u8BF7\u9009\u62E9\u5730\u533A",
       addressEmpty: "\u8BF7\u586B\u5199\u8BE6\u7EC6\u5730\u5740",
       postalEmpty: "\u90AE\u653F\u7F16\u7801\u4E0D\u6B63\u786E",
+      addressDetail: "\u8BE6\u7EC6\u5730\u5740",
       defaultAddress: "\u8BBE\u4E3A\u9ED8\u8BA4\u6536\u8D27\u5730\u5740"
-    },
-    vanAddressEditDetail: {
-      label: "\u8BE6\u7EC6\u5730\u5740",
-      placeholder: "\u8857\u9053\u95E8\u724C\u4FE1\u606F"
     },
     vanAddressList: {
       add: "\u65B0\u589E\u5730\u5740"
@@ -655,7 +668,7 @@
   };
   const lang = vue.ref("zh-CN");
   const messages = vue.reactive({
-    "zh-CN": stdin_default$1D
+    "zh-CN": stdin_default$1E
   });
   const Locale = {
     messages() {
@@ -669,12 +682,12 @@
       deepAssign(messages, newMessages);
     }
   };
-  var stdin_default$1C = Locale;
+  var stdin_default$1D = Locale;
   function createTranslate(name2) {
-    const prefix2 = camelize(name2) + ".";
+    const prefix = camelize(name2) + ".";
     return (path, ...args) => {
-      const messages2 = stdin_default$1C.messages();
-      const message = get(messages2, prefix2 + path) || get(messages2, path);
+      const messages2 = stdin_default$1D.messages();
+      const message = get(messages2, prefix + path) || get(messages2, path);
       return isFunction(message) ? message(...args) : message;
     };
   }
@@ -686,9 +699,15 @@
       return ` ${name2}--${mods}`;
     }
     if (Array.isArray(mods)) {
-      return mods.reduce((ret, item) => ret + genBem(name2, item), "");
+      return mods.reduce(
+        (ret, item) => ret + genBem(name2, item),
+        ""
+      );
     }
-    return Object.keys(mods).reduce((ret, key) => ret + (mods[key] ? genBem(name2, key) : ""), "");
+    return Object.keys(mods).reduce(
+      (ret, key) => ret + (mods[key] ? genBem(name2, key) : ""),
+      ""
+    );
   }
   function createBEM(name2) {
     return (el, mods) => {
@@ -744,37 +763,85 @@
   function withInstall(options) {
     options.install = (app) => {
       const { name: name2 } = options;
-      app.component(name2, options);
-      app.component(camelize(`-${name2}`), options);
+      if (name2) {
+        app.component(name2, options);
+        app.component(camelize(`-${name2}`), options);
+      }
     };
     return options;
   }
-  const [name$1u, bem$1q] = createNamespace("action-bar");
-  const ACTION_BAR_KEY = Symbol(name$1u);
+  const POPUP_TOGGLE_KEY = Symbol();
+  function onPopupReopen(callback) {
+    const popupToggleStatus = vue.inject(POPUP_TOGGLE_KEY, null);
+    if (popupToggleStatus) {
+      vue.watch(popupToggleStatus, (show) => {
+        if (show) {
+          callback();
+        }
+      });
+    }
+  }
+  const useHeight = (element, withSafeArea) => {
+    const height2 = vue.ref();
+    const setHeight = () => {
+      height2.value = useRect(element).height;
+    };
+    vue.onMounted(() => {
+      vue.nextTick(setHeight);
+      if (withSafeArea) {
+        for (let i = 1; i <= 3; i++) {
+          setTimeout(setHeight, 100 * i);
+        }
+      }
+    });
+    onPopupReopen(() => vue.nextTick(setHeight));
+    return height2;
+  };
+  function usePlaceholder(contentRef, bem2) {
+    const height2 = useHeight(contentRef, true);
+    return (renderContent) => vue.createVNode("div", {
+      "class": bem2("placeholder"),
+      "style": {
+        height: height2.value ? `${height2.value}px` : void 0
+      }
+    }, [renderContent()]);
+  }
+  const [name$1v, bem$1r] = createNamespace("action-bar");
+  const ACTION_BAR_KEY = Symbol(name$1v);
   const actionBarProps = {
+    placeholder: Boolean,
     safeAreaInsetBottom: truthProp
   };
-  var stdin_default$1B = vue.defineComponent({
-    name: name$1u,
+  var stdin_default$1C = vue.defineComponent({
+    name: name$1v,
     props: actionBarProps,
     setup(props, {
       slots
     }) {
+      const root = vue.ref();
+      const renderPlaceholder = usePlaceholder(root, bem$1r);
       const {
         linkChildren
       } = useChildren(ACTION_BAR_KEY);
       linkChildren();
-      return () => {
+      const renderActionBar = () => {
         var _a;
         return vue.createVNode("div", {
-          "class": [bem$1q(), {
+          "ref": root,
+          "class": [bem$1r(), {
             "van-safe-area-bottom": props.safeAreaInsetBottom
           }]
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
+      return () => {
+        if (props.placeholder) {
+          return renderPlaceholder(renderActionBar);
+        }
+        return renderActionBar();
+      };
     }
   });
-  const ActionBar = withInstall(stdin_default$1B);
+  const ActionBar = withInstall(stdin_default$1C);
   function useExpose(apis) {
     const instance2 = vue.getCurrentInstance();
     if (instance2) {
@@ -802,7 +869,7 @@
     const vm = vue.getCurrentInstance().proxy;
     return () => route(vm);
   }
-  const [name$1t, bem$1p] = createNamespace("badge");
+  const [name$1u, bem$1q] = createNamespace("badge");
   const badgeProps = {
     dot: Boolean,
     max: numericProp,
@@ -813,8 +880,8 @@
     showZero: truthProp,
     position: makeStringProp("top-right")
   };
-  var stdin_default$1A = vue.defineComponent({
-    name: name$1t,
+  var stdin_default$1B = vue.defineComponent({
+    name: name$1u,
     props: badgeProps,
     setup(props, {
       slots
@@ -827,7 +894,7 @@
           content,
           showZero
         } = props;
-        return isDef(content) && content !== "" && (showZero || content !== 0);
+        return isDef(content) && content !== "" && (showZero || content !== 0 && content !== "0");
       };
       const renderContent = () => {
         const {
@@ -868,7 +935,7 @@
       const renderBadge = () => {
         if (hasContent() || props.dot) {
           return vue.createVNode("div", {
-            "class": bem$1p([props.position, {
+            "class": bem$1q([props.position, {
               dot: props.dot,
               fixed: !!slots.default
             }]),
@@ -882,7 +949,7 @@
             tag
           } = props;
           return vue.createVNode(tag, {
-            "class": bem$1p("wrapper")
+            "class": bem$1q("wrapper")
           }, {
             default: () => [slots.default(), renderBadge()]
           });
@@ -891,11 +958,17 @@
       };
     }
   });
-  const Badge = withInstall(stdin_default$1A);
-  const [name$1s, bem$1o] = createNamespace("config-provider");
-  const CONFIG_PROVIDER_KEY = Symbol(name$1s);
+  const Badge = withInstall(stdin_default$1B);
+  let globalZIndex = 2e3;
+  const useGlobalZIndex = () => ++globalZIndex;
+  const setGlobalZIndex = (val) => {
+    globalZIndex = val;
+  };
+  const [name$1t, bem$1p] = createNamespace("config-provider");
+  const CONFIG_PROVIDER_KEY = Symbol(name$1t);
   const configProviderProps = {
     tag: makeStringProp("div"),
+    zIndex: Number,
     themeVars: Object,
     iconPrefix: String
   };
@@ -906,8 +979,8 @@
     });
     return cssVars;
   }
-  var stdin_default$1z = vue.defineComponent({
-    name: name$1s,
+  var stdin_default$1A = vue.defineComponent({
+    name: name$1t,
     props: configProviderProps,
     setup(props, {
       slots
@@ -918,8 +991,13 @@
         }
       });
       vue.provide(CONFIG_PROVIDER_KEY, props);
+      vue.watchEffect(() => {
+        if (props.zIndex !== void 0) {
+          setGlobalZIndex(props.zIndex);
+        }
+      });
       return () => vue.createVNode(props.tag, {
-        "class": bem$1o(),
+        "class": bem$1p(),
         "style": style.value
       }, {
         default: () => {
@@ -929,7 +1007,7 @@
       });
     }
   });
-  const [name$1r, bem$1n] = createNamespace("icon");
+  const [name$1s, bem$1o] = createNamespace("icon");
   const isImage = (name2) => name2 == null ? void 0 : name2.includes("/");
   const iconProps = {
     dot: Boolean,
@@ -941,14 +1019,14 @@
     badgeProps: Object,
     classPrefix: String
   };
-  var stdin_default$1y = vue.defineComponent({
-    name: name$1r,
+  var stdin_default$1z = vue.defineComponent({
+    name: name$1s,
     props: iconProps,
     setup(props, {
       slots
     }) {
       const config = vue.inject(CONFIG_PROVIDER_KEY, null);
-      const classPrefix = vue.computed(() => props.classPrefix || (config == null ? void 0 : config.iconPrefix) || bem$1n());
+      const classPrefix = vue.computed(() => props.classPrefix || (config == null ? void 0 : config.iconPrefix) || bem$1o());
       return () => {
         const {
           tag,
@@ -972,7 +1050,7 @@
           default: () => {
             var _a;
             return [(_a = slots.default) == null ? void 0 : _a.call(slots), isImageIcon && vue.createVNode("img", {
-              "class": bem$1n("image"),
+              "class": bem$1o("image"),
               "src": name2
             }, null)];
           }
@@ -980,13 +1058,13 @@
       };
     }
   });
-  const Icon = withInstall(stdin_default$1y);
-  const [name$1q, bem$1m] = createNamespace("loading");
+  const Icon = withInstall(stdin_default$1z);
+  const [name$1r, bem$1n] = createNamespace("loading");
   const SpinIcon = Array(12).fill(null).map((_, index) => vue.createVNode("i", {
-    "class": bem$1m("line", String(index + 1))
+    "class": bem$1n("line", String(index + 1))
   }, null));
   const CircularIcon = vue.createVNode("svg", {
-    "class": bem$1m("circular"),
+    "class": bem$1n("circular"),
     "viewBox": "25 25 50 50"
   }, [vue.createVNode("circle", {
     "cx": "50",
@@ -1002,8 +1080,8 @@
     textSize: numericProp,
     textColor: String
   };
-  var stdin_default$1x = vue.defineComponent({
-    name: name$1q,
+  var stdin_default$1y = vue.defineComponent({
+    name: name$1r,
     props: loadingProps,
     setup(props, {
       slots
@@ -1015,7 +1093,7 @@
         var _a;
         if (slots.default) {
           return vue.createVNode("span", {
-            "class": bem$1m("text"),
+            "class": bem$1n("text"),
             "style": {
               fontSize: addUnit(props.textSize),
               color: (_a = props.textColor) != null ? _a : props.color
@@ -1029,18 +1107,20 @@
           vertical
         } = props;
         return vue.createVNode("div", {
-          "class": bem$1m([type, {
+          "class": bem$1n([type, {
             vertical
-          }])
+          }]),
+          "aria-live": "polite",
+          "aria-busy": true
         }, [vue.createVNode("span", {
-          "class": bem$1m("spinner", type),
+          "class": bem$1n("spinner", type),
           "style": spinnerStyle.value
         }, [type === "spinner" ? SpinIcon : CircularIcon]), renderText()]);
       };
     }
   });
-  const Loading = withInstall(stdin_default$1x);
-  const [name$1p, bem$1l] = createNamespace("button");
+  const Loading = withInstall(stdin_default$1y);
+  const [name$1q, bem$1m] = createNamespace("button");
   const buttonProps = extend({}, routeProps, {
     tag: makeStringProp("button"),
     text: String,
@@ -1062,8 +1142,8 @@
     loadingType: String,
     iconPosition: makeStringProp("left")
   });
-  var stdin_default$1w = vue.defineComponent({
-    name: name$1p,
+  var stdin_default$1x = vue.defineComponent({
+    name: name$1q,
     props: buttonProps,
     emits: ["click"],
     setup(props, {
@@ -1078,7 +1158,7 @@
         return vue.createVNode(Loading, {
           "size": props.loadingSize,
           "type": props.loadingType,
-          "class": bem$1l("loading")
+          "class": bem$1m("loading")
         }, null);
       };
       const renderIcon = () => {
@@ -1087,13 +1167,13 @@
         }
         if (slots.icon) {
           return vue.createVNode("div", {
-            "class": bem$1l("icon")
+            "class": bem$1m("icon")
           }, [slots.icon()]);
         }
         if (props.icon) {
           return vue.createVNode(Icon, {
             "name": props.icon,
-            "class": bem$1l("icon"),
+            "class": bem$1m("icon"),
             "classPrefix": props.iconPrefix
           }, null);
         }
@@ -1107,7 +1187,7 @@
         }
         if (text) {
           return vue.createVNode("span", {
-            "class": bem$1l("text")
+            "class": bem$1m("text")
           }, [text]);
         }
       };
@@ -1154,7 +1234,7 @@
           nativeType,
           iconPosition
         } = props;
-        const classes = [bem$1l([type, size, {
+        const classes = [bem$1m([type, size, {
           plain,
           block,
           round: round2,
@@ -1173,14 +1253,14 @@
           "onClick": onClick
         }, {
           default: () => [vue.createVNode("div", {
-            "class": bem$1l("content")
+            "class": bem$1m("content")
           }, [iconPosition === "left" && renderIcon(), renderText(), iconPosition === "right" && renderIcon()])]
         });
       };
     }
   });
-  const Button = withInstall(stdin_default$1w);
-  const [name$1o, bem$1k] = createNamespace("action-bar-button");
+  const Button = withInstall(stdin_default$1x);
+  const [name$1p, bem$1l] = createNamespace("action-bar-button");
   const actionBarButtonProps = extend({}, routeProps, {
     type: String,
     text: String,
@@ -1189,8 +1269,8 @@
     loading: Boolean,
     disabled: Boolean
   });
-  var stdin_default$1v = vue.defineComponent({
-    name: name$1o,
+  var stdin_default$1w = vue.defineComponent({
+    name: name$1p,
     props: actionBarButtonProps,
     setup(props, {
       slots
@@ -1225,7 +1305,7 @@
           disabled
         } = props;
         return vue.createVNode(Button, {
-          "class": bem$1k([type, {
+          "class": bem$1l([type, {
             last: isLast.value,
             first: isFirst.value
           }]),
@@ -1242,8 +1322,8 @@
       };
     }
   });
-  const ActionBarButton = withInstall(stdin_default$1v);
-  const [name$1n, bem$1j] = createNamespace("action-bar-icon");
+  const ActionBarButton = withInstall(stdin_default$1w);
+  const [name$1o, bem$1k] = createNamespace("action-bar-icon");
   const actionBarIconProps = extend({}, routeProps, {
     dot: Boolean,
     text: String,
@@ -1254,8 +1334,8 @@
     badgeProps: Object,
     iconPrefix: String
   });
-  var stdin_default$1u = vue.defineComponent({
-    name: name$1n,
+  var stdin_default$1v = vue.defineComponent({
+    name: name$1o,
     props: actionBarIconProps,
     setup(props, {
       slots
@@ -1275,7 +1355,7 @@
         if (slots.icon) {
           return vue.createVNode(Badge, vue.mergeProps({
             "dot": dot,
-            "class": bem$1j("icon"),
+            "class": bem$1k("icon"),
             "content": badge
           }, badgeProps2), {
             default: slots.icon
@@ -1287,20 +1367,20 @@
           "name": icon,
           "badge": badge,
           "color": color,
-          "class": [bem$1j("icon"), iconClass],
+          "class": [bem$1k("icon"), iconClass],
           "badgeProps": badgeProps2,
           "classPrefix": iconPrefix
         }, null);
       };
       return () => vue.createVNode("div", {
         "role": "button",
-        "class": bem$1j(),
+        "class": bem$1k(),
         "tabindex": 0,
         "onClick": route2
       }, [renderIcon(), slots.default ? slots.default() : props.text]);
     }
   });
-  const ActionBarIcon = withInstall(stdin_default$1u);
+  const ActionBarIcon = withInstall(stdin_default$1v);
   const popupSharedProps = {
     show: Boolean,
     zIndex: numericProp,
@@ -1315,7 +1395,9 @@
     transitionAppear: Boolean,
     closeOnClickOverlay: truthProp
   };
-  const popupSharedPropKeys = Object.keys(popupSharedProps);
+  const popupSharedPropKeys = Object.keys(
+    popupSharedProps
+  );
   function getDirection(x, y) {
     if (x > y) {
       return "horizontal";
@@ -1349,7 +1431,7 @@
     };
     const move = (event) => {
       const touch = event.touches[0];
-      deltaX.value = touch.clientX < 0 ? 0 : touch.clientX - startX.value;
+      deltaX.value = (touch.clientX < 0 ? 0 : touch.clientX) - startX.value;
       deltaY.value = touch.clientY - startY.value;
       offsetX.value = Math.abs(deltaX.value);
       offsetY.value = Math.abs(deltaY.value);
@@ -1377,10 +1459,15 @@
   const BODY_LOCK_CLASS = "van-overflow-hidden";
   function useLockScroll(rootRef, shouldLock) {
     const touch = useTouch();
+    const DIRECTION_UP = "01";
+    const DIRECTION_DOWN = "10";
     const onTouchMove = (event) => {
       touch.move(event);
-      const direction = touch.deltaY.value > 0 ? "10" : "01";
-      const el = getScrollParent$1(event.target, rootRef.value);
+      const direction = touch.deltaY.value > 0 ? DIRECTION_DOWN : DIRECTION_UP;
+      const el = getScrollParent$1(
+        event.target,
+        rootRef.value
+      );
       const { scrollHeight, offsetHeight, scrollTop } = el;
       let status = "11";
       if (scrollTop === 0) {
@@ -1421,42 +1508,39 @@
   }
   function useLazyRender(show) {
     const inited = vue.ref(false);
-    vue.watch(show, (value) => {
-      if (value) {
-        inited.value = value;
-      }
-    }, { immediate: true });
+    vue.watch(
+      show,
+      (value) => {
+        if (value) {
+          inited.value = value;
+        }
+      },
+      { immediate: true }
+    );
     return (render) => () => inited.value ? render() : null;
   }
-  const POPUP_TOGGLE_KEY = Symbol();
-  function onPopupReopen(callback) {
-    const popupToggleStatus = vue.inject(POPUP_TOGGLE_KEY, null);
-    if (popupToggleStatus) {
-      vue.watch(popupToggleStatus, (show) => {
-        if (show) {
-          callback();
-        }
-      });
-    }
-  }
-  const [name$1m, bem$1i] = createNamespace("overlay");
+  const [name$1n, bem$1j] = createNamespace("overlay");
   const overlayProps = {
     show: Boolean,
     zIndex: numericProp,
     duration: numericProp,
     className: unknownProp,
     lockScroll: truthProp,
+    lazyRender: truthProp,
     customStyle: Object
   };
-  var stdin_default$1t = vue.defineComponent({
-    name: name$1m,
+  var stdin_default$1u = vue.defineComponent({
+    name: name$1n,
     props: overlayProps,
     setup(props, {
       slots
     }) {
-      const lazyRender = useLazyRender(() => props.show);
-      const preventTouchMove = (event) => {
-        preventDefault(event, true);
+      const root = vue.ref();
+      const lazyRender = useLazyRender(() => props.show || !props.lazyRender);
+      const onTouchMove = (event) => {
+        if (props.lockScroll) {
+          preventDefault(event, true);
+        }
       };
       const renderOverlay = lazyRender(() => {
         var _a;
@@ -1465,10 +1549,13 @@
           style.animationDuration = `${props.duration}s`;
         }
         return vue.withDirectives(vue.createVNode("div", {
+          "ref": root,
           "style": style,
-          "class": [bem$1i(), props.className],
-          "onTouchmove": props.lockScroll ? preventTouchMove : noop
+          "class": [bem$1j(), props.className]
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]), [[vue.vShow, props.show]]);
+      });
+      useEventListener("touchmove", onTouchMove, {
+        target: root
       });
       return () => vue.createVNode(vue.Transition, {
         "name": "van-fade",
@@ -1478,7 +1565,7 @@
       });
     }
   });
-  const Overlay = withInstall(stdin_default$1t);
+  const Overlay = withInstall(stdin_default$1u);
   const popupProps$2 = extend({}, popupSharedProps, {
     round: Boolean,
     position: makeStringProp("center"),
@@ -1488,15 +1575,15 @@
     iconPrefix: String,
     closeOnPopstate: Boolean,
     closeIconPosition: makeStringProp("top-right"),
+    safeAreaInsetTop: Boolean,
     safeAreaInsetBottom: Boolean
   });
-  const [name$1l, bem$1h] = createNamespace("popup");
-  let globalZIndex = 2e3;
-  var stdin_default$1s = vue.defineComponent({
-    name: name$1l,
+  const [name$1m, bem$1i] = createNamespace("popup");
+  var stdin_default$1t = vue.defineComponent({
+    name: name$1m,
     inheritAttrs: false,
     props: popupProps$2,
-    emits: ["open", "close", "opened", "closed", "update:show", "click-overlay", "click-close-icon"],
+    emits: ["open", "close", "opened", "closed", "keydown", "update:show", "click-overlay", "click-close-icon"],
     setup(props, {
       emit,
       attrs,
@@ -1519,11 +1606,8 @@
       });
       const open = () => {
         if (!opened) {
-          if (props.zIndex !== void 0) {
-            globalZIndex = +props.zIndex;
-          }
           opened = true;
-          zIndex.value = ++globalZIndex;
+          zIndex.value = props.zIndex !== void 0 ? +props.zIndex : useGlobalZIndex();
           emit("open");
         }
       };
@@ -1552,6 +1636,8 @@
             "zIndex": zIndex.value,
             "duration": props.duration,
             "customStyle": props.overlayStyle,
+            "role": props.closeOnClickOverlay ? "button" : void 0,
+            "tabindex": props.closeOnClickOverlay ? 0 : void 0,
             "onClick": onClickOverlay
           }, {
             default: slots["overlay-content"]
@@ -1568,7 +1654,7 @@
             "role": "button",
             "tabindex": 0,
             "name": props.closeIcon,
-            "class": [bem$1h("close-icon", props.closeIconPosition), HAPTICS_FEEDBACK],
+            "class": [bem$1i("close-icon", props.closeIconPosition), HAPTICS_FEEDBACK],
             "classPrefix": props.iconPrefix,
             "onClick": onClickCloseIcon
           }, null);
@@ -1576,22 +1662,28 @@
       };
       const onOpened = () => emit("opened");
       const onClosed = () => emit("closed");
+      const onKeydown = (event) => emit("keydown", event);
       const renderPopup = lazyRender(() => {
         var _a;
         const {
           round: round2,
           position,
+          safeAreaInsetTop,
           safeAreaInsetBottom
         } = props;
         return vue.withDirectives(vue.createVNode("div", vue.mergeProps({
           "ref": popupRef,
           "style": style.value,
-          "class": [bem$1h({
+          "role": "dialog",
+          "tabindex": 0,
+          "class": [bem$1i({
             round: round2,
             [position]: position
           }), {
+            "van-safe-area-top": safeAreaInsetTop,
             "van-safe-area-bottom": safeAreaInsetBottom
-          }]
+          }],
+          "onKeydown": onKeydown
         }, attrs), [(_a = slots.default) == null ? void 0 : _a.call(slots), renderCloseIcon()]), [[vue.vShow, props.show]]);
       });
       const renderTransition = () => {
@@ -1613,6 +1705,12 @@
       vue.watch(() => props.show, (show) => {
         if (show && !opened) {
           open();
+          if (attrs.tabindex === 0) {
+            vue.nextTick(() => {
+              var _a;
+              (_a = popupRef.value) == null ? void 0 : _a.focus();
+            });
+          }
         }
         if (!show && opened) {
           opened = false;
@@ -1641,7 +1739,7 @@
         }
       });
       vue.onDeactivated(() => {
-        if (props.show) {
+        if (props.show && props.teleport) {
           close();
           shouldReopen = true;
         }
@@ -1659,8 +1757,8 @@
       };
     }
   });
-  const Popup = withInstall(stdin_default$1s);
-  const [name$1k, bem$1g] = createNamespace("action-sheet");
+  const Popup = withInstall(stdin_default$1t);
+  const [name$1l, bem$1h] = createNamespace("action-sheet");
   const actionSheetProps = extend({}, popupSharedProps, {
     title: String,
     round: truthProp,
@@ -1674,8 +1772,8 @@
     safeAreaInsetBottom: truthProp
   });
   const popupInheritKeys$2 = [...popupSharedPropKeys, "round", "closeOnPopstate", "safeAreaInsetBottom"];
-  var stdin_default$1r = vue.defineComponent({
-    name: name$1k,
+  var stdin_default$1s = vue.defineComponent({
+    name: name$1l,
     props: actionSheetProps,
     emits: ["select", "cancel", "update:show"],
     setup(props, {
@@ -1690,10 +1788,10 @@
       const renderHeader = () => {
         if (props.title) {
           return vue.createVNode("div", {
-            "class": bem$1g("header")
+            "class": bem$1h("header")
           }, [props.title, props.closeable && vue.createVNode(Icon, {
             "name": props.closeIcon,
-            "class": [bem$1g("close"), HAPTICS_FEEDBACK],
+            "class": [bem$1h("close"), HAPTICS_FEEDBACK],
             "onClick": onCancel
           }, null)]);
         }
@@ -1701,10 +1799,10 @@
       const renderCancel = () => {
         if (slots.cancel || props.cancelText) {
           return [vue.createVNode("div", {
-            "class": bem$1g("gap")
+            "class": bem$1h("gap")
           }, null), vue.createVNode("button", {
             "type": "button",
-            "class": bem$1g("cancel"),
+            "class": bem$1h("cancel"),
             "onClick": onCancel
           }, [slots.cancel ? slots.cancel() : props.cancelText])];
         }
@@ -1712,7 +1810,7 @@
       const renderActionContent = (action, index) => {
         if (action.loading) {
           return vue.createVNode(Loading, {
-            "class": bem$1g("loading-icon")
+            "class": bem$1h("loading-icon")
           }, null);
         }
         if (slots.action) {
@@ -1722,9 +1820,9 @@
           });
         }
         return [vue.createVNode("span", {
-          "class": bem$1g("name")
+          "class": bem$1h("name")
         }, [action.name]), action.subname && vue.createVNode("div", {
-          "class": bem$1g("subname")
+          "class": bem$1h("subname")
         }, [action.subname])];
       };
       const renderAction = (action, index) => {
@@ -1752,7 +1850,7 @@
           "style": {
             color
           },
-          "class": [bem$1g("item", {
+          "class": [bem$1h("item", {
             loading,
             disabled
           }), className],
@@ -1763,25 +1861,25 @@
         if (props.description || slots.description) {
           const content = slots.description ? slots.description() : props.description;
           return vue.createVNode("div", {
-            "class": bem$1g("description")
+            "class": bem$1h("description")
           }, [content]);
         }
       };
       return () => vue.createVNode(Popup, vue.mergeProps({
-        "class": bem$1g(),
+        "class": bem$1h(),
         "position": "bottom",
         "onUpdate:show": updateShow
       }, pick(props, popupInheritKeys$2)), {
         default: () => {
           var _a;
           return [renderHeader(), renderDescription(), vue.createVNode("div", {
-            "class": bem$1g("content")
+            "class": bem$1h("content")
           }, [props.actions.map(renderAction), (_a = slots.default) == null ? void 0 : _a.call(slots)]), renderCancel()];
         }
       });
     }
   });
-  const ActionSheet = withInstall(stdin_default$1r);
+  const ActionSheet = withInstall(stdin_default$1s);
   function deepClone(obj) {
     if (!isDef(obj)) {
       return obj;
@@ -1801,7 +1899,7 @@
   const DEFAULT_DURATION = 200;
   const MOMENTUM_LIMIT_TIME = 300;
   const MOMENTUM_LIMIT_DISTANCE = 15;
-  const [name$1j, bem$1f] = createNamespace("picker-column");
+  const [name$1k, bem$1g] = createNamespace("picker-column");
   function getElementTranslateY(element) {
     const {
       transform
@@ -1809,10 +1907,10 @@
     const translateY = transform.slice(7, transform.length - 1).split(", ")[5];
     return Number(translateY);
   }
-  const PICKER_KEY = Symbol(name$1j);
+  const PICKER_KEY = Symbol(name$1k);
   const isOptionDisabled = (option) => isObject(option) && option.disabled;
-  var stdin_default$1q = vue.defineComponent({
-    name: name$1j,
+  var stdin_default$1r = vue.defineComponent({
+    name: name$1k,
     props: {
       textKey: makeRequiredProp(String),
       readonly: Boolean,
@@ -1834,6 +1932,7 @@
       let touchStartTime;
       let momentumOffset;
       let transitionEndTrigger;
+      const root = vue.ref();
       const wrapper = vue.ref();
       const state = vue.reactive({
         index: props.defaultIndex,
@@ -1971,7 +2070,7 @@
             role: "button",
             style: optionStyle,
             tabindex: disabled ? -1 : 0,
-            class: bem$1f("item", {
+            class: bem$1g("item", {
               disabled,
               selected: index === state.index
             }),
@@ -1995,6 +2094,7 @@
         }
       };
       const getValue = () => state.options[state.index];
+      const hasOptions = () => state.options.length;
       setIndex(state.index);
       useParent(PICKER_KEY);
       useExpose({
@@ -2003,14 +2103,18 @@
         getValue,
         setValue,
         setOptions,
+        hasOptions,
         stopMomentum
       });
       vue.watch(() => props.initialOptions, setOptions);
       vue.watch(() => props.defaultIndex, (value) => setIndex(value));
+      useEventListener("touchmove", onTouchMove, {
+        target: root
+      });
       return () => vue.createVNode("div", {
-        "class": [bem$1f(), props.className],
-        "onTouchstart": onTouchStart,
-        "onTouchmove": onTouchMove,
+        "ref": root,
+        "class": [bem$1g(), props.className],
+        "onTouchstartPassive": onTouchStart,
         "onTouchend": onTouchEnd,
         "onTouchcancel": onTouchEnd
       }, [vue.createVNode("ul", {
@@ -2020,12 +2124,12 @@
           transitionDuration: `${state.duration}ms`,
           transitionProperty: state.duration ? "all" : "none"
         },
-        "class": bem$1f("wrapper"),
+        "class": bem$1g("wrapper"),
         "onTransitionend": stopMomentum
       }, [renderOptions()])]);
     }
   });
-  const [name$1i, bem$1e, t$j] = createNamespace("picker");
+  const [name$1j, bem$1f, t$j] = createNamespace("picker");
   const pickerSharedProps = {
     title: String,
     loading: Boolean,
@@ -2045,8 +2149,8 @@
     toolbarPosition: makeStringProp("top"),
     columnsFieldNames: Object
   });
-  var stdin_default$1p = vue.defineComponent({
-    name: name$1i,
+  var stdin_default$1q = vue.defineComponent({
+    name: name$1j,
     props: pickerProps,
     emits: ["confirm", "cancel", "change"],
     setup(props, {
@@ -2054,16 +2158,18 @@
       slots
     }) {
       const hasOptions = vue.ref(false);
+      const columnsRef = vue.ref();
       const formattedColumns = vue.ref([]);
-      const {
-        text: textKey,
-        values: valuesKey,
-        children: childrenKey
-      } = extend({
-        text: props.valueKey || "text",
-        values: "values",
-        children: "children"
-      }, props.columnsFieldNames);
+      const columnsFieldNames = vue.computed(() => {
+        const {
+          columnsFieldNames: columnsFieldNames2
+        } = props;
+        return {
+          text: (columnsFieldNames2 == null ? void 0 : columnsFieldNames2.text) || props.valueKey || "text",
+          values: (columnsFieldNames2 == null ? void 0 : columnsFieldNames2.values) || "values",
+          children: (columnsFieldNames2 == null ? void 0 : columnsFieldNames2.children) || "children"
+        };
+      });
       const {
         children,
         linkChildren
@@ -2073,10 +2179,10 @@
       const dataType = vue.computed(() => {
         const firstColumn = props.columns[0];
         if (typeof firstColumn === "object") {
-          if (childrenKey in firstColumn) {
+          if (columnsFieldNames.value.children in firstColumn) {
             return "cascade";
           }
-          if (valuesKey in firstColumn) {
+          if (columnsFieldNames.value.values in firstColumn) {
             return "object";
           }
         }
@@ -2086,10 +2192,10 @@
         var _a;
         const formatted = [];
         let cursor = {
-          [childrenKey]: props.columns
+          [columnsFieldNames.value.children]: props.columns
         };
-        while (cursor && cursor[childrenKey]) {
-          const children2 = cursor[childrenKey];
+        while (cursor && cursor[columnsFieldNames.value.children]) {
+          const children2 = cursor[columnsFieldNames.value.children];
           let defaultIndex = (_a = cursor.defaultIndex) != null ? _a : +props.defaultIndex;
           while (children2[defaultIndex] && children2[defaultIndex].disabled) {
             if (defaultIndex < children2.length - 1) {
@@ -2100,7 +2206,7 @@
             }
           }
           formatted.push({
-            [valuesKey]: cursor[childrenKey],
+            [columnsFieldNames.value.values]: cursor[columnsFieldNames.value.children],
             className: cursor.className,
             defaultIndex
           });
@@ -2114,14 +2220,14 @@
         } = props;
         if (dataType.value === "plain") {
           formattedColumns.value = [{
-            [valuesKey]: columns
+            [columnsFieldNames.value.values]: columns
           }];
         } else if (dataType.value === "cascade") {
           formatCascade();
         } else {
           formattedColumns.value = columns;
         }
-        hasOptions.value = formattedColumns.value.some((item) => item[valuesKey] && item[valuesKey].length !== 0);
+        hasOptions.value = formattedColumns.value.some((item) => item[columnsFieldNames.value.values] && item[columnsFieldNames.value.values].length !== 0) || children.some((item) => item.hasOptions);
       };
       const getIndexes = () => children.map((child) => child.state.index);
       const setColumnValues = (index, options) => {
@@ -2133,16 +2239,16 @@
       };
       const onCascadeChange = (columnIndex) => {
         let cursor = {
-          [childrenKey]: props.columns
+          [columnsFieldNames.value.children]: props.columns
         };
         const indexes = getIndexes();
         for (let i = 0; i <= columnIndex; i++) {
-          cursor = cursor[childrenKey][indexes[i]];
+          cursor = cursor[columnsFieldNames.value.children][indexes[i]];
         }
-        while (cursor && cursor[childrenKey]) {
+        while (cursor && cursor[columnsFieldNames.value.children]) {
           columnIndex++;
-          setColumnValues(columnIndex, cursor[childrenKey]);
-          cursor = cursor[childrenKey][cursor.defaultIndex || 0];
+          setColumnValues(columnIndex, cursor[columnsFieldNames.value.children]);
+          cursor = cursor[columnsFieldNames.value.children][cursor.defaultIndex || 0];
         }
       };
       const getChild = (index) => children[index];
@@ -2221,7 +2327,7 @@
         }
         if (props.title) {
           return vue.createVNode("div", {
-            "class": [bem$1e("title"), "van-ellipsis"]
+            "class": [bem$1f("title"), "van-ellipsis"]
           }, [props.title]);
         }
       };
@@ -2229,7 +2335,7 @@
         const text = props.cancelButtonText || t$j("cancel");
         return vue.createVNode("button", {
           "type": "button",
-          "class": [bem$1e("cancel"), HAPTICS_FEEDBACK],
+          "class": [bem$1f("cancel"), HAPTICS_FEEDBACK],
           "onClick": cancel
         }, [slots.cancel ? slots.cancel() : text]);
       };
@@ -2237,7 +2343,7 @@
         const text = props.confirmButtonText || t$j("confirm");
         return vue.createVNode("button", {
           "type": "button",
-          "class": [bem$1e("confirm"), HAPTICS_FEEDBACK],
+          "class": [bem$1f("confirm"), HAPTICS_FEEDBACK],
           "onClick": confirm
         }, [slots.confirm ? slots.confirm() : text]);
       };
@@ -2245,21 +2351,21 @@
         if (props.showToolbar) {
           const slot = slots.toolbar || slots.default;
           return vue.createVNode("div", {
-            "class": bem$1e("toolbar")
+            "class": bem$1f("toolbar")
           }, [slot ? slot() : [renderCancel(), renderTitle(), renderConfirm()]]);
         }
       };
       const renderColumnItems = () => formattedColumns.value.map((item, columnIndex) => {
         var _a;
-        return vue.createVNode(stdin_default$1q, {
-          "textKey": textKey,
+        return vue.createVNode(stdin_default$1r, {
+          "textKey": columnsFieldNames.value.text,
           "readonly": props.readonly,
           "allowHtml": props.allowHtml,
           "className": item.className,
           "itemHeight": itemHeight.value,
           "defaultIndex": (_a = item.defaultIndex) != null ? _a : +props.defaultIndex,
           "swipeDuration": props.swipeDuration,
-          "initialOptions": item[valuesKey],
+          "initialOptions": item[columnsFieldNames.value.values],
           "visibleItemCount": props.visibleItemCount,
           "onChange": () => onChange(columnIndex)
         }, {
@@ -2275,10 +2381,10 @@
             backgroundSize: `100% ${(wrapHeight - itemHeight.value) / 2}px`
           };
           return [vue.createVNode("div", {
-            "class": bem$1e("mask"),
+            "class": bem$1f("mask"),
             "style": maskStyle
           }, null), vue.createVNode("div", {
-            "class": [BORDER_UNSET_TOP_BOTTOM, bem$1e("frame")],
+            "class": [BORDER_UNSET_TOP_BOTTOM, bem$1f("frame")],
             "style": frameStyle
           }, null)];
         }
@@ -2289,13 +2395,16 @@
           height: `${wrapHeight}px`
         };
         return vue.createVNode("div", {
-          "class": bem$1e("columns"),
-          "style": columnsStyle,
-          "onTouchmove": preventDefault
+          "ref": columnsRef,
+          "class": bem$1f("columns"),
+          "style": columnsStyle
         }, [renderColumnItems(), renderMask(wrapHeight)]);
       };
       vue.watch(() => props.columns, format2, {
         immediate: true
+      });
+      useEventListener("touchmove", preventDefault, {
+        target: columnsRef
       });
       useExpose({
         confirm,
@@ -2313,15 +2422,15 @@
       return () => {
         var _a, _b;
         return vue.createVNode("div", {
-          "class": bem$1e()
+          "class": bem$1f()
         }, [props.toolbarPosition === "top" ? renderToolbar() : null, props.loading ? vue.createVNode(Loading, {
-          "class": bem$1e("loading")
+          "class": bem$1f("loading")
         }, null) : null, (_a = slots["columns-top"]) == null ? void 0 : _a.call(slots), renderColumns(), (_b = slots["columns-bottom"]) == null ? void 0 : _b.call(slots), props.toolbarPosition === "bottom" ? renderToolbar() : null]);
       };
     }
   });
-  const Picker = withInstall(stdin_default$1p);
-  const [name$1h, bem$1d] = createNamespace("area");
+  const Picker = withInstall(stdin_default$1q);
+  const [name$1i, bem$1e] = createNamespace("area");
   const EMPTY_CODE = "000000";
   const INHERIT_SLOTS = ["title", "cancel", "confirm", "toolbar", "columns-top", "columns-bottom"];
   const INHERIT_PROPS = ["title", "loading", "readonly", "itemHeight", "swipeDuration", "visibleItemCount", "cancelButtonText", "confirmButtonText"];
@@ -2339,8 +2448,8 @@
       default: isOverseaCode
     }
   });
-  var stdin_default$1o = vue.defineComponent({
-    name: name$1h,
+  var stdin_default$1p = vue.defineComponent({
+    name: name$1i,
     props: areaProps,
     emits: ["change", "confirm", "cancel"],
     setup(props, {
@@ -2528,7 +2637,9 @@
       vue.watch(() => props.areaList, setValues, {
         deep: true
       });
-      vue.watch(() => props.columnsNum, () => vue.nextTick(setValues));
+      vue.watch(() => props.columnsNum, () => {
+        vue.nextTick(setValues);
+      });
       useExpose({
         reset,
         getArea,
@@ -2538,7 +2649,7 @@
         const columns = state.columns.slice(0, +props.columnsNum);
         return vue.createVNode(Picker, vue.mergeProps({
           "ref": pickerRef,
-          "class": bem$1d(),
+          "class": bem$1e(),
           "columns": columns,
           "columnsFieldNames": {
             text: "name"
@@ -2550,8 +2661,8 @@
       };
     }
   });
-  const Area = withInstall(stdin_default$1o);
-  const [name$1g, bem$1c] = createNamespace("cell");
+  const Area = withInstall(stdin_default$1p);
+  const [name$1h, bem$1d] = createNamespace("cell");
   const cellSharedProps = {
     icon: String,
     size: String,
@@ -2574,8 +2685,8 @@
     }
   };
   const cellProps = extend({}, cellSharedProps, routeProps);
-  var stdin_default$1n = vue.defineComponent({
-    name: name$1g,
+  var stdin_default$1o = vue.defineComponent({
+    name: name$1h,
     props: cellProps,
     setup(props, {
       slots
@@ -2585,14 +2696,14 @@
         const showLabel = slots.label || isDef(props.label);
         if (showLabel) {
           return vue.createVNode("div", {
-            "class": [bem$1c("label"), props.labelClass]
+            "class": [bem$1d("label"), props.labelClass]
           }, [slots.label ? slots.label() : props.label]);
         }
       };
       const renderTitle = () => {
         if (slots.title || isDef(props.title)) {
           return vue.createVNode("div", {
-            "class": [bem$1c("title"), props.titleClass],
+            "class": [bem$1d("title"), props.titleClass],
             "style": props.titleStyle
           }, [slots.title ? slots.title() : vue.createVNode("span", null, [props.title]), renderLabel()]);
         }
@@ -2603,7 +2714,7 @@
         if (hasValue) {
           const hasTitle = slots.title || isDef(props.title);
           return vue.createVNode("div", {
-            "class": [bem$1c("value", {
+            "class": [bem$1d("value", {
               alone: !hasTitle
             }), props.valueClass]
           }, [slot ? slot() : vue.createVNode("span", null, [props.value])]);
@@ -2616,7 +2727,7 @@
         if (props.icon) {
           return vue.createVNode(Icon, {
             "name": props.icon,
-            "class": bem$1c("left-icon"),
+            "class": bem$1d("left-icon"),
             "classPrefix": props.iconPrefix
           }, null);
         }
@@ -2626,10 +2737,10 @@
           return slots["right-icon"]();
         }
         if (props.isLink) {
-          const name2 = props.arrowDirection ? `arrow-${props.arrowDirection}` : "arrow";
+          const name2 = props.arrowDirection && props.arrowDirection !== "right" ? `arrow-${props.arrowDirection}` : "arrow";
           return vue.createVNode(Icon, {
             "name": name2,
-            "class": bem$1c("right-icon")
+            "class": bem$1d("right-icon")
           }, null);
         }
       };
@@ -2653,7 +2764,7 @@
           classes[size] = !!size;
         }
         return vue.createVNode("div", {
-          "class": bem$1c(classes),
+          "class": bem$1d(classes),
           "role": clickable ? "button" : void 0,
           "tabindex": clickable ? 0 : void 0,
           "onClick": route2
@@ -2661,8 +2772,8 @@
       };
     }
   });
-  const Cell = withInstall(stdin_default$1n);
-  const [name$1f, bem$1b] = createNamespace("form");
+  const Cell = withInstall(stdin_default$1o);
+  const [name$1g, bem$1c] = createNamespace("form");
   const formProps = {
     colon: Boolean,
     disabled: Boolean,
@@ -2674,12 +2785,15 @@
     scrollToError: Boolean,
     validateFirst: Boolean,
     submitOnEnter: truthProp,
-    validateTrigger: makeStringProp("onBlur"),
     showErrorMessage: truthProp,
-    errorMessageAlign: String
+    errorMessageAlign: String,
+    validateTrigger: {
+      type: [String, Array],
+      default: "onBlur"
+    }
   };
-  var stdin_default$1m = vue.defineComponent({
-    name: name$1f,
+  var stdin_default$1n = vue.defineComponent({
+    name: name$1g,
     props: formProps,
     emits: ["submit", "failed"],
     setup(props, {
@@ -2756,6 +2870,10 @@
           item.resetValidation();
         });
       };
+      const getValidationStatus = () => children.reduce((form, field) => {
+        form[field.name] = field.getValidationStatus();
+        return form;
+      }, {});
       const scrollToField = (name2, options) => {
         children.some((item) => {
           if (item.name === name2) {
@@ -2791,19 +2909,21 @@
       useExpose({
         submit,
         validate,
+        getValues,
         scrollToField,
-        resetValidation
+        resetValidation,
+        getValidationStatus
       });
       return () => {
         var _a;
         return vue.createVNode("form", {
-          "class": bem$1b(),
+          "class": bem$1c(),
           "onSubmit": onSubmit
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const Form = withInstall(stdin_default$1m);
+  const Form = withInstall(stdin_default$1n);
   function isEmptyValue(value) {
     if (Array.isArray(value)) {
       return !value.length;
@@ -2814,8 +2934,13 @@
     return !value;
   }
   function runSyncRule(value, rule) {
-    if (rule.required && isEmptyValue(value)) {
-      return false;
+    if (isEmptyValue(value)) {
+      if (rule.required) {
+        return false;
+      }
+      if (rule.validateEmpty === false) {
+        return true;
+      }
     }
     if (rule.pattern && !rule.pattern.test(String(value))) {
       return false;
@@ -2826,7 +2951,8 @@
     return new Promise((resolve) => {
       const returnVal = rule.validator(value, rule);
       if (isPromise(returnVal)) {
-        return returnVal.then(resolve);
+        returnVal.then(resolve);
+        return;
       }
       resolve(returnVal);
     });
@@ -2892,7 +3018,7 @@
     const { name: name2 = "unknown" } = (vm == null ? void 0 : vm.type) || {};
     return `${name2}-${++current}`;
   }
-  const [name$1e, bem$1a] = createNamespace("field");
+  const [name$1f, bem$1b] = createNamespace("field");
   const fieldSharedProps = {
     id: String,
     name: String,
@@ -2908,6 +3034,7 @@
     placeholder: String,
     autocomplete: String,
     errorMessage: String,
+    enterkeyhint: String,
     clearTrigger: makeStringProp("focus"),
     formatTrigger: makeStringProp("onChange"),
     error: {
@@ -2938,21 +3065,22 @@
       default: null
     }
   });
-  var stdin_default$1l = vue.defineComponent({
-    name: name$1e,
+  var stdin_default$1m = vue.defineComponent({
+    name: name$1f,
     props: fieldProps,
-    emits: ["blur", "focus", "clear", "keypress", "click-input", "click-left-icon", "click-right-icon", "update:modelValue"],
+    emits: ["blur", "focus", "clear", "keypress", "click-input", "end-validate", "start-validate", "click-left-icon", "click-right-icon", "update:modelValue"],
     setup(props, {
       emit,
       slots
     }) {
       const id = useId();
       const state = vue.reactive({
+        status: "unvalidated",
         focused: false,
-        validateFailed: false,
         validateMessage: ""
       });
       const inputRef = vue.ref();
+      const clearIconRef = vue.ref();
       const customValue = vue.ref();
       const {
         parent: form
@@ -2985,7 +3113,7 @@
         return props.modelValue;
       });
       const runRules = (rules) => rules.reduce((promise, rule) => promise.then(() => {
-        if (state.validateFailed) {
+        if (state.status === "failed") {
           return;
         }
         let {
@@ -2995,39 +3123,47 @@
           value = rule.formatter(value, rule);
         }
         if (!runSyncRule(value, rule)) {
-          state.validateFailed = true;
+          state.status = "failed";
           state.validateMessage = getRuleMessage(value, rule);
           return;
         }
         if (rule.validator) {
+          if (isEmptyValue(value) && rule.validateEmpty === false) {
+            return;
+          }
           return runRuleValidator(value, rule).then((result) => {
             if (result && typeof result === "string") {
-              state.validateFailed = true;
+              state.status = "failed";
               state.validateMessage = result;
             } else if (result === false) {
-              state.validateFailed = true;
+              state.status = "failed";
               state.validateMessage = getRuleMessage(value, rule);
             }
           });
         }
       }), Promise.resolve());
       const resetValidation = () => {
-        if (state.validateFailed) {
-          state.validateFailed = false;
-          state.validateMessage = "";
-        }
+        state.status = "unvalidated";
+        state.validateMessage = "";
       };
+      const endValidate = () => emit("end-validate", {
+        status: state.status
+      });
       const validate = (rules = props.rules) => new Promise((resolve) => {
         resetValidation();
         if (rules) {
+          emit("start-validate");
           runRules(rules).then(() => {
-            if (state.validateFailed) {
+            if (state.status === "failed") {
               resolve({
                 name: props.name,
                 message: state.validateMessage
               });
+              endValidate();
             } else {
+              state.status = "passed";
               resolve();
+              endValidate();
             }
           });
         } else {
@@ -3036,10 +3172,13 @@
       });
       const validateWithTrigger = (trigger) => {
         if (form && props.rules) {
-          const defaultTrigger = form.props.validateTrigger === trigger;
+          const {
+            validateTrigger
+          } = form.props;
+          const defaultTrigger = toArray(validateTrigger).includes(trigger);
           const rules = props.rules.filter((rule) => {
             if (rule.trigger) {
-              return rule.trigger === trigger;
+              return toArray(rule.trigger).includes(trigger);
             }
             return defaultTrigger;
           });
@@ -3049,6 +3188,7 @@
         }
       };
       const limitValueLength = (value) => {
+        var _a;
         const {
           maxlength
         } = props;
@@ -3057,21 +3197,64 @@
           if (modelValue && getStringLength(modelValue) === +maxlength) {
             return modelValue;
           }
+          const selectionEnd = (_a = inputRef.value) == null ? void 0 : _a.selectionEnd;
+          if (state.focused && selectionEnd) {
+            const valueArr = [...value];
+            const exceededLength = valueArr.length - +maxlength;
+            valueArr.splice(selectionEnd - exceededLength, exceededLength);
+            return valueArr.join("");
+          }
           return cutString(value, +maxlength);
         }
         return value;
       };
       const updateValue = (value, trigger = "onChange") => {
+        const originalValue = value;
         value = limitValueLength(value);
+        const limitDiffLen = getStringLength(originalValue) - getStringLength(value);
         if (props.type === "number" || props.type === "digit") {
           const isNumber = props.type === "number";
           value = formatNumber(value, isNumber, isNumber);
         }
+        let formatterDiffLen = 0;
         if (props.formatter && trigger === props.formatTrigger) {
-          value = props.formatter(value);
+          const {
+            formatter,
+            maxlength
+          } = props;
+          value = formatter(value);
+          if (isDef(maxlength) && getStringLength(value) > maxlength) {
+            value = cutString(value, +maxlength);
+          }
+          if (inputRef.value && state.focused) {
+            const {
+              selectionEnd
+            } = inputRef.value;
+            const bcoVal = cutString(originalValue, selectionEnd);
+            formatterDiffLen = getStringLength(formatter(bcoVal)) - getStringLength(bcoVal);
+          }
         }
         if (inputRef.value && inputRef.value.value !== value) {
-          inputRef.value.value = value;
+          if (state.focused) {
+            let {
+              selectionStart,
+              selectionEnd
+            } = inputRef.value;
+            inputRef.value.value = value;
+            if (isDef(selectionStart) && isDef(selectionEnd)) {
+              const valueLen = getStringLength(value);
+              if (limitDiffLen) {
+                selectionStart -= limitDiffLen;
+                selectionEnd -= limitDiffLen;
+              } else if (formatterDiffLen) {
+                selectionStart += formatterDiffLen;
+                selectionEnd += formatterDiffLen;
+              }
+              inputRef.value.setSelectionRange(Math.min(selectionStart, valueLen), Math.min(selectionEnd, valueLen));
+            }
+          } else {
+            inputRef.value.value = value;
+          }
         }
         if (value !== props.modelValue) {
           emit("update:modelValue", value);
@@ -3127,7 +3310,7 @@
         if (typeof props.error === "boolean") {
           return props.error;
         }
-        if (form && form.props.showError && state.validateFailed) {
+        if (form && form.props.showError && state.status === "failed") {
           return true;
         }
       });
@@ -3153,8 +3336,9 @@
         emit("keypress", event);
       };
       const getInputId = () => props.id || `${id}-input`;
+      const getValidationStatus = () => state.status;
       const renderInput = () => {
-        const controlClass = bem$1a("control", [getProp("inputAlign"), {
+        const controlClass = bem$1b("control", [getProp("inputAlign"), {
           error: showError.value,
           custom: !!slots.input,
           "min-height": props.type === "textarea" && !props.autosize
@@ -3171,12 +3355,12 @@
           name: props.name,
           rows: props.rows !== void 0 ? +props.rows : void 0,
           class: controlClass,
-          value: props.modelValue,
           disabled: getProp("disabled"),
           readonly: getProp("readonly"),
           autofocus: props.autofocus,
           placeholder: props.placeholder,
           autocomplete: props.autocomplete,
+          enterkeyhint: props.enterkeyhint,
           "aria-labelledby": props.label ? `${id}-label` : void 0,
           onBlur,
           onFocus,
@@ -3196,7 +3380,7 @@
         const leftIconSlot = slots["left-icon"];
         if (props.leftIcon || leftIconSlot) {
           return vue.createVNode("div", {
-            "class": bem$1a("left-icon"),
+            "class": bem$1b("left-icon"),
             "onClick": onClickLeftIcon
           }, [leftIconSlot ? leftIconSlot() : vue.createVNode(Icon, {
             "name": props.leftIcon,
@@ -3208,7 +3392,7 @@
         const rightIconSlot = slots["right-icon"];
         if (props.rightIcon || rightIconSlot) {
           return vue.createVNode("div", {
-            "class": bem$1a("right-icon"),
+            "class": bem$1b("right-icon"),
             "onClick": onClickRightIcon
           }, [rightIconSlot ? rightIconSlot() : vue.createVNode(Icon, {
             "name": props.rightIcon,
@@ -3220,9 +3404,9 @@
         if (props.showWordLimit && props.maxlength) {
           const count = getStringLength(getModelValue());
           return vue.createVNode("div", {
-            "class": bem$1a("word-limit")
+            "class": bem$1b("word-limit")
           }, [vue.createVNode("span", {
-            "class": bem$1a("word-num")
+            "class": bem$1b("word-num")
           }, [count]), vue.createTextVNode("/"), props.maxlength]);
         }
       };
@@ -3235,7 +3419,7 @@
           const slot = slots["error-message"];
           const errorMessageAlign = getProp("errorMessageAlign");
           return vue.createVNode("div", {
-            "class": bem$1a("error-message", errorMessageAlign)
+            "class": bem$1b("error-message", errorMessageAlign)
           }, [slot ? slot({
             message
           }) : message]);
@@ -3254,20 +3438,21 @@
         }
       };
       const renderFieldBody = () => [vue.createVNode("div", {
-        "class": bem$1a("body")
+        "class": bem$1b("body")
       }, [renderInput(), showClear.value && vue.createVNode(Icon, {
+        "ref": clearIconRef,
         "name": props.clearIcon,
-        "class": bem$1a("clear"),
-        "onTouchstart": onClear
+        "class": bem$1b("clear")
       }, null), renderRightIcon(), slots.button && vue.createVNode("div", {
-        "class": bem$1a("button")
+        "class": bem$1b("button")
       }, [slots.button()])]), renderWordLimit(), renderMessage()];
       useExpose({
         blur,
         focus,
         validate,
         formValue,
-        resetValidation
+        resetValidation,
+        getValidationStatus
       });
       vue.provide(CUSTOM_FIELD_INJECTION_KEY, {
         customValue,
@@ -3284,6 +3469,12 @@
         updateValue(getModelValue(), props.formatTrigger);
         vue.nextTick(adjustTextareaSize);
       });
+      useEventListener("touchstart", onClear, {
+        target: vue.computed(() => {
+          var _a;
+          return (_a = clearIconRef.value) == null ? void 0 : _a.$el;
+        })
+      });
       return () => {
         const disabled = getProp("disabled");
         const labelAlign = getProp("labelAlign");
@@ -3292,7 +3483,7 @@
         return vue.createVNode(Cell, {
           "size": props.size,
           "icon": props.leftIcon,
-          "class": bem$1a({
+          "class": bem$1b({
             error: showError.value,
             disabled,
             [`label-${labelAlign}`]: labelAlign
@@ -3302,8 +3493,8 @@
           "isLink": props.isLink,
           "clickable": props.clickable,
           "titleStyle": labelStyle.value,
-          "valueClass": bem$1a("value"),
-          "titleClass": [bem$1a("label", [labelAlign, {
+          "valueClass": bem$1b("value"),
+          "titleClass": [bem$1b("label", [labelAlign, {
             required: props.required
           }]), props.labelClass],
           "arrowDirection": props.arrowDirection
@@ -3316,7 +3507,7 @@
       };
     }
   });
-  const Field = withInstall(stdin_default$1l);
+  const Field = withInstall(stdin_default$1m);
   function usePopupState() {
     const state = vue.reactive({
       show: false
@@ -3363,8 +3554,8 @@
       }
     }
   }
-  const [name$1d, bem$19] = createNamespace("toast");
-  const popupInheritProps = ["show", "overlay", "transition", "overlayClass", "overlayStyle", "closeOnClickOverlay"];
+  const [name$1e, bem$1a] = createNamespace("toast");
+  const popupInheritProps = ["show", "overlay", "teleport", "transition", "overlayClass", "overlayStyle", "closeOnClickOverlay"];
   const toastProps = {
     icon: String,
     show: Boolean,
@@ -3374,6 +3565,7 @@
     iconSize: numericProp,
     duration: makeNumberProp(2e3),
     position: makeStringProp("middle"),
+    teleport: [String, Object],
     className: unknownProp,
     iconPrefix: String,
     transition: makeStringProp("van-fade"),
@@ -3384,8 +3576,8 @@
     closeOnClick: Boolean,
     closeOnClickOverlay: Boolean
   };
-  var stdin_default$1k = vue.defineComponent({
-    name: name$1d,
+  var stdin_default$1l = vue.defineComponent({
+    name: name$1e,
     props: toastProps,
     emits: ["update:show"],
     setup(props, {
@@ -3420,13 +3612,13 @@
           return vue.createVNode(Icon, {
             "name": icon || type,
             "size": iconSize,
-            "class": bem$19("icon"),
+            "class": bem$1a("icon"),
             "classPrefix": iconPrefix
           }, null);
         }
         if (type === "loading") {
           return vue.createVNode(Loading, {
-            "class": bem$19("loading"),
+            "class": bem$1a("loading"),
             "size": iconSize,
             "type": loadingType
           }, null);
@@ -3439,10 +3631,11 @@
         } = props;
         if (isDef(message) && message !== "") {
           return type === "html" ? vue.createVNode("div", {
-            "class": bem$19("text"),
+            "key": 0,
+            "class": bem$1a("text"),
             "innerHTML": String(message)
           }, null) : vue.createVNode("div", {
-            "class": bem$19("text")
+            "class": bem$1a("text")
           }, [message]);
         }
       };
@@ -3458,7 +3651,7 @@
       vue.onMounted(toggleClickable);
       vue.onUnmounted(toggleClickable);
       return () => vue.createVNode(Popup, vue.mergeProps({
-        "class": [bem$19([props.position, {
+        "class": [bem$1a([props.position, {
           [props.type]: !props.icon
         }]), props.className],
         "lockScroll": false,
@@ -3527,7 +3720,7 @@
             onClosed,
             "onUpdate:show": toggle
           };
-          return vue.createVNode(stdin_default$1k, vue.mergeProps(state, attrs), null);
+          return vue.createVNode(stdin_default$1l, vue.mergeProps(state, attrs), null);
         };
         vue.watch(message, (val) => {
           state.message = val;
@@ -3599,10 +3792,10 @@
     allowMultiple = value;
   };
   Toast.install = (app) => {
-    app.use(withInstall(stdin_default$1k));
+    app.use(withInstall(stdin_default$1l));
     app.config.globalProperties.$toast = Toast;
   };
-  const [name$1c, bem$18] = createNamespace("switch");
+  const [name$1d, bem$19] = createNamespace("switch");
   const switchProps = {
     size: numericProp,
     loading: Boolean,
@@ -3619,12 +3812,13 @@
       default: false
     }
   };
-  var stdin_default$1j = vue.defineComponent({
-    name: name$1c,
+  var stdin_default$1k = vue.defineComponent({
+    name: name$1d,
     props: switchProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
-      emit
+      emit,
+      slots
     }) {
       const isChecked = () => props.modelValue === props.activeValue;
       const onClick = () => {
@@ -3638,13 +3832,17 @@
         if (props.loading) {
           const color = isChecked() ? props.activeColor : props.inactiveColor;
           return vue.createVNode(Loading, {
-            "class": bem$18("loading"),
+            "class": bem$19("loading"),
             "color": color
           }, null);
+        }
+        if (slots.node) {
+          return slots.node();
         }
       };
       useCustomFieldValue(() => props.modelValue);
       return () => {
+        var _a;
         const {
           size,
           loading,
@@ -3659,7 +3857,7 @@
         };
         return vue.createVNode("div", {
           "role": "switch",
-          "class": bem$18({
+          "class": bem$19({
             on: checked,
             loading,
             disabled
@@ -3669,15 +3867,16 @@
           "aria-checked": checked,
           "onClick": onClick
         }, [vue.createVNode("div", {
-          "class": bem$18("node")
-        }, [renderLoading()])]);
+          "class": bem$19("node")
+        }, [renderLoading()]), (_a = slots.background) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const Switch = withInstall(stdin_default$1j);
-  const [name$1b, bem$17, t$i] = createNamespace("address-edit-detail");
-  var stdin_default$1i = vue.defineComponent({
-    name: name$1b,
+  const Switch = withInstall(stdin_default$1k);
+  const [name$1c, bem$18] = createNamespace("address-edit-detail");
+  const t$i = createNamespace("address-edit")[2];
+  var stdin_default$1j = vue.defineComponent({
+    name: name$1c,
     props: {
       show: Boolean,
       rows: numericProp,
@@ -3700,7 +3899,7 @@
       };
       const renderSearchTitle = (express) => {
         if (express.name) {
-          const text = express.name.replace(props.value, `<span class=${bem$17("keyword")}>${props.value}</span>`);
+          const text = express.name.replace(props.value, `<span class=${bem$18("keyword")}>${props.value}</span>`);
           return vue.createVNode("div", {
             "innerHTML": text
           }, null);
@@ -3718,7 +3917,7 @@
           "key": express.name + express.address,
           "icon": "location-o",
           "label": express.address,
-          "class": bem$17("search-item"),
+          "class": bem$18("search-item"),
           "border": false,
           "onClick": () => onSelect(express)
         }, {
@@ -3734,15 +3933,15 @@
             "autosize": true,
             "clearable": true,
             "ref": field,
-            "class": bem$17(),
+            "class": bem$18(),
             "rows": props.rows,
             "type": "textarea",
             "rules": props.rules,
-            "label": t$i("label"),
+            "label": t$i("addressDetail"),
             "border": !showSearchResult(),
             "maxlength": props.maxlength,
             "modelValue": props.value,
-            "placeholder": t$i("placeholder"),
+            "placeholder": t$i("addressDetail"),
             "onBlur": onBlur,
             "onFocus": onFocus,
             "onUpdate:modelValue": onInput
@@ -3751,7 +3950,7 @@
       };
     }
   });
-  const [name$1a, bem$16, t$h] = createNamespace("address-edit");
+  const [name$1b, bem$17, t$h] = createNamespace("address-edit");
   const DEFAULT_DATA = {
     name: "",
     tel: "",
@@ -3798,8 +3997,8 @@
       default: isPostal
     }
   };
-  var stdin_default$1h = vue.defineComponent({
-    name: name$1a,
+  var stdin_default$1i = vue.defineComponent({
+    name: name$1b,
     props: addressEditProps,
     emits: ["save", "focus", "delete", "click-area", "change-area", "change-detail", "select-search", "change-default"],
     setup(props, {
@@ -3925,7 +4124,7 @@
           return vue.withDirectives(vue.createVNode(Cell, {
             "center": true,
             "title": t$h("defaultAddress"),
-            "class": bem$16("default")
+            "class": bem$17("default")
           }, slots2), [[vue.vShow, !hideBottomFields.value]]);
         }
       };
@@ -3947,13 +4146,13 @@
           disableArea
         } = props;
         return vue.createVNode(Form, {
-          "class": bem$16(),
+          "class": bem$17(),
           "onSubmit": onSave
         }, {
           default: () => {
             var _a;
             return [vue.createVNode("div", {
-              "class": bem$16("fields")
+              "class": bem$17("fields")
             }, [vue.createVNode(Field, {
               "modelValue": data.name,
               "onUpdate:modelValue": ($event) => data.name = $event,
@@ -3984,7 +4183,7 @@
                 emit("click-area");
                 showAreaPopup.value = !disableArea;
               }
-            }, null), [[vue.vShow, props.showArea]]), vue.createVNode(stdin_default$1i, {
+            }, null), [[vue.vShow, props.showArea]]), vue.createVNode(stdin_default$1j, {
               "show": props.showDetail,
               "rows": props.detailRows,
               "rules": rules.value.addressDetail,
@@ -4007,19 +4206,19 @@
               "placeholder": t$h("postal"),
               "onFocus": () => onFocus("postalCode")
             }, null), [[vue.vShow, !hideBottomFields.value]]), (_a = slots.default) == null ? void 0 : _a.call(slots)]), renderSetDefaultCell(), vue.withDirectives(vue.createVNode("div", {
-              "class": bem$16("buttons")
+              "class": bem$17("buttons")
             }, [vue.createVNode(Button, {
               "block": true,
               "round": true,
               "type": "danger",
               "text": props.saveButtonText || t$h("save"),
-              "class": bem$16("button"),
+              "class": bem$17("button"),
               "loading": props.isSaving,
               "nativeType": "submit"
             }, null), props.showDelete && vue.createVNode(Button, {
               "block": true,
               "round": true,
-              "class": bem$16("button"),
+              "class": bem$17("button"),
               "loading": props.isDeleting,
               "text": props.deleteButtonText || t$h("delete"),
               "onClick": onDelete
@@ -4048,8 +4247,8 @@
       };
     }
   });
-  const AddressEdit = withInstall(stdin_default$1h);
-  const [name$19, bem$15] = createNamespace("radio-group");
+  const AddressEdit = withInstall(stdin_default$1i);
+  const [name$1a, bem$16] = createNamespace("radio-group");
   const radioGroupProps = {
     disabled: Boolean,
     iconSize: numericProp,
@@ -4057,9 +4256,9 @@
     modelValue: unknownProp,
     checkedColor: String
   };
-  const RADIO_KEY = Symbol(name$19);
-  var stdin_default$1g = vue.defineComponent({
-    name: name$19,
+  const RADIO_KEY = Symbol(name$1a);
+  var stdin_default$1h = vue.defineComponent({
+    name: name$1a,
     props: radioGroupProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -4079,14 +4278,14 @@
       return () => {
         var _a;
         return vue.createVNode("div", {
-          "class": bem$15([props.direction]),
+          "class": bem$16([props.direction]),
           "role": "radiogroup"
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const RadioGroup = withInstall(stdin_default$1g);
-  const [name$18, bem$14] = createNamespace("tag");
+  const RadioGroup = withInstall(stdin_default$1h);
+  const [name$19, bem$15] = createNamespace("tag");
   const tagProps = {
     size: String,
     mark: Boolean,
@@ -4098,8 +4297,8 @@
     textColor: String,
     closeable: Boolean
   };
-  var stdin_default$1f = vue.defineComponent({
-    name: name$18,
+  var stdin_default$1g = vue.defineComponent({
+    name: name$19,
     props: tagProps,
     emits: ["close"],
     setup(props, {
@@ -4142,12 +4341,12 @@
         }
         const CloseIcon = closeable && vue.createVNode(Icon, {
           "name": "cross",
-          "class": bem$14("close"),
+          "class": [bem$15("close"), HAPTICS_FEEDBACK],
           "onClick": onClose
         }, null);
         return vue.createVNode("span", {
           "style": getStyle(),
-          "class": bem$14([classes, type])
+          "class": bem$15([classes, type])
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots), CloseIcon]);
       };
       return () => vue.createVNode(vue.Transition, {
@@ -4157,7 +4356,7 @@
       });
     }
   });
-  const Tag = withInstall(stdin_default$1f);
+  const Tag = withInstall(stdin_default$1g);
   const checkerProps = {
     name: unknownProp,
     shape: makeStringProp("round"),
@@ -4168,7 +4367,7 @@
     labelPosition: String,
     labelDisabled: Boolean
   };
-  var stdin_default$1e = vue.defineComponent({
+  var stdin_default$1f = vue.defineComponent({
     props: extend({}, checkerProps, {
       bem: makeRequiredProp(Function),
       role: String,
@@ -4257,9 +4456,9 @@
       };
     }
   });
-  const [name$17, bem$13] = createNamespace("radio");
-  var stdin_default$1d = vue.defineComponent({
-    name: name$17,
+  const [name$18, bem$14] = createNamespace("radio");
+  var stdin_default$1e = vue.defineComponent({
+    name: name$18,
     props: checkerProps,
     emits: ["update:modelValue"],
     setup(props, {
@@ -4280,8 +4479,8 @@
           emit("update:modelValue", props.name);
         }
       };
-      return () => vue.createVNode(stdin_default$1e, vue.mergeProps({
-        "bem": bem$13,
+      return () => vue.createVNode(stdin_default$1f, vue.mergeProps({
+        "bem": bem$14,
         "role": "radio",
         "parent": parent,
         "checked": checked(),
@@ -4289,10 +4488,10 @@
       }, props), pick(slots, ["default", "icon"]));
     }
   });
-  const Radio = withInstall(stdin_default$1d);
-  const [name$16, bem$12] = createNamespace("address-item");
-  var stdin_default$1c = vue.defineComponent({
-    name: name$16,
+  const Radio = withInstall(stdin_default$1e);
+  const [name$17, bem$13] = createNamespace("address-item");
+  var stdin_default$1d = vue.defineComponent({
+    name: name$17,
     props: {
       address: makeRequiredProp(Object),
       disabled: Boolean,
@@ -4312,7 +4511,7 @@
       };
       const renderRightIcon = () => vue.createVNode(Icon, {
         "name": "edit",
-        "class": bem$12("edit"),
+        "class": bem$13("edit"),
         "onClick": (event) => {
           event.stopPropagation();
           emit("edit");
@@ -4327,7 +4526,7 @@
           return vue.createVNode(Tag, {
             "type": "danger",
             "round": true,
-            "class": bem$12("tag")
+            "class": bem$13("tag")
           }, {
             default: () => [props.defaultTagText]
           });
@@ -4340,9 +4539,9 @@
           switchable
         } = props;
         const Info = [vue.createVNode("div", {
-          "class": bem$12("name")
+          "class": bem$13("name")
         }, [`${address.name} ${address.tel}`, renderTag()]), vue.createVNode("div", {
-          "class": bem$12("address")
+          "class": bem$13("address")
         }, [address.address])];
         if (switchable && !disabled) {
           return vue.createVNode(Radio, {
@@ -4360,13 +4559,13 @@
           disabled
         } = props;
         return vue.createVNode("div", {
-          "class": bem$12({
+          "class": bem$13({
             disabled
           }),
           "onClick": onClick
         }, [vue.createVNode(Cell, {
           "border": false,
-          "valueClass": bem$12("value")
+          "valueClass": bem$13("value")
         }, {
           value: renderContent,
           "right-icon": renderRightIcon
@@ -4376,7 +4575,7 @@
       };
     }
   });
-  const [name$15, bem$11, t$g] = createNamespace("address-list");
+  const [name$16, bem$12, t$g] = createNamespace("address-list");
   const addressListProps = {
     list: makeArrayProp(),
     modelValue: numericProp,
@@ -4386,8 +4585,8 @@
     addButtonText: String,
     defaultTagText: String
   };
-  var stdin_default$1b = vue.defineComponent({
-    name: name$15,
+  var stdin_default$1c = vue.defineComponent({
+    name: name$16,
     props: addressListProps,
     emits: ["add", "edit", "select", "click-item", "edit-disabled", "select-disabled", "update:modelValue"],
     setup(props, {
@@ -4403,7 +4602,7 @@
             emit("update:modelValue", item.id);
           }
         };
-        return vue.createVNode(stdin_default$1c, {
+        return vue.createVNode(stdin_default$1d, {
           "key": item.id,
           "address": item,
           "disabled": disabled,
@@ -4423,13 +4622,13 @@
         }
       };
       const renderBottom = () => vue.createVNode("div", {
-        "class": [bem$11("bottom"), "van-safe-area-bottom"]
+        "class": [bem$12("bottom"), "van-safe-area-bottom"]
       }, [vue.createVNode(Button, {
         "round": true,
         "block": true,
         "type": "danger",
         "text": props.addButtonText || t$g("add"),
-        "class": bem$11("add"),
+        "class": bem$12("add"),
         "onClick": () => emit("add")
       }, null)]);
       return () => {
@@ -4437,10 +4636,10 @@
         const List2 = renderList(props.list);
         const DisabledList = renderList(props.disabledList, true);
         const DisabledText = props.disabledText && vue.createVNode("div", {
-          "class": bem$11("disabled-text")
+          "class": bem$12("disabled-text")
         }, [props.disabledText]);
         return vue.createVNode("div", {
-          "class": bem$11()
+          "class": bem$12()
         }, [(_a = slots.top) == null ? void 0 : _a.call(slots), vue.createVNode(RadioGroup, {
           "modelValue": props.modelValue
         }, {
@@ -4449,8 +4648,8 @@
       };
     }
   });
-  const AddressList = withInstall(stdin_default$1b);
-  const [name$14, bem$10, t$f] = createNamespace("calendar");
+  const AddressList = withInstall(stdin_default$1c);
+  const [name$15, bem$11, t$f] = createNamespace("calendar");
   const formatMonthTitle = (date) => t$f("monthTitle", date.getFullYear(), date.getMonth() + 1);
   function compareMonth(date1, date2) {
     const year1 = date1.getFullYear();
@@ -4559,16 +4758,9 @@
       }
     });
   };
-  const useHeight = (element) => {
-    const height2 = vue.ref();
-    vue.onMounted(() => vue.nextTick(() => {
-      height2.value = useRect(element).height;
-    }));
-    return height2;
-  };
-  const [name$13] = createNamespace("calendar-day");
-  var stdin_default$1a = vue.defineComponent({
-    name: name$13,
+  const [name$14] = createNamespace("calendar-day");
+  var stdin_default$1b = vue.defineComponent({
+    name: name$14,
     props: {
       item: makeRequiredProp(Object),
       color: String,
@@ -4582,6 +4774,7 @@
       slots
     }) {
       const style = vue.computed(() => {
+        var _a;
         const {
           item,
           index,
@@ -4613,6 +4806,9 @@
               break;
           }
         }
+        if (offset2 + (((_a = item.date) == null ? void 0 : _a.getDate()) || 1) > 28) {
+          style2.marginBottom = 0;
+        }
         return style2;
       });
       const onClick = () => {
@@ -4626,7 +4822,7 @@
         } = props.item;
         if (topInfo || slots["top-info"]) {
           return vue.createVNode("div", {
-            "class": bem$10("top-info")
+            "class": bem$11("top-info")
           }, [slots["top-info"] ? slots["top-info"](props.item) : topInfo]);
         }
       };
@@ -4636,7 +4832,7 @@
         } = props.item;
         if (bottomInfo || slots["bottom-info"]) {
           return vue.createVNode("div", {
-            "class": bem$10("bottom-info")
+            "class": bem$11("bottom-info")
           }, [slots["bottom-info"] ? slots["bottom-info"](props.item) : bottomInfo]);
         }
       };
@@ -4653,7 +4849,7 @@
         const Nodes = [renderTopInfo(), text, renderBottomInfo()];
         if (type === "selected") {
           return vue.createVNode("div", {
-            "class": bem$10("selected-day"),
+            "class": bem$11("selected-day"),
             "style": {
               width: rowHeight,
               height: rowHeight,
@@ -4670,21 +4866,21 @@
         } = props.item;
         if (type === "placeholder") {
           return vue.createVNode("div", {
-            "class": bem$10("day"),
+            "class": bem$11("day"),
             "style": style.value
           }, null);
         }
         return vue.createVNode("div", {
           "role": "gridcell",
           "style": style.value,
-          "class": [bem$10("day", type), className],
+          "class": [bem$11("day", type), className],
           "tabindex": type === "disabled" ? void 0 : -1,
           "onClick": onClick
         }, [renderContent()]);
       };
     }
   });
-  const [name$12] = createNamespace("calendar-month");
+  const [name$13] = createNamespace("calendar-month");
   const calendarMonthProps = {
     date: makeRequiredProp(Date),
     type: String,
@@ -4701,8 +4897,8 @@
     showMonthTitle: Boolean,
     firstDayOfWeek: Number
   };
-  var stdin_default$19 = vue.defineComponent({
-    name: name$12,
+  var stdin_default$1a = vue.defineComponent({
+    name: name$13,
     props: calendarMonthProps,
     emits: ["click", "update-height"],
     setup(props, {
@@ -4800,21 +4996,21 @@
             return t$f(dayType);
           }
           if (dayType === "start-end") {
-            return t$f("startEnd");
+            return `${t$f("start")}/${t$f("end")}`;
           }
         }
       };
       const renderTitle = () => {
         if (props.showMonthTitle) {
           return vue.createVNode("div", {
-            "class": bem$10("month-title")
+            "class": bem$11("month-title")
           }, [title.value]);
         }
       };
       const renderMark = () => {
         if (props.showMark && shouldRender.value) {
           return vue.createVNode("div", {
-            "class": bem$10("month-mark")
+            "class": bem$11("month-mark")
           }, [props.date.getMonth() + 1]);
         }
       };
@@ -4854,7 +5050,7 @@
           setScrollTop(body, daysRect.top + rowOffset + body.scrollTop - useRect(body).top);
         }
       };
-      const renderDay = (item, index) => vue.createVNode(stdin_default$1a, {
+      const renderDay = (item, index) => vue.createVNode(stdin_default$1b, {
         "item": item,
         "index": index,
         "color": props.color,
@@ -4865,7 +5061,7 @@
       const renderDays = () => vue.createVNode("div", {
         "ref": daysRef,
         "role": "grid",
-        "class": bem$10("days")
+        "class": bem$11("days")
       }, [renderMark(), (shouldRender.value ? days : placeholders).value.map(renderDay)]);
       useExpose({
         getTitle,
@@ -4875,14 +5071,14 @@
         disabledDays
       });
       return () => vue.createVNode("div", {
-        "class": bem$10("month"),
+        "class": bem$11("month"),
         "ref": monthRef
       }, [renderTitle(), renderDays()]);
     }
   });
-  const [name$11] = createNamespace("calendar-header");
-  var stdin_default$18 = vue.defineComponent({
-    name: name$11,
+  const [name$12] = createNamespace("calendar-header");
+  var stdin_default$19 = vue.defineComponent({
+    name: name$12,
     props: {
       title: String,
       subtitle: String,
@@ -4900,7 +5096,7 @@
           const text = props.title || t$f("title");
           const title = slots.title ? slots.title() : text;
           return vue.createVNode("div", {
-            "class": bem$10("header-title")
+            "class": bem$11("header-title")
           }, [title]);
         }
       };
@@ -4909,7 +5105,7 @@
         if (props.showSubtitle) {
           const title = slots.subtitle ? slots.subtitle() : props.subtitle;
           return vue.createVNode("div", {
-            "class": bem$10("header-subtitle"),
+            "class": bem$11("header-subtitle"),
             "onClick": onClickSubtitle
           }, [title]);
         }
@@ -4921,13 +5117,13 @@
         const weekdays = t$f("weekdays");
         const renderWeekDays2 = [...weekdays.slice(firstDayOfWeek, 7), ...weekdays.slice(0, firstDayOfWeek)];
         return vue.createVNode("div", {
-          "class": bem$10("weekdays")
+          "class": bem$11("weekdays")
         }, [renderWeekDays2.map((text) => vue.createVNode("span", {
-          "class": bem$10("weekday")
+          "class": bem$11("weekday")
         }, [text]))]);
       };
       return () => vue.createVNode("div", {
-        "class": bem$10("header")
+        "class": bem$11("header")
       }, [renderTitle(), renderSubtitle(), renderWeekDays()]);
     }
   });
@@ -4957,6 +5153,7 @@
     showRangePrompt: truthProp,
     confirmDisabledText: String,
     closeOnClickOverlay: truthProp,
+    safeAreaInsetTop: Boolean,
     safeAreaInsetBottom: truthProp,
     minDate: {
       type: Date,
@@ -4977,8 +5174,8 @@
       validator: (val) => val >= 0 && val <= 6
     }
   };
-  var stdin_default$17 = vue.defineComponent({
-    name: name$14,
+  var stdin_default$18 = vue.defineComponent({
+    name: name$15,
     props: calendarProps,
     emits: ["select", "confirm", "unselect", "month-show", "over-range", "update:show", "click-subtitle"],
     setup(props, {
@@ -4998,7 +5195,8 @@
         const {
           type,
           minDate,
-          maxDate
+          maxDate,
+          allowSameDay
         } = props;
         if (defaultDate === null) {
           return defaultDate;
@@ -5008,8 +5206,8 @@
           if (!Array.isArray(defaultDate)) {
             defaultDate = [];
           }
-          const start2 = limitDateRange(defaultDate[0] || now, minDate, getPrevDay(maxDate));
-          const end2 = limitDateRange(defaultDate[1] || now, getNextDay(minDate));
+          const start2 = limitDateRange(defaultDate[0] || now, minDate, allowSameDay ? maxDate : getPrevDay(maxDate));
+          const end2 = limitDateRange(defaultDate[1] || now, allowSameDay ? minDate : getNextDay(minDate));
           return [start2, end2];
         }
         if (type === "multiple") {
@@ -5050,6 +5248,7 @@
         }
         return !currentDate.value;
       });
+      const getSelectedDate = () => currentDate.value;
       const onScroll = () => {
         const top2 = getScrollTop(bodyRef.value);
         const bottom2 = top2 + bodyHeight;
@@ -5108,7 +5307,9 @@
         }
         if (currentDate.value) {
           const targetDate = props.type === "single" ? currentDate.value : currentDate.value[0];
-          scrollToDate(targetDate);
+          if (isDate(targetDate)) {
+            scrollToDate(targetDate);
+          }
         } else {
           raf(onScroll);
         }
@@ -5119,8 +5320,8 @@
         }
         raf(() => {
           bodyHeight = Math.floor(useRect(bodyRef).height);
-          scrollToCurrentDate();
         });
+        scrollToCurrentDate();
       };
       const reset = (date = getInitialDate()) => {
         currentDate.value = date;
@@ -5192,7 +5393,12 @@
             if (compareToStart === 1) {
               const disabledDay = getDisabledDate(disabledDays.value, startDay, date);
               if (disabledDay) {
-                select([startDay, getPrevDay(disabledDay)]);
+                const endDay2 = getPrevDay(disabledDay);
+                if (compareDay(startDay, endDay2) === -1) {
+                  select([startDay, endDay2]);
+                } else {
+                  select([date]);
+                }
               } else {
                 select([startDay, date], true);
               }
@@ -5226,7 +5432,7 @@
       const updateShow = (value) => emit("update:show", value);
       const renderMonth = (date, index) => {
         const showMonthTitle = index !== 0 || !props.showSubtitle;
-        return vue.createVNode(stdin_default$19, vue.mergeProps({
+        return vue.createVNode(stdin_default$1a, vue.mergeProps({
           "ref": setMonthRefs(index),
           "date": date,
           "currentDate": currentDate.value,
@@ -5249,7 +5455,7 @@
             "block": true,
             "type": "danger",
             "color": props.color,
-            "class": bem$10("confirm"),
+            "class": bem$11("confirm"),
             "disabled": disabled,
             "nativeType": "button",
             "onClick": onConfirm
@@ -5261,13 +5467,13 @@
         }
       };
       const renderFooter = () => vue.createVNode("div", {
-        "class": [bem$10("footer"), {
+        "class": [bem$11("footer"), {
           "van-safe-area-bottom": props.safeAreaInsetBottom
         }]
       }, [renderFooterButton()]);
       const renderCalendar = () => vue.createVNode("div", {
-        "class": bem$10()
-      }, [vue.createVNode(stdin_default$18, {
+        "class": bem$11()
+      }, [vue.createVNode(stdin_default$19, {
         "title": props.title,
         "subtitle": subtitle.value,
         "showTitle": props.showTitle,
@@ -5276,7 +5482,7 @@
         "onClick-subtitle": (event) => emit("click-subtitle", event)
       }, pick(slots, ["title", "subtitle"])), vue.createVNode("div", {
         "ref": bodyRef,
-        "class": bem$10("body"),
+        "class": bem$11("body"),
         "onScroll": onScroll
       }, [months.value.map(renderMonth)]), renderFooter()]);
       vue.watch(() => props.show, init);
@@ -5287,19 +5493,21 @@
       });
       useExpose({
         reset,
-        scrollToDate
+        scrollToDate,
+        getSelectedDate
       });
       onMountedOrActivated(init);
       return () => {
         if (props.poppable) {
           return vue.createVNode(Popup, {
             "show": props.show,
-            "class": bem$10("popup"),
+            "class": bem$11("popup"),
             "round": props.round,
             "position": props.position,
             "closeable": props.showTitle || props.showSubtitle,
             "teleport": props.teleport,
             "closeOnPopstate": props.closeOnPopstate,
+            "safeAreaInsetTop": props.safeAreaInsetTop,
             "closeOnClickOverlay": props.closeOnClickOverlay,
             "onUpdate:show": updateShow
           }, {
@@ -5310,13 +5518,15 @@
       };
     }
   });
-  const Calendar = withInstall(stdin_default$17);
-  const [name$10, bem$$] = createNamespace("image");
+  const Calendar = withInstall(stdin_default$18);
+  const [name$11, bem$10] = createNamespace("image");
   const imageProps = {
     src: String,
     alt: String,
     fit: String,
+    position: String,
     round: Boolean,
+    block: Boolean,
     width: numericProp,
     height: numericProp,
     radius: numericProp,
@@ -5328,8 +5538,8 @@
     showLoading: truthProp,
     loadingIcon: makeStringProp("photo")
   };
-  var stdin_default$16 = vue.defineComponent({
-    name: name$10,
+  var stdin_default$17 = vue.defineComponent({
+    name: name$11,
     props: imageProps,
     emits: ["load", "error"],
     setup(props, {
@@ -5380,13 +5590,13 @@
       const renderPlaceholder = () => {
         if (loading.value && props.showLoading) {
           return vue.createVNode("div", {
-            "class": bem$$("loading")
-          }, [renderIcon(props.loadingIcon, bem$$("loading-icon"), slots.loading)]);
+            "class": bem$10("loading")
+          }, [renderIcon(props.loadingIcon, bem$10("loading-icon"), slots.loading)]);
         }
         if (error.value && props.showError) {
           return vue.createVNode("div", {
-            "class": bem$$("error")
-          }, [renderIcon(props.errorIcon, bem$$("error-icon"), slots.error)]);
+            "class": bem$10("error")
+          }, [renderIcon(props.errorIcon, bem$10("error-icon"), slots.error)]);
         }
       };
       const renderImage = () => {
@@ -5395,9 +5605,10 @@
         }
         const attrs = {
           alt: props.alt,
-          class: bem$$("img"),
+          class: bem$10("img"),
           style: {
-            objectFit: props.fit
+            objectFit: props.fit,
+            objectPosition: props.position
           }
         };
         if (props.lazyLoad) {
@@ -5414,8 +5625,15 @@
       const onLazyLoaded = ({
         el
       }) => {
-        if (el === imageRef.value && loading.value) {
-          onLoad();
+        const check = () => {
+          if (el === imageRef.value && loading.value) {
+            onLoad();
+          }
+        };
+        if (imageRef.value) {
+          check();
+        } else {
+          vue.nextTick(check);
         }
       };
       const onLazyLoadError = ({
@@ -5436,16 +5654,17 @@
       return () => {
         var _a;
         return vue.createVNode("div", {
-          "class": bem$$({
-            round: props.round
+          "class": bem$10({
+            round: props.round,
+            block: props.block
           }),
           "style": style.value
         }, [renderImage(), renderPlaceholder(), (_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const Image$1 = withInstall(stdin_default$16);
-  const [name$$, bem$_] = createNamespace("card");
+  const Image$1 = withInstall(stdin_default$17);
+  const [name$10, bem$$] = createNamespace("card");
   const cardProps = {
     tag: String,
     num: numericProp,
@@ -5459,8 +5678,8 @@
     thumbLink: String,
     originPrice: numericProp
   };
-  var stdin_default$15 = vue.defineComponent({
-    name: name$$,
+  var stdin_default$16 = vue.defineComponent({
+    name: name$10,
     props: cardProps,
     emits: ["click-thumb"],
     setup(props, {
@@ -5473,14 +5692,14 @@
         }
         if (props.title) {
           return vue.createVNode("div", {
-            "class": [bem$_("title"), "van-multi-ellipsis--l2"]
+            "class": [bem$$("title"), "van-multi-ellipsis--l2"]
           }, [props.title]);
         }
       };
       const renderThumbTag = () => {
         if (slots.tag || props.tag) {
           return vue.createVNode("div", {
-            "class": bem$_("tag")
+            "class": bem$$("tag")
           }, [slots.tag ? slots.tag() : vue.createVNode(Tag, {
             "mark": true,
             "type": "danger"
@@ -5505,7 +5724,7 @@
         if (slots.thumb || props.thumb) {
           return vue.createVNode("a", {
             "href": props.thumbLink,
-            "class": bem$_("thumb"),
+            "class": bem$$("thumb"),
             "onClick": (event) => emit("click-thumb", event)
           }, [renderThumbImage(), renderThumbTag()]);
         }
@@ -5516,18 +5735,18 @@
         }
         if (props.desc) {
           return vue.createVNode("div", {
-            "class": [bem$_("desc"), "van-ellipsis"]
+            "class": [bem$$("desc"), "van-ellipsis"]
           }, [props.desc]);
         }
       };
       const renderPriceText = () => {
         const priceArr = props.price.toString().split(".");
         return vue.createVNode("div", null, [vue.createVNode("span", {
-          "class": bem$_("price-currency")
+          "class": bem$$("price-currency")
         }, [props.currency]), vue.createVNode("span", {
-          "class": bem$_("price-integer")
+          "class": bem$$("price-integer")
         }, [priceArr[0]]), vue.createTextVNode("."), vue.createVNode("span", {
-          "class": bem$_("price-decimal")
+          "class": bem$$("price-decimal")
         }, [priceArr[1]])]);
       };
       return () => {
@@ -5537,33 +5756,33 @@
         const showOriginPrice = slots["origin-price"] || isDef(props.originPrice);
         const showBottom = showNum || showPrice || showOriginPrice || slots.bottom;
         const Price = showPrice && vue.createVNode("div", {
-          "class": bem$_("price")
+          "class": bem$$("price")
         }, [slots.price ? slots.price() : renderPriceText()]);
         const OriginPrice = showOriginPrice && vue.createVNode("div", {
-          "class": bem$_("origin-price")
+          "class": bem$$("origin-price")
         }, [slots["origin-price"] ? slots["origin-price"]() : `${props.currency} ${props.originPrice}`]);
         const Num = showNum && vue.createVNode("div", {
-          "class": bem$_("num")
+          "class": bem$$("num")
         }, [slots.num ? slots.num() : `x${props.num}`]);
         const Footer = slots.footer && vue.createVNode("div", {
-          "class": bem$_("footer")
+          "class": bem$$("footer")
         }, [slots.footer()]);
         const Bottom = showBottom && vue.createVNode("div", {
-          "class": bem$_("bottom")
+          "class": bem$$("bottom")
         }, [(_a = slots["price-top"]) == null ? void 0 : _a.call(slots), Price, OriginPrice, Num, (_b = slots.bottom) == null ? void 0 : _b.call(slots)]);
         return vue.createVNode("div", {
-          "class": bem$_()
+          "class": bem$$()
         }, [vue.createVNode("div", {
-          "class": bem$_("header")
+          "class": bem$$("header")
         }, [renderThumb(), vue.createVNode("div", {
-          "class": bem$_("content", {
+          "class": bem$$("content", {
             centered: props.centered
           })
         }, [vue.createVNode("div", null, [renderTitle(), renderDesc(), (_c = slots.tags) == null ? void 0 : _c.call(slots)]), Bottom])]), Footer]);
       };
     }
   });
-  const Card = withInstall(stdin_default$15);
+  const Card = withInstall(stdin_default$16);
   function scrollLeftTo(scroller, to, duration) {
     let count = 0;
     const from = scroller.scrollLeft;
@@ -5599,9 +5818,12 @@
     if (!inBrowser$1 || !window.IntersectionObserver) {
       return;
     }
-    const observer = new IntersectionObserver((entries) => {
-      onChange(entries[0].intersectionRatio > 0);
-    }, { root: document.body });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        onChange(entries[0].intersectionRatio > 0);
+      },
+      { root: document.body }
+    );
     const observe = () => {
       if (target.value) {
         observer.observe(target.value);
@@ -5616,7 +5838,7 @@
     vue.onBeforeUnmount(unobserve);
     onMountedOrActivated(observe);
   }
-  const [name$_, bem$Z] = createNamespace("sticky");
+  const [name$$, bem$_] = createNamespace("sticky");
   const stickyProps = {
     zIndex: numericProp,
     position: makeStringProp("top"),
@@ -5624,8 +5846,8 @@
     offsetTop: makeNumericProp(0),
     offsetBottom: makeNumericProp(0)
   };
-  var stdin_default$14 = vue.defineComponent({
-    name: name$_,
+  var stdin_default$15 = vue.defineComponent({
+    name: name$$,
     props: stickyProps,
     emits: ["scroll", "change"],
     setup(props, {
@@ -5710,7 +5932,8 @@
       };
       vue.watch(() => state.fixed, (value) => emit("change", value));
       useEventListener("scroll", onScroll, {
-        target: scrollParent
+        target: scrollParent,
+        passive: true
       });
       useVisibilityChange(root, onScroll);
       return () => {
@@ -5719,7 +5942,7 @@
           "ref": root,
           "style": rootStyle.value
         }, [vue.createVNode("div", {
-          "class": bem$Z({
+          "class": bem$_({
             fixed: state.fixed
           }),
           "style": stickyStyle.value
@@ -5727,10 +5950,10 @@
       };
     }
   });
-  const Sticky = withInstall(stdin_default$14);
-  const [name$Z, bem$Y] = createNamespace("tab");
-  var stdin_default$13 = vue.defineComponent({
-    name: name$Z,
+  const Sticky = withInstall(stdin_default$15);
+  const [name$_, bem$Z] = createNamespace("tab");
+  var stdin_default$14 = vue.defineComponent({
+    name: name$_,
     props: {
       id: String,
       dot: Boolean,
@@ -5778,8 +6001,8 @@
         return style2;
       });
       const renderText = () => {
-        const Text = vue.createVNode("span", {
-          "class": bem$Y("text", {
+        const Text2 = vue.createVNode("span", {
+          "class": bem$Z("text", {
             ellipsis: !props.scrollable
           })
         }, [slots.title ? slots.title() : props.title]);
@@ -5789,15 +6012,15 @@
             "content": props.badge,
             "showZero": props.showZeroBadge
           }, {
-            default: () => [Text]
+            default: () => [Text2]
           });
         }
-        return Text;
+        return Text2;
       };
       return () => vue.createVNode("div", {
         "id": props.id,
         "role": "tab",
-        "class": [bem$Y([props.type, {
+        "class": [bem$Z([props.type, {
           grow: props.scrollable && !props.shrink,
           shrink: props.shrink,
           active: props.isActive,
@@ -5811,7 +6034,7 @@
       }, [renderText()]);
     }
   });
-  const [name$Y, bem$X] = createNamespace("swipe");
+  const [name$Z, bem$Y] = createNamespace("swipe");
   const swipeProps = {
     loop: truthProp,
     width: numericProp,
@@ -5826,9 +6049,9 @@
     showIndicators: truthProp,
     stopPropagation: truthProp
   };
-  const SWIPE_KEY = Symbol(name$Y);
-  var stdin_default$12 = vue.defineComponent({
-    name: name$Y,
+  const SWIPE_KEY = Symbol(name$Z);
+  var stdin_default$13 = vue.defineComponent({
+    name: name$Z,
     props: swipeProps,
     emits: ["change"],
     setup(props, {
@@ -5836,6 +6059,7 @@
       slots
     }) {
       const root = vue.ref();
+      const track = vue.ref();
       const state = vue.reactive({
         rect: null,
         width: 0,
@@ -6022,10 +6246,13 @@
         if (props.touchable && state.swiping) {
           touch.move(event);
           if (isCorrectDirection.value) {
-            preventDefault(event, props.stopPropagation);
-            move({
-              offset: delta.value
-            });
+            const isEdgeTouch = !props.loop && (state.active === 0 && delta.value > 0 || state.active === count.value - 1 && delta.value < 0);
+            if (!isEdgeTouch) {
+              preventDefault(event, props.stopPropagation);
+              move({
+                offset: delta.value
+              });
+            }
           }
         }
       };
@@ -6086,7 +6313,7 @@
         } : void 0;
         return vue.createVNode("i", {
           "style": style,
-          "class": bem$X("indicator", {
+          "class": bem$Y("indicator", {
             active
           })
         }, null);
@@ -6100,7 +6327,7 @@
         }
         if (props.showIndicators && count.value > 1) {
           return vue.createVNode("div", {
-            "class": bem$X("indicators", {
+            "class": bem$Y("indicators", {
               vertical: props.vertical
             })
           }, [Array(count.value).fill("").map(renderDot)]);
@@ -6135,28 +6362,31 @@
       onPopupReopen(() => initialize(state.active));
       vue.onDeactivated(stopAutoplay);
       vue.onBeforeUnmount(stopAutoplay);
+      useEventListener("touchmove", onTouchMove, {
+        target: track
+      });
       return () => {
         var _a;
         return vue.createVNode("div", {
           "ref": root,
-          "class": bem$X()
+          "class": bem$Y()
         }, [vue.createVNode("div", {
+          "ref": track,
           "style": trackStyle.value,
-          "class": bem$X("track", {
+          "class": bem$Y("track", {
             vertical: props.vertical
           }),
-          "onTouchstart": onTouchStart,
-          "onTouchmove": onTouchMove,
+          "onTouchstartPassive": onTouchStart,
           "onTouchend": onTouchEnd,
           "onTouchcancel": onTouchEnd
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]), renderIndicator()]);
       };
     }
   });
-  const Swipe = withInstall(stdin_default$12);
-  const [name$X, bem$W] = createNamespace("tabs");
-  var stdin_default$11 = vue.defineComponent({
-    name: name$X,
+  const Swipe = withInstall(stdin_default$13);
+  const [name$Y, bem$X] = createNamespace("tabs");
+  var stdin_default$12 = vue.defineComponent({
+    name: name$Y,
     props: {
       count: makeRequiredProp(Number),
       inited: Boolean,
@@ -6180,7 +6410,7 @@
           return vue.createVNode(Swipe, {
             "ref": swipeRef,
             "loop": false,
-            "class": bem$W("track"),
+            "class": bem$X("track"),
             "duration": +props.duration * 1e3,
             "touchable": props.swipeable,
             "lazyRender": props.lazyRender,
@@ -6204,14 +6434,17 @@
       vue.onMounted(() => {
         swipeToCurrentTab(props.currentIndex);
       });
+      useExpose({
+        swipeRef
+      });
       return () => vue.createVNode("div", {
-        "class": bem$W("content", {
+        "class": bem$X("content", {
           animated: props.animated || props.swipeable
         })
       }, [renderChildren()]);
     }
   });
-  const [name$W, bem$V] = createNamespace("tabs");
+  const [name$X, bem$W] = createNamespace("tabs");
   const tabsProps = {
     type: makeStringProp("line"),
     color: String,
@@ -6234,9 +6467,9 @@
     titleActiveColor: String,
     titleInactiveColor: String
   };
-  const TABS_KEY = Symbol(name$W);
-  var stdin_default$10 = vue.defineComponent({
-    name: name$W,
+  const TABS_KEY = Symbol(name$X);
+  var stdin_default$11 = vue.defineComponent({
+    name: name$X,
     props: tabsProps,
     emits: ["click", "change", "scroll", "disabled", "rendered", "click-tab", "update:active"],
     setup(props, {
@@ -6249,6 +6482,7 @@
       const root = vue.ref();
       const navRef = vue.ref();
       const wrapRef = vue.ref();
+      const contentRef = vue.ref();
       const id = useId();
       const scroller = useScrollParent(root);
       const [titleRefs, setTitleRefs] = useRefs();
@@ -6332,7 +6566,7 @@
           index += diff;
         }
       };
-      const setCurrentIndex = (currentIndex) => {
+      const setCurrentIndex = (currentIndex, skipScrollIntoView) => {
         const newIndex = findAvailableTab(currentIndex);
         if (!isDef(newIndex)) {
           return;
@@ -6340,18 +6574,27 @@
         const newTab = children[newIndex];
         const newName = getTabName(newTab, newIndex);
         const shouldEmitChange = state.currentIndex !== null;
-        state.currentIndex = newIndex;
+        if (state.currentIndex !== newIndex) {
+          state.currentIndex = newIndex;
+          if (!skipScrollIntoView) {
+            scrollIntoView();
+          }
+          setLine();
+        }
         if (newName !== props.active) {
           emit("update:active", newName);
           if (shouldEmitChange) {
             emit("change", newName, newTab.title);
           }
         }
+        if (stickyFixed && !props.scrollspy) {
+          setRootScrollTop(Math.ceil(getElementTop(root.value) - offsetTopPx.value));
+        }
       };
-      const setCurrentIndexByName = (name2) => {
+      const setCurrentIndexByName = (name2, skipScrollIntoView) => {
         const matched = children.find((tab, index2) => getTabName(tab, index2) === name2);
         const index = matched ? children.indexOf(matched) : 0;
-        setCurrentIndex(index);
+        setCurrentIndex(index, skipScrollIntoView);
       };
       const scrollToCurrentContent = (immediate = false) => {
         if (props.scrollspy) {
@@ -6418,7 +6661,8 @@
           setCurrentIndex(index);
         }
       };
-      const renderNav = () => children.map((item, index) => vue.createVNode(stdin_default$13, vue.mergeProps({
+      const renderNav = () => children.map((item, index) => vue.createVNode(stdin_default$14, vue.mergeProps({
+        "key": item.id,
         "id": `${id}-${index}`,
         "ref": setTitleRefs(index),
         "type": props.type,
@@ -6438,32 +6682,39 @@
       const renderLine = () => {
         if (props.type === "line" && children.length) {
           return vue.createVNode("div", {
-            "class": bem$V("line"),
+            "class": bem$W("line"),
             "style": state.lineStyle
           }, null);
         }
       };
       const renderHeader = () => {
-        var _a2, _b2;
+        var _a2, _b2, _c;
         const {
           type,
-          border
+          border,
+          sticky
         } = props;
-        return vue.createVNode("div", {
-          "ref": wrapRef,
-          "class": [bem$V("wrap"), {
+        const Header = [vue.createVNode("div", {
+          "ref": sticky ? void 0 : wrapRef,
+          "class": [bem$W("wrap"), {
             [BORDER_TOP_BOTTOM]: type === "line" && border
           }]
         }, [vue.createVNode("div", {
           "ref": navRef,
           "role": "tablist",
-          "class": bem$V("nav", [type, {
+          "class": bem$W("nav", [type, {
             shrink: props.shrink,
             complete: scrollable.value
           }]),
           "style": navStyle.value,
           "aria-orientation": "horizontal"
-        }, [(_a2 = slots["nav-left"]) == null ? void 0 : _a2.call(slots), renderNav(), renderLine(), (_b2 = slots["nav-right"]) == null ? void 0 : _b2.call(slots)])]);
+        }, [(_a2 = slots["nav-left"]) == null ? void 0 : _a2.call(slots), renderNav(), renderLine(), (_b2 = slots["nav-right"]) == null ? void 0 : _b2.call(slots)])]), (_c = slots["nav-bottom"]) == null ? void 0 : _c.call(slots)];
+        if (sticky) {
+          return vue.createVNode("div", {
+            "ref": wrapRef
+          }, [Header]);
+        }
+        return Header;
       };
       vue.watch([() => props.color, windowWidth], setLine);
       vue.watch(() => props.active, (value) => {
@@ -6480,15 +6731,8 @@
           });
         }
       });
-      vue.watch(() => state.currentIndex, () => {
-        scrollIntoView();
-        setLine();
-        if (stickyFixed && !props.scrollspy) {
-          setRootScrollTop(Math.ceil(getElementTop(root.value) - offsetTopPx.value));
-        }
-      });
       const init = () => {
-        setCurrentIndexByName(props.active);
+        setCurrentIndexByName(props.active, true);
         vue.nextTick(() => {
           state.inited = true;
           if (wrapRef.value) {
@@ -6498,15 +6742,23 @@
         });
       };
       const onRendered = (name2, title) => emit("rendered", name2, title);
+      const resize = () => {
+        setLine();
+        vue.nextTick(() => {
+          var _a2, _b2;
+          return (_b2 = (_a2 = contentRef.value) == null ? void 0 : _a2.swipeRef.value) == null ? void 0 : _b2.resize();
+        });
+      };
       useExpose({
-        resize: setLine,
+        resize,
         scrollTo
       });
       vue.onActivated(setLine);
       onPopupReopen(setLine);
       onMountedOrActivated(init);
       useEventListener("scroll", onScroll, {
-        target: scroller
+        target: scroller,
+        passive: true
       });
       linkChildren({
         id,
@@ -6516,43 +6768,38 @@
         currentName,
         scrollIntoView
       });
-      return () => {
-        var _a2;
-        return vue.createVNode("div", {
-          "ref": root,
-          "class": bem$V([props.type])
-        }, [props.sticky ? vue.createVNode(Sticky, {
-          "container": root.value,
-          "offsetTop": offsetTopPx.value,
-          "onScroll": onStickyScroll
-        }, {
-          default: () => {
-            var _a3;
-            return [renderHeader(), (_a3 = slots["nav-bottom"]) == null ? void 0 : _a3.call(slots)];
-          }
-        }) : [renderHeader(), (_a2 = slots["nav-bottom"]) == null ? void 0 : _a2.call(slots)], vue.createVNode(stdin_default$11, {
-          "count": children.length,
-          "inited": state.inited,
-          "animated": props.animated,
-          "duration": props.duration,
-          "swipeable": props.swipeable,
-          "lazyRender": props.lazyRender,
-          "currentIndex": state.currentIndex,
-          "onChange": setCurrentIndex
-        }, {
-          default: () => {
-            var _a3;
-            return [(_a3 = slots.default) == null ? void 0 : _a3.call(slots)];
-          }
-        })]);
-      };
+      return () => vue.createVNode("div", {
+        "ref": root,
+        "class": bem$W([props.type])
+      }, [props.sticky ? vue.createVNode(Sticky, {
+        "container": root.value,
+        "offsetTop": offsetTopPx.value,
+        "onScroll": onStickyScroll
+      }, {
+        default: () => [renderHeader()]
+      }) : renderHeader(), vue.createVNode(stdin_default$12, {
+        "ref": contentRef,
+        "count": children.length,
+        "inited": state.inited,
+        "animated": props.animated,
+        "duration": props.duration,
+        "swipeable": props.swipeable,
+        "lazyRender": props.lazyRender,
+        "currentIndex": state.currentIndex,
+        "onChange": setCurrentIndex
+      }, {
+        default: () => {
+          var _a2;
+          return [(_a2 = slots.default) == null ? void 0 : _a2.call(slots)];
+        }
+      })]);
     }
   });
   const TAB_STATUS_KEY = Symbol();
   const useTabStatus = () => vue.inject(TAB_STATUS_KEY, null);
-  const [name$V, bem$U] = createNamespace("swipe-item");
-  var stdin_default$$ = vue.defineComponent({
-    name: name$V,
+  const [name$W, bem$V] = createNamespace("swipe-item");
+  var stdin_default$10 = vue.defineComponent({
+    name: name$W,
     setup(props, {
       slots
     }) {
@@ -6614,14 +6861,14 @@
       return () => {
         var _a;
         return vue.createVNode("div", {
-          "class": bem$U(),
+          "class": bem$V(),
           "style": style.value
         }, [shouldRender.value ? (_a = slots.default) == null ? void 0 : _a.call(slots) : null]);
       };
     }
   });
-  const SwipeItem = withInstall(stdin_default$$);
-  const [name$U, bem$T] = createNamespace("tab");
+  const SwipeItem = withInstall(stdin_default$10);
+  const [name$V, bem$U] = createNamespace("tab");
   const tabProps = extend({}, routeProps, {
     dot: Boolean,
     name: numericProp,
@@ -6632,8 +6879,8 @@
     titleStyle: [String, Object],
     showZeroBadge: truthProp
   });
-  var stdin_default$_ = vue.defineComponent({
-    name: name$U,
+  var stdin_default$$ = vue.defineComponent({
+    name: name$V,
     props: tabProps,
     setup(props, {
       slots
@@ -6666,6 +6913,16 @@
         }
         return isActive;
       });
+      const hasInactiveClass = vue.ref(!active.value);
+      vue.watch(active, (val) => {
+        if (val) {
+          hasInactiveClass.value = false;
+        } else {
+          doubleRaf(() => {
+            hasInactiveClass.value = true;
+          });
+        }
+      });
       vue.watch(() => props.title, () => {
         parent.setLine();
         parent.scrollIntoView();
@@ -6688,8 +6945,8 @@
           return vue.createVNode(SwipeItem, {
             "id": id,
             "role": "tabpanel",
-            "class": bem$T("panel-wrapper", {
-              inactive: !active.value
+            "class": bem$U("panel-wrapper", {
+              inactive: hasInactiveClass.value
             }),
             "tabindex": active.value ? 0 : -1,
             "aria-hidden": !active.value,
@@ -6698,7 +6955,7 @@
             default: () => {
               var _a2;
               return [vue.createVNode("div", {
-                "class": bem$T("panel")
+                "class": bem$U("panel")
               }, [(_a2 = slots.default) == null ? void 0 : _a2.call(slots)])];
             }
           });
@@ -6711,29 +6968,30 @@
         return vue.withDirectives(vue.createVNode("div", {
           "id": id,
           "role": "tabpanel",
-          "class": bem$T("panel"),
+          "class": bem$U("panel"),
           "tabindex": show ? 0 : -1,
           "aria-labelledby": label
         }, [Content]), [[vue.vShow, show]]);
       };
     }
   });
-  const Tab = withInstall(stdin_default$_);
-  const Tabs = withInstall(stdin_default$10);
-  const [name$T, bem$S, t$e] = createNamespace("cascader");
+  const Tab = withInstall(stdin_default$$);
+  const Tabs = withInstall(stdin_default$11);
+  const [name$U, bem$T, t$e] = createNamespace("cascader");
   const cascaderProps = {
     title: String,
     options: makeArrayProp(),
     closeable: truthProp,
     swipeable: truthProp,
     closeIcon: makeStringProp("cross"),
+    showHeader: truthProp,
     modelValue: numericProp,
     fieldNames: Object,
     placeholder: String,
     activeColor: String
   };
-  var stdin_default$Z = vue.defineComponent({
-    name: name$T,
+  var stdin_default$_ = vue.defineComponent({
+    name: name$U,
     props: cascaderProps,
     emits: ["close", "change", "finish", "click-tab", "update:modelValue"],
     setup(props, {
@@ -6840,28 +7098,28 @@
         name: name2,
         title
       }) => emit("click-tab", name2, title);
-      const renderHeader = () => vue.createVNode("div", {
-        "class": bem$S("header")
+      const renderHeader = () => props.showHeader ? vue.createVNode("div", {
+        "class": bem$T("header")
       }, [vue.createVNode("h2", {
-        "class": bem$S("title")
+        "class": bem$T("title")
       }, [slots.title ? slots.title() : props.title]), props.closeable ? vue.createVNode(Icon, {
         "name": props.closeIcon,
-        "class": [bem$S("close-icon"), HAPTICS_FEEDBACK],
+        "class": [bem$T("close-icon"), HAPTICS_FEEDBACK],
         "onClick": onClose
-      }, null) : null]);
+      }, null) : null]) : null;
       const renderOption = (option, selectedOption, tabIndex) => {
         const {
           disabled
         } = option;
         const selected = !!(selectedOption && option[valueKey] === selectedOption[valueKey]);
         const color = option.color || (selected ? props.activeColor : void 0);
-        const Text = slots.option ? slots.option({
+        const Text2 = slots.option ? slots.option({
           option,
           selected
         }) : vue.createVNode("span", null, [option[textKey]]);
         return vue.createVNode("li", {
           "role": "menuitemradio",
-          "class": [bem$S("option", {
+          "class": [bem$T("option", {
             selected,
             disabled
           }), option.className],
@@ -6872,14 +7130,14 @@
           "aria-checked": selected,
           "aria-disabled": disabled || void 0,
           "onClick": () => onSelect(option, tabIndex)
-        }, [Text, selected ? vue.createVNode(Icon, {
+        }, [Text2, selected ? vue.createVNode(Icon, {
           "name": "success",
-          "class": bem$S("selected-icon")
+          "class": bem$T("selected-icon")
         }, null) : null]);
       };
       const renderOptions = (options, selectedOption, tabIndex) => vue.createVNode("ul", {
         "role": "menu",
-        "class": bem$S("options")
+        "class": bem$T("options")
       }, [options.map((option) => renderOption(option, selectedOption, tabIndex))]);
       const renderTab = (tab, tabIndex) => {
         const {
@@ -6890,7 +7148,7 @@
         const title = selected ? selected[textKey] : placeholder;
         return vue.createVNode(Tab, {
           "title": title,
-          "titleClass": bem$S("tab", {
+          "titleClass": bem$T("tab", {
             unselected: !selected
           })
         }, {
@@ -6909,7 +7167,7 @@
         "onUpdate:active": ($event) => activeTab.value = $event,
         "shrink": true,
         "animated": true,
-        "class": bem$S("tabs"),
+        "class": bem$T("tabs"),
         "color": props.activeColor,
         "swipeable": props.swipeable,
         "onClick-tab": onClickTab
@@ -6933,19 +7191,19 @@
         updateTabs();
       });
       return () => vue.createVNode("div", {
-        "class": bem$S()
+        "class": bem$T()
       }, [renderHeader(), renderTabs()]);
     }
   });
-  const Cascader = withInstall(stdin_default$Z);
-  const [name$S, bem$R] = createNamespace("cell-group");
+  const Cascader = withInstall(stdin_default$_);
+  const [name$T, bem$S] = createNamespace("cell-group");
   const cellGroupProps = {
     title: String,
     inset: Boolean,
     border: truthProp
   };
-  var stdin_default$Y = vue.defineComponent({
-    name: name$S,
+  var stdin_default$Z = vue.defineComponent({
+    name: name$T,
     inheritAttrs: false,
     props: cellGroupProps,
     setup(props, {
@@ -6955,7 +7213,7 @@
       const renderGroup = () => {
         var _a;
         return vue.createVNode("div", vue.mergeProps({
-          "class": [bem$R({
+          "class": [bem$S({
             inset: props.inset
           }), {
             [BORDER_TOP_BOTTOM]: props.border && !props.inset
@@ -6963,7 +7221,7 @@
         }, attrs), [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
       const renderTitle = () => vue.createVNode("div", {
-        "class": bem$R("title", {
+        "class": bem$S("title", {
           inset: props.inset
         })
       }, [slots.title ? slots.title() : props.title]);
@@ -6975,8 +7233,8 @@
       };
     }
   });
-  const CellGroup = withInstall(stdin_default$Y);
-  const [name$R, bem$Q] = createNamespace("checkbox-group");
+  const CellGroup = withInstall(stdin_default$Z);
+  const [name$S, bem$R] = createNamespace("checkbox-group");
   const checkboxGroupProps = {
     max: numericProp,
     disabled: Boolean,
@@ -6985,9 +7243,9 @@
     modelValue: makeArrayProp(),
     checkedColor: String
   };
-  const CHECKBOX_GROUP_KEY = Symbol(name$R);
-  var stdin_default$X = vue.defineComponent({
-    name: name$R,
+  const CHECKBOX_GROUP_KEY = Symbol(name$S);
+  var stdin_default$Y = vue.defineComponent({
+    name: name$S,
     props: checkboxGroupProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -7033,17 +7291,17 @@
       return () => {
         var _a;
         return vue.createVNode("div", {
-          "class": bem$Q([props.direction])
+          "class": bem$R([props.direction])
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const [name$Q, bem$P] = createNamespace("checkbox");
+  const [name$R, bem$Q] = createNamespace("checkbox");
   const checkboxProps = extend({}, checkerProps, {
     bindGroup: truthProp
   });
-  var stdin_default$W = vue.defineComponent({
-    name: name$Q,
+  var stdin_default$X = vue.defineComponent({
+    name: name$R,
     props: checkboxProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -7100,8 +7358,8 @@
         checked
       });
       useCustomFieldValue(() => props.modelValue);
-      return () => vue.createVNode(stdin_default$1e, vue.mergeProps({
-        "bem": bem$P,
+      return () => vue.createVNode(stdin_default$1f, vue.mergeProps({
+        "bem": bem$Q,
         "role": "checkbox",
         "parent": parent,
         "checked": checked.value,
@@ -7109,9 +7367,9 @@
       }, props), pick(slots, ["default", "icon"]));
     }
   });
-  const Checkbox = withInstall(stdin_default$W);
-  const CheckboxGroup = withInstall(stdin_default$X);
-  const [name$P, bem$O] = createNamespace("circle");
+  const Checkbox = withInstall(stdin_default$X);
+  const CheckboxGroup = withInstall(stdin_default$Y);
+  const [name$Q, bem$P] = createNamespace("circle");
   let uid = 0;
   const format$1 = (rate) => Math.min(Math.max(+rate, 0), 100);
   function getPath(clockwise, viewBoxSize) {
@@ -7132,8 +7390,8 @@
     strokeLinecap: String,
     startPosition: makeStringProp("top")
   };
-  var stdin_default$V = vue.defineComponent({
-    name: name$P,
+  var stdin_default$W = vue.defineComponent({
+    name: name$Q,
     props: circleProps,
     emits: ["update:currentRate"],
     setup(props, {
@@ -7201,7 +7459,7 @@
         return vue.createVNode("path", {
           "d": path.value,
           "style": style,
-          "class": bem$O("hover"),
+          "class": bem$P("hover"),
           "stroke": color
         }, null);
       };
@@ -7212,7 +7470,7 @@
           strokeWidth: `${props.strokeWidth}px`
         };
         return vue.createVNode("path", {
-          "class": bem$O("layer"),
+          "class": bem$P("layer"),
           "style": style,
           "d": path.value
         }, null);
@@ -7243,12 +7501,12 @@
         }
         if (props.text) {
           return vue.createVNode("div", {
-            "class": bem$O("text")
+            "class": bem$P("text")
           }, [props.text]);
         }
       };
       return () => vue.createVNode("div", {
-        "class": bem$O(),
+        "class": bem$P(),
         "style": getSizeStyle(props.size)
       }, [vue.createVNode("svg", {
         "viewBox": `0 0 ${viewBoxSize.value} ${viewBoxSize.value}`,
@@ -7256,9 +7514,9 @@
       }, [renderGradient(), renderLayer(), renderHover()]), renderText()]);
     }
   });
-  const Circle = withInstall(stdin_default$V);
-  const [name$O, bem$N] = createNamespace("row");
-  const ROW_KEY = Symbol(name$O);
+  const Circle = withInstall(stdin_default$W);
+  const [name$P, bem$O] = createNamespace("row");
+  const ROW_KEY = Symbol(name$P);
   const rowProps = {
     tag: makeStringProp("div"),
     wrap: truthProp,
@@ -7266,8 +7524,8 @@
     gutter: makeNumericProp(0),
     justify: String
   };
-  var stdin_default$U = vue.defineComponent({
-    name: name$O,
+  var stdin_default$V = vue.defineComponent({
+    name: name$P,
     props: rowProps,
     setup(props, {
       slots
@@ -7326,7 +7584,7 @@
           justify
         } = props;
         return vue.createVNode(tag, {
-          "class": bem$N({
+          "class": bem$O({
             [`align-${align}`]: align,
             [`justify-${justify}`]: justify,
             nowrap: !wrap
@@ -7340,14 +7598,14 @@
       };
     }
   });
-  const [name$N, bem$M] = createNamespace("col");
+  const [name$O, bem$N] = createNamespace("col");
   const colProps = {
     tag: makeStringProp("div"),
     span: makeNumericProp(0),
     offset: numericProp
   };
-  var stdin_default$T = vue.defineComponent({
-    name: name$N,
+  var stdin_default$U = vue.defineComponent({
+    name: name$O,
     props: colProps,
     setup(props, {
       slots
@@ -7382,7 +7640,7 @@
         } = props;
         return vue.createVNode(tag, {
           "style": style.value,
-          "class": bem$M({
+          "class": bem$N({
             [span]: span,
             [`offset-${offset2}`]: offset2
           })
@@ -7395,9 +7653,9 @@
       };
     }
   });
-  const Col = withInstall(stdin_default$T);
-  const [name$M, bem$L] = createNamespace("collapse");
-  const COLLAPSE_KEY = Symbol(name$M);
+  const Col = withInstall(stdin_default$U);
+  const [name$N, bem$M] = createNamespace("collapse");
+  const COLLAPSE_KEY = Symbol(name$N);
   const collapseProps = {
     border: truthProp,
     accordion: Boolean,
@@ -7406,8 +7664,8 @@
       default: ""
     }
   };
-  var stdin_default$S = vue.defineComponent({
-    name: name$M,
+  var stdin_default$T = vue.defineComponent({
+    name: name$N,
     props: collapseProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -7415,7 +7673,8 @@
       slots
     }) {
       const {
-        linkChildren
+        linkChildren,
+        children
       } = useChildren(COLLAPSE_KEY);
       const updateName = (name2) => {
         emit("change", name2);
@@ -7434,6 +7693,28 @@
           updateName(modelValue.filter((activeName) => activeName !== name2));
         }
       };
+      const toggleAll = (options = {}) => {
+        if (props.accordion) {
+          return;
+        }
+        if (typeof options === "boolean") {
+          options = {
+            expanded: options
+          };
+        }
+        const {
+          expanded,
+          skipDisabled
+        } = options;
+        const expandedChildren = children.filter((item) => {
+          if (item.disabled && skipDisabled) {
+            return item.expanded.value;
+          }
+          return expanded != null ? expanded : !item.expanded.value;
+        });
+        const names = expandedChildren.map((item) => item.itemName.value);
+        updateName(names);
+      };
       const isExpanded = (name2) => {
         const {
           accordion,
@@ -7441,6 +7722,9 @@
         } = props;
         return accordion ? modelValue === name2 : modelValue.includes(name2);
       };
+      useExpose({
+        toggleAll
+      });
       linkChildren({
         toggle,
         isExpanded
@@ -7448,24 +7732,25 @@
       return () => {
         var _a;
         return vue.createVNode("div", {
-          "class": [bem$L(), {
+          "class": [bem$M(), {
             [BORDER_TOP_BOTTOM]: props.border
           }]
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const Collapse = withInstall(stdin_default$S);
-  const [name$L, bem$K] = createNamespace("collapse-item");
+  const Collapse = withInstall(stdin_default$T);
+  const [name$M, bem$L] = createNamespace("collapse-item");
   const CELL_SLOTS = ["icon", "title", "value", "label", "right-icon"];
   const collapseItemProps = extend({}, cellSharedProps, {
     name: numericProp,
     isLink: truthProp,
     disabled: Boolean,
-    readonly: Boolean
+    readonly: Boolean,
+    lazyRender: truthProp
   });
-  var stdin_default$R = vue.defineComponent({
-    name: name$L,
+  var stdin_default$S = vue.defineComponent({
+    name: name$M,
     props: collapseItemProps,
     setup(props, {
       slots
@@ -7485,7 +7770,7 @@
       });
       const expanded = vue.computed(() => parent.isExpanded(name2.value));
       const show = vue.ref(expanded.value);
-      const lazyRender = useLazyRender(show);
+      const lazyRender = useLazyRender(() => show.value || !props.lazyRender);
       const onTransitionEnd = () => {
         if (!expanded.value) {
           show.value = false;
@@ -7544,7 +7829,7 @@
         }
         return vue.createVNode(Cell, vue.mergeProps({
           "role": "button",
-          "class": bem$K("title", {
+          "class": bem$L("title", {
             disabled,
             expanded: expanded.value,
             borderless: !border
@@ -7557,26 +7842,28 @@
         var _a;
         return vue.withDirectives(vue.createVNode("div", {
           "ref": wrapperRef,
-          "class": bem$K("wrapper"),
+          "class": bem$L("wrapper"),
           "onTransitionend": onTransitionEnd
         }, [vue.createVNode("div", {
           "ref": contentRef,
-          "class": bem$K("content")
+          "class": bem$L("content")
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)])]), [[vue.vShow, show.value]]);
       });
       useExpose({
-        toggle
+        toggle,
+        expanded,
+        itemName: name2
       });
       return () => vue.createVNode("div", {
-        "class": [bem$K({
+        "class": [bem$L({
           border: index.value && props.border
         })]
       }, [renderTitle(), renderContent()]);
     }
   });
-  const CollapseItem = withInstall(stdin_default$R);
-  const ConfigProvider = withInstall(stdin_default$1z);
-  const [name$K, bem$J, t$d] = createNamespace("contact-card");
+  const CollapseItem = withInstall(stdin_default$S);
+  const ConfigProvider = withInstall(stdin_default$1A);
+  const [name$L, bem$K, t$d] = createNamespace("contact-card");
   const contactCardProps = {
     tel: String,
     name: String,
@@ -7584,8 +7871,8 @@
     addText: String,
     editable: truthProp
   };
-  var stdin_default$Q = vue.defineComponent({
-    name: name$K,
+  var stdin_default$R = vue.defineComponent({
+    name: name$L,
     props: contactCardProps,
     emits: ["click"],
     setup(props, {
@@ -7598,25 +7885,25 @@
       };
       const renderContent = () => {
         if (props.type === "add") {
-          return props.addText || t$d("addText");
+          return props.addText || t$d("addContact");
         }
         return [vue.createVNode("div", null, [`${t$d("name")}\uFF1A${props.name}`]), vue.createVNode("div", null, [`${t$d("tel")}\uFF1A${props.tel}`])];
       };
       return () => vue.createVNode(Cell, {
         "center": true,
         "icon": props.type === "edit" ? "contact" : "add-square",
-        "class": bem$J([props.type]),
+        "class": bem$K([props.type]),
         "border": false,
         "isLink": props.editable,
-        "valueClass": bem$J("value"),
+        "valueClass": bem$K("value"),
         "onClick": onClick
       }, {
         value: renderContent
       });
     }
   });
-  const ContactCard = withInstall(stdin_default$Q);
-  const [name$J, bem$I, t$c] = createNamespace("contact-edit");
+  const ContactCard = withInstall(stdin_default$R);
+  const [name$K, bem$J, t$c] = createNamespace("contact-edit");
   const DEFAULT_CONTACT = {
     tel: "",
     name: ""
@@ -7636,8 +7923,8 @@
       default: isMobile
     }
   };
-  var stdin_default$P = vue.defineComponent({
-    name: name$J,
+  var stdin_default$Q = vue.defineComponent({
+    name: name$K,
     props: contactEditProps,
     emits: ["save", "delete", "change-default"],
     setup(props, {
@@ -7651,20 +7938,20 @@
       };
       const onDelete = () => emit("delete", contact);
       const renderButtons = () => vue.createVNode("div", {
-        "class": bem$I("buttons")
+        "class": bem$J("buttons")
       }, [vue.createVNode(Button, {
         "block": true,
         "round": true,
         "type": "danger",
         "text": t$c("save"),
-        "class": bem$I("button"),
+        "class": bem$J("button"),
         "loading": props.isSaving,
         "nativeType": "submit"
       }, null), props.isEdit && vue.createVNode(Button, {
         "block": true,
         "round": true,
         "text": t$c("delete"),
-        "class": bem$I("button"),
+        "class": bem$J("button"),
         "loading": props.isDeleting,
         "onClick": onDelete
       }, null)]);
@@ -7678,7 +7965,7 @@
         if (props.showSetDefault) {
           return vue.createVNode(Cell, {
             "title": props.setDefaultLabel,
-            "class": bem$I("switch-cell"),
+            "class": bem$J("switch-cell"),
             "border": false
           }, {
             "right-icon": renderSwitch
@@ -7687,11 +7974,11 @@
       };
       vue.watch(() => props.contactInfo, (value) => extend(contact, DEFAULT_CONTACT, value));
       return () => vue.createVNode(Form, {
-        "class": bem$I(),
+        "class": bem$J(),
         "onSubmit": onSave
       }, {
         default: () => [vue.createVNode("div", {
-          "class": bem$I("fields")
+          "class": bem$J("fields")
         }, [vue.createVNode(Field, {
           "modelValue": contact.name,
           "onUpdate:modelValue": ($event) => contact.name = $event,
@@ -7718,16 +8005,16 @@
       });
     }
   });
-  const ContactEdit = withInstall(stdin_default$P);
-  const [name$I, bem$H, t$b] = createNamespace("contact-list");
+  const ContactEdit = withInstall(stdin_default$Q);
+  const [name$J, bem$I, t$b] = createNamespace("contact-list");
   const contactListProps = {
     list: Array,
     addText: String,
     modelValue: unknownProp,
     defaultTagText: String
   };
-  var stdin_default$O = vue.defineComponent({
-    name: name$I,
+  var stdin_default$P = vue.defineComponent({
+    name: name$J,
     props: contactListProps,
     emits: ["add", "edit", "select", "update:modelValue"],
     setup(props, {
@@ -7739,13 +8026,13 @@
           emit("select", item, index);
         };
         const renderRightIcon = () => vue.createVNode(Radio, {
-          "class": bem$H("radio"),
+          "class": bem$I("radio"),
           "name": item.id,
           "iconSize": 16
         }, null);
         const renderEditIcon = () => vue.createVNode(Icon, {
           "name": "edit",
-          "class": bem$H("edit"),
+          "class": bem$I("edit"),
           "onClick": (event) => {
             event.stopPropagation();
             emit("edit", item, index);
@@ -7757,7 +8044,7 @@
             nodes.push(vue.createVNode(Tag, {
               "type": "danger",
               "round": true,
-              "class": bem$H("item-tag")
+              "class": bem$I("item-tag")
             }, {
               default: () => [props.defaultTagText]
             }));
@@ -7768,8 +8055,8 @@
           "key": item.id,
           "isLink": true,
           "center": true,
-          "class": bem$H("item"),
-          "valueClass": bem$H("item-value"),
+          "class": bem$I("item"),
+          "valueClass": bem$I("item-value"),
           "onClick": onClick
         }, {
           icon: renderEditIcon,
@@ -7778,25 +8065,25 @@
         });
       };
       return () => vue.createVNode("div", {
-        "class": bem$H()
+        "class": bem$I()
       }, [vue.createVNode(RadioGroup, {
         "modelValue": props.modelValue,
-        "class": bem$H("group")
+        "class": bem$I("group")
       }, {
         default: () => [props.list && props.list.map(renderItem)]
       }), vue.createVNode("div", {
-        "class": [bem$H("bottom"), "van-safe-area-bottom"]
+        "class": [bem$I("bottom"), "van-safe-area-bottom"]
       }, [vue.createVNode(Button, {
         "round": true,
         "block": true,
         "type": "danger",
-        "class": bem$H("add"),
-        "text": props.addText || t$b("addText"),
+        "class": bem$I("add"),
+        "text": props.addText || t$b("addContact"),
         "onClick": () => emit("add")
       }, null)])]);
     }
   });
-  const ContactList = withInstall(stdin_default$O);
+  const ContactList = withInstall(stdin_default$P);
   function parseFormat(format2, currentTime) {
     const { days } = currentTime;
     let { hours, minutes, seconds, milliseconds } = currentTime;
@@ -7832,15 +8119,15 @@
     }
     return format2;
   }
-  const [name$H, bem$G] = createNamespace("count-down");
+  const [name$I, bem$H] = createNamespace("count-down");
   const countDownProps = {
     time: makeNumericProp(0),
     format: makeStringProp("HH:mm:ss"),
     autoStart: truthProp,
     millisecond: Boolean
   };
-  var stdin_default$N = vue.defineComponent({
-    name: name$H,
+  var stdin_default$O = vue.defineComponent({
+    name: name$I,
     props: countDownProps,
     emits: ["change", "finish"],
     setup(props, {
@@ -7875,20 +8162,22 @@
       });
       return () => vue.createVNode("div", {
         "role": "timer",
-        "class": bem$G()
+        "class": bem$H()
       }, [slots.default ? slots.default(current2.value) : timeText.value]);
     }
   });
-  const CountDown = withInstall(stdin_default$N);
+  const CountDown = withInstall(stdin_default$O);
   function getDate(timeStamp) {
     const date = new Date(timeStamp * 1e3);
-    return `${date.getFullYear()}.${padZero(date.getMonth() + 1)}.${padZero(date.getDate())}`;
+    return `${date.getFullYear()}.${padZero(date.getMonth() + 1)}.${padZero(
+      date.getDate()
+    )}`;
   }
   const formatDiscount = (discount) => (discount / 10).toFixed(discount % 10 === 0 ? 0 : 1);
   const formatAmount = (amount) => (amount / 100).toFixed(amount % 100 === 0 ? 0 : amount % 10 === 0 ? 1 : 2);
-  const [name$G, bem$F, t$a] = createNamespace("coupon");
-  var stdin_default$M = vue.defineComponent({
-    name: name$G,
+  const [name$H, bem$G, t$a] = createNamespace("coupon");
+  var stdin_default$N = vue.defineComponent({
+    name: name$H,
     props: {
       chosen: Boolean,
       coupon: makeRequiredProp(Object),
@@ -7932,34 +8221,34 @@
         } = props;
         const description = disabled && coupon.reason || coupon.description;
         return vue.createVNode("div", {
-          "class": bem$F({
+          "class": bem$G({
             disabled
           })
         }, [vue.createVNode("div", {
-          "class": bem$F("content")
+          "class": bem$G("content")
         }, [vue.createVNode("div", {
-          "class": bem$F("head")
+          "class": bem$G("head")
         }, [vue.createVNode("h2", {
-          "class": bem$F("amount")
+          "class": bem$G("amount")
         }, [faceAmount.value]), vue.createVNode("p", {
-          "class": bem$F("condition")
+          "class": bem$G("condition")
         }, [coupon.condition || conditionMessage.value])]), vue.createVNode("div", {
-          "class": bem$F("body")
+          "class": bem$G("body")
         }, [vue.createVNode("p", {
-          "class": bem$F("name")
+          "class": bem$G("name")
         }, [coupon.name]), vue.createVNode("p", {
-          "class": bem$F("valid")
+          "class": bem$G("valid")
         }, [validPeriod.value]), !disabled && vue.createVNode(Checkbox, {
-          "class": bem$F("corner"),
+          "class": bem$G("corner"),
           "modelValue": chosen
         }, null)])]), description && vue.createVNode("p", {
-          "class": bem$F("description")
+          "class": bem$G("description")
         }, [description])]);
       };
     }
   });
-  const Coupon = withInstall(stdin_default$M);
-  const [name$F, bem$E, t$9] = createNamespace("coupon-cell");
+  const Coupon = withInstall(stdin_default$N);
+  const [name$G, bem$F, t$9] = createNamespace("coupon-cell");
   const couponCellProps = {
     title: String,
     border: truthProp,
@@ -7987,34 +8276,349 @@
     }
     return coupons.length === 0 ? t$9("noCoupon") : t$9("count", coupons.length);
   }
-  var stdin_default$L = vue.defineComponent({
-    name: name$F,
+  var stdin_default$M = vue.defineComponent({
+    name: name$G,
     props: couponCellProps,
     setup(props) {
       return () => {
         const selected = props.coupons[+props.chosenCoupon];
         return vue.createVNode(Cell, {
-          "class": bem$E(),
+          "class": bem$F(),
           "value": formatValue(props),
           "title": props.title || t$9("title"),
           "border": props.border,
           "isLink": props.editable,
-          "valueClass": bem$E("value", {
+          "valueClass": bem$F("value", {
             selected
           })
         }, null);
       };
     }
   });
-  const CouponCell = withInstall(stdin_default$L);
+  const CouponCell = withInstall(stdin_default$M);
+  const [name$F, bem$E] = createNamespace("empty");
+  const emptyProps = {
+    image: makeStringProp("default"),
+    imageSize: [Number, String, Array],
+    description: String
+  };
+  var stdin_default$L = vue.defineComponent({
+    name: name$F,
+    props: emptyProps,
+    setup(props, {
+      slots
+    }) {
+      const renderDescription = () => {
+        const description = slots.description ? slots.description() : props.description;
+        if (description) {
+          return vue.createVNode("p", {
+            "class": bem$E("description")
+          }, [description]);
+        }
+      };
+      const renderBottom = () => {
+        if (slots.default) {
+          return vue.createVNode("div", {
+            "class": bem$E("bottom")
+          }, [slots.default()]);
+        }
+      };
+      const baseId = useId();
+      const getId = (num) => `${baseId}-${num}`;
+      const getUrlById = (num) => `url(#${getId(num)})`;
+      const renderStop = (color, offset2, opacity) => vue.createVNode("stop", {
+        "stop-color": color,
+        "offset": `${offset2}%`,
+        "stop-opacity": opacity
+      }, null);
+      const renderStops = (fromColor, toColor) => [renderStop(fromColor, 0), renderStop(toColor, 100)];
+      const renderShadow = (id) => [vue.createVNode("defs", null, [vue.createVNode("radialGradient", {
+        "id": getId(id),
+        "cx": "50%",
+        "cy": "54%",
+        "fx": "50%",
+        "fy": "54%",
+        "r": "297%",
+        "gradientTransform": "matrix(-.16 0 0 -.33 .58 .72)"
+      }, [renderStop("#EBEDF0", 0), renderStop("#F2F3F5", 100, 0.3)])]), vue.createVNode("ellipse", {
+        "fill": getUrlById(id),
+        "opacity": ".8",
+        "cx": "80",
+        "cy": "140",
+        "rx": "46",
+        "ry": "8"
+      }, null)];
+      const renderBuilding = () => [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
+        "id": getId("a"),
+        "x1": "64%",
+        "y1": "100%",
+        "x2": "64%"
+      }, [renderStop("#FFF", 0, 0.5), renderStop("#F2F3F5", 100)])]), vue.createVNode("g", {
+        "opacity": ".8"
+      }, [vue.createVNode("path", {
+        "d": "M36 131V53H16v20H2v58h34z",
+        "fill": getUrlById("a")
+      }, null), vue.createVNode("path", {
+        "d": "M123 15h22v14h9v77h-31V15z",
+        "fill": getUrlById("a")
+      }, null)])];
+      const renderCloud = () => [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
+        "id": getId("b"),
+        "x1": "64%",
+        "y1": "97%",
+        "x2": "64%",
+        "y2": "0%"
+      }, [renderStop("#F2F3F5", 0, 0.3), renderStop("#F2F3F5", 100)])]), vue.createVNode("g", {
+        "opacity": ".8"
+      }, [vue.createVNode("path", {
+        "d": "M87 6c3 0 7 3 8 6a8 8 0 1 1-1 16H80a7 7 0 0 1-8-6c0-4 3-7 6-7 0-5 4-9 9-9Z",
+        "fill": getUrlById("b")
+      }, null), vue.createVNode("path", {
+        "d": "M19 23c2 0 3 1 4 3 2 0 4 2 4 4a4 4 0 0 1-4 3v1h-7v-1l-1 1c-2 0-3-2-3-4 0-1 1-3 3-3 0-2 2-4 4-4Z",
+        "fill": getUrlById("b")
+      }, null)])];
+      const renderNetwork = () => vue.createVNode("svg", {
+        "viewBox": "0 0 160 160"
+      }, [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
+        "id": getId(1),
+        "x1": "64%",
+        "y1": "100%",
+        "x2": "64%"
+      }, [renderStop("#FFF", 0, 0.5), renderStop("#F2F3F5", 100)]), vue.createVNode("linearGradient", {
+        "id": getId(2),
+        "x1": "50%",
+        "x2": "50%",
+        "y2": "84%"
+      }, [renderStop("#EBEDF0", 0), renderStop("#DCDEE0", 100, 0)]), vue.createVNode("linearGradient", {
+        "id": getId(3),
+        "x1": "100%",
+        "x2": "100%",
+        "y2": "100%"
+      }, [renderStops("#EAEDF0", "#DCDEE0")]), vue.createVNode("radialGradient", {
+        "id": getId(4),
+        "cx": "50%",
+        "cy": "0%",
+        "fx": "50%",
+        "fy": "0%",
+        "r": "100%",
+        "gradientTransform": "matrix(0 1 -.54 0 .5 -.5)"
+      }, [renderStop("#EBEDF0", 0), renderStop("#FFF", 100, 0)])]), vue.createVNode("g", {
+        "fill": "none"
+      }, [renderBuilding(), vue.createVNode("path", {
+        "fill": getUrlById(4),
+        "d": "M0 139h160v21H0z"
+      }, null), vue.createVNode("path", {
+        "d": "M80 54a7 7 0 0 1 3 13v27l-2 2h-2a2 2 0 0 1-2-2V67a7 7 0 0 1 3-13z",
+        "fill": getUrlById(2)
+      }, null), vue.createVNode("g", {
+        "opacity": ".6",
+        "stroke-linecap": "round",
+        "stroke-width": "7"
+      }, [vue.createVNode("path", {
+        "d": "M64 47a19 19 0 0 0-5 13c0 5 2 10 5 13",
+        "stroke": getUrlById(3)
+      }, null), vue.createVNode("path", {
+        "d": "M53 36a34 34 0 0 0 0 48",
+        "stroke": getUrlById(3)
+      }, null), vue.createVNode("path", {
+        "d": "M95 73a19 19 0 0 0 6-13c0-5-2-9-6-13",
+        "stroke": getUrlById(3)
+      }, null), vue.createVNode("path", {
+        "d": "M106 84a34 34 0 0 0 0-48",
+        "stroke": getUrlById(3)
+      }, null)]), vue.createVNode("g", {
+        "transform": "translate(31 105)"
+      }, [vue.createVNode("rect", {
+        "fill": "#EBEDF0",
+        "width": "98",
+        "height": "34",
+        "rx": "2"
+      }, null), vue.createVNode("rect", {
+        "fill": "#FFF",
+        "x": "9",
+        "y": "8",
+        "width": "80",
+        "height": "18",
+        "rx": "1.1"
+      }, null), vue.createVNode("rect", {
+        "fill": "#EBEDF0",
+        "x": "15",
+        "y": "12",
+        "width": "18",
+        "height": "6",
+        "rx": "1.1"
+      }, null)])])]);
+      const renderMaterial = () => vue.createVNode("svg", {
+        "viewBox": "0 0 160 160"
+      }, [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
+        "x1": "50%",
+        "x2": "50%",
+        "y2": "100%",
+        "id": getId(5)
+      }, [renderStops("#F2F3F5", "#DCDEE0")]), vue.createVNode("linearGradient", {
+        "x1": "95%",
+        "y1": "48%",
+        "x2": "5.5%",
+        "y2": "51%",
+        "id": getId(6)
+      }, [renderStops("#EAEDF1", "#DCDEE0")]), vue.createVNode("linearGradient", {
+        "y1": "45%",
+        "x2": "100%",
+        "y2": "54%",
+        "id": getId(7)
+      }, [renderStops("#EAEDF1", "#DCDEE0")])]), renderBuilding(), renderCloud(), vue.createVNode("g", {
+        "transform": "translate(36 50)",
+        "fill": "none"
+      }, [vue.createVNode("g", {
+        "transform": "translate(8)"
+      }, [vue.createVNode("rect", {
+        "fill": "#EBEDF0",
+        "opacity": ".6",
+        "x": "38",
+        "y": "13",
+        "width": "36",
+        "height": "53",
+        "rx": "2"
+      }, null), vue.createVNode("rect", {
+        "fill": getUrlById(5),
+        "width": "64",
+        "height": "66",
+        "rx": "2"
+      }, null), vue.createVNode("rect", {
+        "fill": "#FFF",
+        "x": "6",
+        "y": "6",
+        "width": "52",
+        "height": "55",
+        "rx": "1"
+      }, null), vue.createVNode("g", {
+        "transform": "translate(15 17)",
+        "fill": getUrlById(6)
+      }, [vue.createVNode("rect", {
+        "width": "34",
+        "height": "6",
+        "rx": "1"
+      }, null), vue.createVNode("path", {
+        "d": "M0 14h34v6H0z"
+      }, null), vue.createVNode("rect", {
+        "y": "28",
+        "width": "34",
+        "height": "6",
+        "rx": "1"
+      }, null)])]), vue.createVNode("rect", {
+        "fill": getUrlById(7),
+        "y": "61",
+        "width": "88",
+        "height": "28",
+        "rx": "1"
+      }, null), vue.createVNode("rect", {
+        "fill": "#F7F8FA",
+        "x": "29",
+        "y": "72",
+        "width": "30",
+        "height": "6",
+        "rx": "1"
+      }, null)])]);
+      const renderError = () => vue.createVNode("svg", {
+        "viewBox": "0 0 160 160"
+      }, [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
+        "x1": "50%",
+        "x2": "50%",
+        "y2": "100%",
+        "id": getId(8)
+      }, [renderStops("#EAEDF1", "#DCDEE0")])]), renderBuilding(), renderCloud(), renderShadow("c"), vue.createVNode("path", {
+        "d": "m59 60 21 21 21-21h3l9 9v3L92 93l21 21v3l-9 9h-3l-21-21-21 21h-3l-9-9v-3l21-21-21-21v-3l9-9h3Z",
+        "fill": getUrlById(8)
+      }, null)]);
+      const renderSearch = () => vue.createVNode("svg", {
+        "viewBox": "0 0 160 160"
+      }, [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
+        "x1": "50%",
+        "y1": "100%",
+        "x2": "50%",
+        "id": getId(9)
+      }, [renderStops("#EEE", "#D8D8D8")]), vue.createVNode("linearGradient", {
+        "x1": "100%",
+        "y1": "50%",
+        "y2": "50%",
+        "id": getId(10)
+      }, [renderStops("#F2F3F5", "#DCDEE0")]), vue.createVNode("linearGradient", {
+        "x1": "50%",
+        "x2": "50%",
+        "y2": "100%",
+        "id": getId(11)
+      }, [renderStops("#F2F3F5", "#DCDEE0")]), vue.createVNode("linearGradient", {
+        "x1": "50%",
+        "x2": "50%",
+        "y2": "100%",
+        "id": getId(12)
+      }, [renderStops("#FFF", "#F7F8FA")])]), renderBuilding(), renderCloud(), renderShadow("d"), vue.createVNode("g", {
+        "transform": "rotate(-45 113 -4)",
+        "fill": "none"
+      }, [vue.createVNode("rect", {
+        "fill": getUrlById(9),
+        "x": "24",
+        "y": "52.8",
+        "width": "5.8",
+        "height": "19",
+        "rx": "1"
+      }, null), vue.createVNode("rect", {
+        "fill": getUrlById(10),
+        "x": "22.1",
+        "y": "67.3",
+        "width": "9.9",
+        "height": "28",
+        "rx": "1"
+      }, null), vue.createVNode("circle", {
+        "stroke": getUrlById(11),
+        "stroke-width": "8",
+        "cx": "27",
+        "cy": "27",
+        "r": "27"
+      }, null), vue.createVNode("circle", {
+        "fill": getUrlById(12),
+        "cx": "27",
+        "cy": "27",
+        "r": "16"
+      }, null), vue.createVNode("path", {
+        "d": "M37 7c-8 0-15 5-16 12",
+        "stroke": getUrlById(11),
+        "stroke-width": "3",
+        "opacity": ".5",
+        "stroke-linecap": "round",
+        "transform": "rotate(45 29 13)"
+      }, null)])]);
+      const renderImage = () => {
+        var _a;
+        if (slots.image) {
+          return slots.image();
+        }
+        const PRESET_IMAGES = {
+          error: renderError,
+          search: renderSearch,
+          network: renderNetwork,
+          default: renderMaterial
+        };
+        return ((_a = PRESET_IMAGES[props.image]) == null ? void 0 : _a.call(PRESET_IMAGES)) || vue.createVNode("img", {
+          "src": props.image
+        }, null);
+      };
+      return () => vue.createVNode("div", {
+        "class": bem$E()
+      }, [vue.createVNode("div", {
+        "class": bem$E("image"),
+        "style": getSizeStyle(props.imageSize)
+      }, [renderImage()]), renderDescription(), renderBottom()]);
+    }
+  });
+  const Empty = withInstall(stdin_default$L);
   const [name$E, bem$D, t$8] = createNamespace("coupon-list");
-  const EMPTY_IMAGE = "https://img.yzcdn.cn/vant/coupon-empty.png";
   const couponListProps = {
     code: makeStringProp(""),
     coupons: makeArrayProp(),
     currency: makeStringProp("\xA5"),
     showCount: truthProp,
-    emptyImage: makeStringProp(EMPTY_IMAGE),
+    emptyImage: String,
     chosenCoupon: makeNumberProp(-1),
     enabledTitle: String,
     disabledTitle: String,
@@ -8062,11 +8666,13 @@
           return (_a = couponRefs.value[index]) == null ? void 0 : _a.scrollIntoView();
         });
       };
-      const renderEmpty = () => vue.createVNode("div", {
-        "class": bem$D("empty")
-      }, [vue.createVNode("img", {
-        "src": props.emptyImage
-      }, null), vue.createVNode("p", null, [t$8("noCoupon")])]);
+      const renderEmpty = () => vue.createVNode(Empty, {
+        "image": props.emptyImage
+      }, {
+        default: () => [vue.createVNode("p", {
+          "class": bem$D("empty-tip")
+        }, [t$8("noCoupon")])]
+      });
       const renderExchangeBar = () => {
         if (props.showExchangeBar) {
           return vue.createVNode("div", {
@@ -8496,6 +9102,7 @@
       const onChange = () => {
         updateInnerValue();
         vue.nextTick(() => {
+          updateInnerValue();
           vue.nextTick(() => emit("change", currentDate.value));
         });
       };
@@ -8505,8 +9112,7 @@
       });
       vue.watch(columns, updateColumnValue);
       vue.watch(currentDate, (value, oldValue) => emit("update:modelValue", oldValue ? value : null));
-      vue.watch(() => [props.filter, props.maxDate], updateInnerValue);
-      vue.watch(() => props.minDate, () => {
+      vue.watch(() => [props.filter, props.minDate, props.maxDate], () => {
         vue.nextTick(updateInnerValue);
       });
       vue.watch(() => props.modelValue, (value) => {
@@ -8575,8 +9181,10 @@
     showCancelButton: Boolean,
     cancelButtonText: String,
     cancelButtonColor: String,
+    cancelButtonDisabled: Boolean,
     confirmButtonText: String,
     confirmButtonColor: String,
+    confirmButtonDisabled: Boolean,
     showConfirmButton: truthProp,
     closeOnClickOverlay: Boolean
   });
@@ -8584,11 +9192,12 @@
   var stdin_default$G = vue.defineComponent({
     name: name$A,
     props: dialogProps,
-    emits: ["confirm", "cancel", "update:show"],
+    emits: ["confirm", "cancel", "keydown", "update:show"],
     setup(props, {
       emit,
       slots
     }) {
+      const root = vue.ref();
       const loading = vue.reactive({
         confirm: false,
         cancel: false
@@ -8622,6 +9231,18 @@
       };
       const onCancel = getActionHandler("cancel");
       const onConfirm = getActionHandler("confirm");
+      const onKeydown = vue.withKeys((event) => {
+        var _a, _b;
+        if (event.target !== ((_b = (_a = root.value) == null ? void 0 : _a.popupRef) == null ? void 0 : _b.value)) {
+          return;
+        }
+        const onEventType = {
+          Enter: props.showConfirmButton ? onConfirm : noop,
+          Escape: props.showCancelButton ? onCancel : noop
+        };
+        onEventType[event.key]();
+        emit("keydown", event);
+      }, ["enter", "esc"]);
       const renderTitle = () => {
         const title = slots.title ? slots.title() : props.title;
         if (title) {
@@ -8684,6 +9305,7 @@
           color: props.cancelButtonColor
         },
         "loading": loading.cancel,
+        "disabled": props.cancelButtonDisabled,
         "onClick": onCancel
       }, null), props.showConfirmButton && vue.createVNode(Button, {
         "size": "large",
@@ -8695,6 +9317,7 @@
           color: props.confirmButtonColor
         },
         "loading": loading.confirm,
+        "disabled": props.confirmButtonDisabled,
         "onClick": onConfirm
       }, null)]);
       const renderRoundButtons = () => vue.createVNode(ActionBar, {
@@ -8706,6 +9329,7 @@
           "class": bem$B("cancel"),
           "color": props.cancelButtonColor,
           "loading": loading.cancel,
+          "disabled": props.cancelButtonDisabled,
           "onClick": onCancel
         }, null), props.showConfirmButton && vue.createVNode(ActionBarButton, {
           "type": "danger",
@@ -8713,6 +9337,7 @@
           "class": bem$B("confirm"),
           "color": props.confirmButtonColor,
           "loading": loading.confirm,
+          "disabled": props.confirmButtonDisabled,
           "onClick": onConfirm
         }, null)]
       });
@@ -8731,12 +9356,15 @@
           className
         } = props;
         return vue.createVNode(Popup, vue.mergeProps({
+          "ref": root,
           "role": "dialog",
           "class": [bem$B([theme]), className],
           "style": {
             width: addUnit(width2)
           },
+          "tabindex": 0,
           "aria-labelledby": title || message,
+          "onKeydown": onKeydown,
           "onUpdate:show": updateShow
         }, pick(props, popupInheritKeys$1)), {
           default: () => [renderTitle(), renderContent(), renderFooter()]
@@ -8794,8 +9422,10 @@
     messageAlign: "",
     cancelButtonText: "",
     cancelButtonColor: null,
+    cancelButtonDisabled: false,
     confirmButtonText: "",
     confirmButtonColor: null,
+    confirmButtonDisabled: false,
     showConfirmButton: true,
     showCancelButton: false,
     closeOnPopstate: true,
@@ -8957,7 +9587,8 @@
       });
       useClickAway(root, onClickAway);
       useEventListener("scroll", onScroll, {
-        target: scrollParent
+        target: scrollParent,
+        passive: true
       });
       return () => {
         var _a;
@@ -9141,146 +9772,7 @@
   });
   const DropdownItem = withInstall(stdin_default$D);
   const DropdownMenu = withInstall(stdin_default$E);
-  const prefix = "van-empty-network-";
-  const renderStop = (color, offset2, opacity) => vue.createVNode("stop", {
-    "stop-color": color,
-    "offset": `${offset2}%`,
-    "stop-opacity": opacity
-  }, null);
-  const Network = vue.createVNode("svg", {
-    "viewBox": "0 0 160 160"
-  }, [vue.createVNode("defs", null, [vue.createVNode("linearGradient", {
-    "id": `${prefix}1`,
-    "x1": "64%",
-    "y1": "100%",
-    "x2": "64%"
-  }, [renderStop("#FFF", 0, 0.5), renderStop("#F2F3F5", 100)]), vue.createVNode("linearGradient", {
-    "id": `${prefix}2`,
-    "x1": "50%",
-    "x2": "50%",
-    "y2": "84%"
-  }, [renderStop("#EBEDF0", 0), renderStop("#DCDEE0", 100, 0)]), vue.createVNode("linearGradient", {
-    "id": `${prefix}3`,
-    "x1": "100%",
-    "x2": "100%",
-    "y2": "100%"
-  }, [renderStop("#EAEDF0", 0), renderStop("#DCDEE0", 100)]), vue.createVNode("radialGradient", {
-    "id": `${prefix}4`,
-    "cx": "50%",
-    "cy": "0%",
-    "fx": "50%",
-    "fy": "0%",
-    "r": "100%",
-    "gradientTransform": "matrix(0 1 -.54 0 .5 -.5)"
-  }, [renderStop("#EBEDF0", 0), renderStop("#FFF", 100, 0)])]), vue.createVNode("g", {
-    "fill": "none"
-  }, [vue.createVNode("g", {
-    "opacity": ".8"
-  }, [vue.createVNode("path", {
-    "d": "M36 131V53H16v20H2v58h34z",
-    "fill": `url(#${prefix}1)`
-  }, null), vue.createVNode("path", {
-    "d": "M123 15h22v14h9v77h-31V15z",
-    "fill": `url(#${prefix}1)`
-  }, null)]), vue.createVNode("path", {
-    "fill": `url(#${prefix}4)`,
-    "d": "M0 139h160v21H0z"
-  }, null), vue.createVNode("path", {
-    "d": "M80 54a7 7 0 0 1 3 13v27l-2 2h-2a2 2 0 0 1-2-2V67a7 7 0 0 1 3-13z",
-    "fill": `url(#${prefix}2)`
-  }, null), vue.createVNode("g", {
-    "opacity": ".6",
-    "stroke-linecap": "round",
-    "stroke-width": "7"
-  }, [vue.createVNode("path", {
-    "d": "M64 47a19 19 0 0 0-5 13c0 5 2 10 5 13",
-    "stroke": `url(#${prefix}3)`
-  }, null), vue.createVNode("path", {
-    "d": "M53 36a34 34 0 0 0 0 48",
-    "stroke": `url(#${prefix}3)`
-  }, null), vue.createVNode("path", {
-    "d": "M95 73a19 19 0 0 0 6-13c0-5-2-9-6-13",
-    "stroke": `url(#${prefix}3)`
-  }, null), vue.createVNode("path", {
-    "d": "M106 84a34 34 0 0 0 0-48",
-    "stroke": `url(#${prefix}3)`
-  }, null)]), vue.createVNode("g", {
-    "transform": "translate(31 105)"
-  }, [vue.createVNode("rect", {
-    "fill": "#EBEDF0",
-    "width": "98",
-    "height": "34",
-    "rx": "2"
-  }, null), vue.createVNode("rect", {
-    "fill": "#FFF",
-    "x": "9",
-    "y": "8",
-    "width": "80",
-    "height": "18",
-    "rx": "1.1"
-  }, null), vue.createVNode("rect", {
-    "fill": "#EBEDF0",
-    "x": "15",
-    "y": "12",
-    "width": "18",
-    "height": "6",
-    "rx": "1.1"
-  }, null)])])]);
-  const [name$w, bem$x] = createNamespace("empty");
-  const PRESET_IMAGES = ["error", "search", "default"];
-  const emptyProps = {
-    image: makeStringProp("default"),
-    imageSize: numericProp,
-    description: String
-  };
-  var stdin_default$C = vue.defineComponent({
-    name: name$w,
-    props: emptyProps,
-    setup(props, {
-      slots
-    }) {
-      const renderImage = () => {
-        if (slots.image) {
-          return slots.image();
-        }
-        let {
-          image
-        } = props;
-        if (image === "network") {
-          return Network;
-        }
-        if (PRESET_IMAGES.includes(image)) {
-          image = `https://img.yzcdn.cn/vant/empty-image-${image}.png`;
-        }
-        return vue.createVNode("img", {
-          "src": image
-        }, null);
-      };
-      const renderDescription = () => {
-        const description = slots.description ? slots.description() : props.description;
-        if (description) {
-          return vue.createVNode("p", {
-            "class": bem$x("description")
-          }, [description]);
-        }
-      };
-      const renderBottom = () => {
-        if (slots.default) {
-          return vue.createVNode("div", {
-            "class": bem$x("bottom")
-          }, [slots.default()]);
-        }
-      };
-      return () => vue.createVNode("div", {
-        "class": bem$x()
-      }, [vue.createVNode("div", {
-        "class": bem$x("image"),
-        "style": getSizeStyle(props.imageSize)
-      }, [renderImage()]), renderDescription(), renderBottom()]);
-    }
-  });
-  const Empty = withInstall(stdin_default$C);
-  const [name$v, bem$w] = createNamespace("grid");
+  const [name$w, bem$x] = createNamespace("grid");
   const gridProps = {
     square: Boolean,
     center: truthProp,
@@ -9292,9 +9784,9 @@
     clickable: Boolean,
     columnNum: makeNumericProp(4)
   };
-  const GRID_KEY = Symbol(name$v);
-  var stdin_default$B = vue.defineComponent({
-    name: name$v,
+  const GRID_KEY = Symbol(name$w);
+  var stdin_default$C = vue.defineComponent({
+    name: name$w,
     props: gridProps,
     setup(props, {
       slots
@@ -9311,15 +9803,15 @@
           "style": {
             paddingLeft: addUnit(props.gutter)
           },
-          "class": [bem$w(), {
+          "class": [bem$x(), {
             [BORDER_TOP]: props.border && !props.gutter
           }]
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const Grid = withInstall(stdin_default$B);
-  const [name$u, bem$v] = createNamespace("grid-item");
+  const Grid = withInstall(stdin_default$C);
+  const [name$v, bem$w] = createNamespace("grid-item");
   const gridItemProps = extend({}, routeProps, {
     dot: Boolean,
     text: String,
@@ -9329,8 +9821,8 @@
     iconPrefix: String,
     badgeProps: Object
   });
-  var stdin_default$A = vue.defineComponent({
-    name: name$u,
+  var stdin_default$B = vue.defineComponent({
+    name: name$v,
     props: gridItemProps,
     setup(props, {
       slots
@@ -9393,7 +9885,7 @@
             "name": props.icon,
             "size": parent.props.iconSize,
             "badge": props.badge,
-            "class": bem$v("icon"),
+            "class": bem$w("icon"),
             "color": props.iconColor,
             "badgeProps": props.badgeProps,
             "classPrefix": props.iconPrefix
@@ -9406,7 +9898,7 @@
         }
         if (props.text) {
           return vue.createVNode("span", {
-            "class": bem$v("text")
+            "class": bem$w("text")
           }, [props.text]);
         }
       };
@@ -9426,7 +9918,7 @@
           direction,
           clickable
         } = parent.props;
-        const classes = [bem$v("content", [direction, {
+        const classes = [bem$w("content", [direction, {
           center,
           square,
           reverse,
@@ -9436,7 +9928,7 @@
           [BORDER]: border
         }];
         return vue.createVNode("div", {
-          "class": [bem$v({
+          "class": [bem$w({
             square
           })],
           "style": rootStyle.value
@@ -9450,10 +9942,10 @@
       };
     }
   });
-  const GridItem = withInstall(stdin_default$A);
+  const GridItem = withInstall(stdin_default$B);
   const getDistance = (touches) => Math.sqrt((touches[0].clientX - touches[1].clientX) ** 2 + (touches[0].clientY - touches[1].clientY) ** 2);
-  const bem$u = createNamespace("image-preview")[1];
-  var stdin_default$z = vue.defineComponent({
+  const bem$v = createNamespace("image-preview")[1];
+  var stdin_default$A = vue.defineComponent({
     props: {
       src: String,
       show: Boolean,
@@ -9465,7 +9957,8 @@
     },
     emits: ["scale", "close"],
     setup(props, {
-      emit
+      emit,
+      slots
     }) {
       const state = vue.reactive({
         scale: 1,
@@ -9478,6 +9971,7 @@
         displayHeight: 0
       });
       const touch = useTouch();
+      const swipeItem = vue.ref();
       const vertical = vue.computed(() => {
         const {
           rootWidth,
@@ -9527,7 +10021,7 @@
         return 0;
       });
       const setScale = (scale) => {
-        scale = clamp(scale, +props.minZoom, +props.maxZoom);
+        scale = clamp(scale, +props.minZoom, +props.maxZoom + 1);
         if (scale !== state.scale) {
           state.scale = scale;
           emit("scale", {
@@ -9547,6 +10041,7 @@
         state.moveX = 0;
         state.moveY = 0;
       };
+      let fingerNum;
       let startMoveX;
       let startMoveY;
       let startScale;
@@ -9561,11 +10056,12 @@
           offsetX
         } = touch;
         touch.start(event);
+        fingerNum = touches.length;
         startMoveX = state.moveX;
         startMoveY = state.moveY;
         touchStartTime = Date.now();
-        state.moving = touches.length === 1 && state.scale !== 1;
-        state.zooming = touches.length === 2 && !offsetX.value;
+        state.moving = fingerNum === 1 && state.scale !== 1;
+        state.zooming = fingerNum === 2 && !offsetX.value;
         if (state.zooming) {
           startScale = state.scale;
           startDistance = getDistance(event.touches);
@@ -9596,13 +10092,16 @@
         }
       };
       const checkTap = () => {
+        if (fingerNum > 1) {
+          return;
+        }
         const {
           offsetX,
           offsetY
         } = touch;
         const deltaTime = Date.now() - touchStartTime;
         const TAP_TIME = 250;
-        const TAP_OFFSET = 10;
+        const TAP_OFFSET = 5;
         if (offsetX.value < TAP_OFFSET && offsetY.value < TAP_OFFSET && deltaTime < TAP_TIME) {
           if (doubleTapTimer) {
             clearTimeout(doubleTapTimer);
@@ -9636,6 +10135,9 @@
             if (state.scale < 1) {
               resetScale();
             }
+            if (state.scale > props.maxZoom) {
+              state.scale = +props.maxZoom;
+            }
           }
         }
         preventDefault(event, stopPropagation2);
@@ -9655,6 +10157,12 @@
           resetScale();
         }
       });
+      useEventListener("touchmove", onTouchMove, {
+        target: vue.computed(() => {
+          var _a;
+          return (_a = swipeItem.value) == null ? void 0 : _a.$el;
+        })
+      });
       return () => {
         const imageSlots = {
           loading: () => vue.createVNode(Loading, {
@@ -9662,16 +10170,20 @@
           }, null)
         };
         return vue.createVNode(SwipeItem, {
-          "class": bem$u("swipe-item"),
-          "onTouchstart": onTouchStart,
-          "onTouchmove": onTouchMove,
+          "ref": swipeItem,
+          "class": bem$v("swipe-item"),
+          "onTouchstartPassive": onTouchStart,
           "onTouchend": onTouchEnd,
           "onTouchcancel": onTouchEnd
         }, {
-          default: () => [vue.createVNode(Image$1, {
+          default: () => [slots.image ? vue.createVNode("div", {
+            "class": bem$v("image-wrap")
+          }, [slots.image({
+            src: props.src
+          })]) : vue.createVNode(Image$1, {
             "src": props.src,
             "fit": "contain",
-            "class": bem$u("image", {
+            "class": bem$v("image", {
               vertical: vertical.value
             }),
             "style": imageStyle.value,
@@ -9681,7 +10193,7 @@
       };
     }
   });
-  const [name$t, bem$t] = createNamespace("image-preview");
+  const [name$u, bem$u] = createNamespace("image-preview");
   const popupProps$1 = ["show", "transition", "overlayStyle", "closeOnPopstate"];
   const imagePreviewProps = {
     show: Boolean,
@@ -9704,8 +10216,8 @@
     closeOnPopstate: truthProp,
     closeIconPosition: makeStringProp("top-right")
   };
-  var stdin_default$y = vue.defineComponent({
-    name: name$t,
+  var stdin_default$z = vue.defineComponent({
+    name: name$u,
     props: imagePreviewProps,
     emits: ["scale", "close", "closed", "change", "update:show"],
     setup(props, {
@@ -9743,7 +10255,7 @@
       const renderIndex = () => {
         if (props.showIndex) {
           return vue.createVNode("div", {
-            "class": bem$t("index")
+            "class": bem$u("index")
           }, [slots.index ? slots.index({
             index: state.active
           }) : `${state.active + 1} / ${props.images.length}`]);
@@ -9752,7 +10264,7 @@
       const renderCover = () => {
         if (slots.cover) {
           return vue.createVNode("div", {
-            "class": bem$t("cover")
+            "class": bem$u("cover")
           }, [slots.cover()]);
         }
       };
@@ -9760,14 +10272,14 @@
         "ref": swipeRef,
         "lazyRender": true,
         "loop": props.loop,
-        "class": bem$t("swipe"),
+        "class": bem$u("swipe"),
         "duration": props.swipeDuration,
         "initialSwipe": props.startPosition,
         "showIndicators": props.showIndicators,
         "indicatorColor": "white",
         "onChange": setActive
       }, {
-        default: () => [props.images.map((image) => vue.createVNode(stdin_default$z, {
+        default: () => [props.images.map((image) => vue.createVNode(stdin_default$A, {
           "src": image,
           "show": props.show,
           "active": state.active,
@@ -9777,14 +10289,16 @@
           "rootHeight": state.rootHeight,
           "onScale": emitScale,
           "onClose": emitClose
-        }, null))]
+        }, {
+          image: slots.image
+        }))]
       });
       const renderClose = () => {
         if (props.closeable) {
           return vue.createVNode(Icon, {
             "role": "button",
             "name": props.closeIcon,
-            "class": [bem$t("close-icon", props.closeIconPosition), HAPTICS_FEEDBACK],
+            "class": [bem$u("close-icon", props.closeIconPosition), HAPTICS_FEEDBACK],
             "onClick": emitClose
           }, null);
         }
@@ -9821,8 +10335,8 @@
         }
       });
       return () => vue.createVNode(Popup, vue.mergeProps({
-        "class": [bem$t(), props.className],
-        "overlayClass": [bem$t("overlay"), props.overlayClass],
+        "class": [bem$u(), props.className],
+        "overlayClass": [bem$u("overlay"), props.overlayClass],
         "onClosed": onClosed,
         "onUpdate:show": updateShow
       }, pick(props, popupProps$1)), {
@@ -9866,7 +10380,7 @@
         const onClosed = () => {
           state.images = [];
         };
-        return () => vue.createVNode(stdin_default$y, vue.mergeProps(state, {
+        return () => vue.createVNode(stdin_default$z, vue.mergeProps(state, {
           "onClosed": onClosed,
           "onUpdate:show": toggle
         }), null);
@@ -9887,7 +10401,7 @@
     instance$1.open(extend({}, defaultConfig, options));
     return instance$1;
   };
-  ImagePreview.Component = withInstall(stdin_default$y);
+  ImagePreview.Component = withInstall(stdin_default$z);
   ImagePreview.install = (app) => {
     app.use(ImagePreview.Component);
   };
@@ -9896,7 +10410,7 @@
     const indexList = Array(26).fill("").map((_, i) => String.fromCharCode(charCodeOfA + i));
     return indexList;
   }
-  const [name$s, bem$s] = createNamespace("index-bar");
+  const [name$t, bem$t] = createNamespace("index-bar");
   const indexBarProps = {
     sticky: truthProp,
     zIndex: numericProp,
@@ -9908,9 +10422,9 @@
       default: genAlphabet
     }
   };
-  const INDEX_BAR_KEY = Symbol(name$s);
-  var stdin_default$x = vue.defineComponent({
-    name: name$s,
+  const INDEX_BAR_KEY = Symbol(name$t);
+  var stdin_default$y = vue.defineComponent({
+    name: name$t,
     props: indexBarProps,
     emits: ["select", "change"],
     setup(props, {
@@ -9918,6 +10432,7 @@
       slots
     }) {
       const root = vue.ref();
+      const sidebar = vue.ref();
       const activeAnchor = vue.ref("");
       const touch = useTouch();
       const scrollParent = useScrollParent(root);
@@ -9925,6 +10440,7 @@
         children,
         linkChildren
       } = useChildren(INDEX_BAR_KEY);
+      let selectActiveIndex;
       linkChildren({
         props
       });
@@ -9952,6 +10468,7 @@
         }
         return -1;
       };
+      const getMatchAnchor = (index) => children.find((item) => String(item.index) === index);
       const onScroll = () => {
         if (isHidden(root)) {
           return;
@@ -9963,7 +10480,16 @@
         const scrollTop = getScrollTop(scrollParent.value);
         const scrollParentRect = useRect(scrollParent);
         const rects = children.map((item) => item.getRect(scrollParent.value, scrollParentRect));
-        const active = getActiveAnchor(scrollTop, rects);
+        let active = -1;
+        if (selectActiveIndex) {
+          const match = getMatchAnchor(selectActiveIndex);
+          if (match) {
+            const rect = match.getRect(scrollParent.value, scrollParentRect);
+            active = getActiveAnchor(rect.top, rects);
+          }
+        } else {
+          active = getActiveAnchor(scrollTop, rects);
+        }
         activeAnchor.value = indexList[active];
         if (sticky) {
           children.forEach((item, index) => {
@@ -9982,7 +10508,7 @@
             if (index === active) {
               state.active = true;
               state.top = Math.max(props.stickyOffsetTop, rects[index].top - scrollTop) + scrollParentRect.top;
-            } else if (index === active - 1) {
+            } else if (index === active - 1 && selectActiveIndex === "") {
               const activeItemTop = rects[active].top - scrollTop;
               state.active = activeItemTop > 0;
               state.top = activeItemTop + scrollParentRect.top - rects[index].height;
@@ -9991,10 +10517,14 @@
             }
           });
         }
+        selectActiveIndex = "";
       };
-      const init = () => vue.nextTick(onScroll);
+      const init = () => {
+        vue.nextTick(onScroll);
+      };
       useEventListener("scroll", onScroll, {
-        target: scrollParent
+        target: scrollParent,
+        passive: true
       });
       vue.onMounted(init);
       vue.watch(() => props.indexList, init);
@@ -10006,7 +10536,7 @@
       const renderIndexes = () => props.indexList.map((index) => {
         const active = index === activeAnchor.value;
         return vue.createVNode("span", {
-          "class": bem$s("index", {
+          "class": bem$t("index", {
             active
           }),
           "style": active ? highlightStyle.value : void 0,
@@ -10014,10 +10544,19 @@
         }, [index]);
       });
       const scrollTo = (index) => {
-        index = String(index);
-        const match = children.find((item) => String(item.index) === index);
+        selectActiveIndex = String(index);
+        const match = getMatchAnchor(selectActiveIndex);
         if (match) {
+          const scrollTop = getScrollTop(scrollParent.value);
+          const scrollParentRect = useRect(scrollParent);
+          const {
+            offsetHeight
+          } = document.documentElement;
           match.$el.scrollIntoView();
+          if (scrollTop === offsetHeight - scrollParentRect.height) {
+            onScroll();
+            return;
+          }
           if (props.sticky && props.stickyOffsetTop) {
             setRootScrollTop(getRootScrollTop() - props.stickyOffsetTop);
           }
@@ -10057,20 +10596,23 @@
         }
       };
       const renderSidebar = () => vue.createVNode("div", {
-        "class": bem$s("sidebar"),
+        "ref": sidebar,
+        "class": bem$t("sidebar"),
         "style": sidebarStyle.value,
         "onClick": onClickSidebar,
-        "onTouchstart": touch.start,
-        "onTouchmove": onTouchMove
+        "onTouchstartPassive": touch.start
       }, [renderIndexes()]);
       useExpose({
         scrollTo
+      });
+      useEventListener("touchmove", onTouchMove, {
+        target: sidebar
       });
       return () => {
         var _a;
         return vue.createVNode("div", {
           "ref": root,
-          "class": bem$s()
+          "class": bem$t()
         }, [props.teleport ? vue.createVNode(vue.Teleport, {
           "to": props.teleport
         }, {
@@ -10079,12 +10621,12 @@
       };
     }
   });
-  const [name$r, bem$r] = createNamespace("index-anchor");
+  const [name$s, bem$s] = createNamespace("index-anchor");
   const indexAnchorProps = {
     index: numericProp
   };
-  var stdin_default$w = vue.defineComponent({
-    name: name$r,
+  var stdin_default$x = vue.defineComponent({
+    name: name$s,
     props: indexAnchorProps,
     setup(props, {
       slots
@@ -10144,7 +10686,7 @@
           }
         }, [vue.createVNode("div", {
           "style": anchorStyle.value,
-          "class": [bem$r({
+          "class": [bem$s({
             sticky
           }), {
             [BORDER_BOTTOM]: sticky
@@ -10153,9 +10695,9 @@
       };
     }
   });
-  const IndexAnchor = withInstall(stdin_default$w);
-  const IndexBar = withInstall(stdin_default$x);
-  const [name$q, bem$q, t$6] = createNamespace("list");
+  const IndexAnchor = withInstall(stdin_default$x);
+  const IndexBar = withInstall(stdin_default$y);
+  const [name$r, bem$r, t$6] = createNamespace("list");
   const listProps = {
     error: Boolean,
     offset: makeNumericProp(300),
@@ -10167,15 +10709,15 @@
     finishedText: String,
     immediateCheck: truthProp
   };
-  var stdin_default$v = vue.defineComponent({
-    name: name$q,
+  var stdin_default$w = vue.defineComponent({
+    name: name$r,
     props: listProps,
     emits: ["load", "update:error", "update:loading"],
     setup(props, {
       emit,
       slots
     }) {
-      const loading = vue.ref(false);
+      const loading = vue.ref(props.loading);
       const root = vue.ref();
       const placeholder = vue.ref();
       const tabStatus = useTabStatus();
@@ -10212,7 +10754,7 @@
           const text = slots.finished ? slots.finished() : props.finishedText;
           if (text) {
             return vue.createVNode("div", {
-              "class": bem$q("finished-text")
+              "class": bem$r("finished-text")
             }, [text]);
           }
         }
@@ -10227,7 +10769,7 @@
           if (text) {
             return vue.createVNode("div", {
               "role": "button",
-              "class": bem$q("error-text"),
+              "class": bem$r("error-text"),
               "tabindex": 0,
               "onClick": clickErrorText
             }, [text]);
@@ -10237,9 +10779,9 @@
       const renderLoading = () => {
         if (loading.value && !props.finished) {
           return vue.createVNode("div", {
-            "class": bem$q("loading")
+            "class": bem$r("loading")
           }, [slots.loading ? slots.loading() : vue.createVNode(Loading, {
-            "class": bem$q("loading-icon")
+            "class": bem$r("loading-icon")
           }, {
             default: () => [props.loadingText || t$6("loading")]
           })]);
@@ -10265,35 +10807,27 @@
         check
       });
       useEventListener("scroll", check, {
-        target: scrollParent
+        target: scrollParent,
+        passive: true
       });
       return () => {
         var _a;
         const Content = (_a = slots.default) == null ? void 0 : _a.call(slots);
         const Placeholder = vue.createVNode("div", {
           "ref": placeholder,
-          "class": bem$q("placeholder")
+          "class": bem$r("placeholder")
         }, null);
         return vue.createVNode("div", {
           "ref": root,
           "role": "feed",
-          "class": bem$q(),
+          "class": bem$r(),
           "aria-busy": loading.value
         }, [props.direction === "down" ? Content : Placeholder, renderLoading(), renderFinishedText(), renderErrorText(), props.direction === "up" ? Content : Placeholder]);
       };
     }
   });
-  const List = withInstall(stdin_default$v);
-  function usePlaceholder(contentRef, bem2) {
-    const height2 = useHeight(contentRef);
-    return (renderContent) => vue.createVNode("div", {
-      "class": bem2("placeholder"),
-      "style": {
-        height: height2.value ? `${height2.value}px` : void 0
-      }
-    }, [renderContent()]);
-  }
-  const [name$p, bem$p] = createNamespace("nav-bar");
+  const List = withInstall(stdin_default$w);
+  const [name$q, bem$q] = createNamespace("nav-bar");
   const navBarProps = {
     title: String,
     fixed: Boolean,
@@ -10305,8 +10839,8 @@
     placeholder: Boolean,
     safeAreaInsetTop: Boolean
   };
-  var stdin_default$u = vue.defineComponent({
-    name: name$p,
+  var stdin_default$v = vue.defineComponent({
+    name: name$q,
     props: navBarProps,
     emits: ["click-left", "click-right"],
     setup(props, {
@@ -10314,7 +10848,7 @@
       slots
     }) {
       const navBarRef = vue.ref();
-      const renderPlaceholder = usePlaceholder(navBarRef, bem$p);
+      const renderPlaceholder = usePlaceholder(navBarRef, bem$q);
       const onClickLeft = (event) => emit("click-left", event);
       const onClickRight = (event) => emit("click-right", event);
       const renderLeft = () => {
@@ -10322,10 +10856,10 @@
           return slots.left();
         }
         return [props.leftArrow && vue.createVNode(Icon, {
-          "class": bem$p("arrow"),
+          "class": bem$q("arrow"),
           "name": "arrow-left"
         }, null), props.leftText && vue.createVNode("span", {
-          "class": bem$p("text")
+          "class": bem$q("text")
         }, [props.leftText])];
       };
       const renderRight = () => {
@@ -10333,7 +10867,7 @@
           return slots.right();
         }
         return vue.createVNode("span", {
-          "class": bem$p("text")
+          "class": bem$q("text")
         }, [props.rightText]);
       };
       const renderNavBar = () => {
@@ -10349,21 +10883,21 @@
         return vue.createVNode("div", {
           "ref": navBarRef,
           "style": style,
-          "class": [bem$p({
-            fixed,
-            "safe-area-inset-top": props.safeAreaInsetTop
+          "class": [bem$q({
+            fixed
           }), {
-            [BORDER_BOTTOM]: border
+            [BORDER_BOTTOM]: border,
+            "van-safe-area-top": props.safeAreaInsetTop
           }]
         }, [vue.createVNode("div", {
-          "class": bem$p("content")
+          "class": bem$q("content")
         }, [hasLeft && vue.createVNode("div", {
-          "class": [bem$p("left"), HAPTICS_FEEDBACK],
+          "class": [bem$q("left"), HAPTICS_FEEDBACK],
           "onClick": onClickLeft
         }, [renderLeft()]), vue.createVNode("div", {
-          "class": [bem$p("title"), "van-ellipsis"]
+          "class": [bem$q("title"), "van-ellipsis"]
         }, [slots.title ? slots.title() : title]), hasRight && vue.createVNode("div", {
-          "class": [bem$p("right"), HAPTICS_FEEDBACK],
+          "class": [bem$q("right"), HAPTICS_FEEDBACK],
           "onClick": onClickRight
         }, [renderRight()])])]);
       };
@@ -10375,8 +10909,8 @@
       };
     }
   });
-  const NavBar = withInstall(stdin_default$u);
-  const [name$o, bem$o] = createNamespace("notice-bar");
+  const NavBar = withInstall(stdin_default$v);
+  const [name$p, bem$p] = createNamespace("notice-bar");
   const noticeBarProps = {
     text: String,
     mode: String,
@@ -10391,8 +10925,8 @@
       default: null
     }
   };
-  var stdin_default$t = vue.defineComponent({
-    name: name$o,
+  var stdin_default$u = vue.defineComponent({
+    name: name$p,
     props: noticeBarProps,
     emits: ["close", "replay"],
     setup(props, {
@@ -10415,7 +10949,7 @@
         }
         if (props.leftIcon) {
           return vue.createVNode(Icon, {
-            "class": bem$o("left-icon"),
+            "class": bem$p("left-icon"),
             "name": props.leftIcon
           }, null);
         }
@@ -10442,7 +10976,7 @@
         if (name2) {
           return vue.createVNode(Icon, {
             "name": name2,
-            "class": bem$o("right-icon"),
+            "class": bem$p("right-icon"),
             "onClick": onClickRightIcon
           }, null);
         }
@@ -10467,11 +11001,11 @@
         return vue.createVNode("div", {
           "ref": wrapRef,
           "role": "marquee",
-          "class": bem$o("wrap")
+          "class": bem$p("wrap")
         }, [vue.createVNode("div", {
           "ref": contentRef,
           "style": style,
-          "class": [bem$o("content"), {
+          "class": [bem$p("content"), {
             "van-ellipsis": ellipsis
           }],
           "onTransitionend": onTransitionEnd
@@ -10520,7 +11054,7 @@
         } = props;
         return vue.withDirectives(vue.createVNode("div", {
           "role": "alert",
-          "class": bem$o({
+          "class": bem$p({
             wrapable
           }),
           "style": {
@@ -10531,8 +11065,8 @@
       };
     }
   });
-  const NoticeBar = withInstall(stdin_default$t);
-  const [name$n, bem$n] = createNamespace("notify");
+  const NoticeBar = withInstall(stdin_default$u);
+  const [name$o, bem$o] = createNamespace("notify");
   const notifyProps = extend({}, popupSharedProps, {
     type: makeStringProp("danger"),
     color: String,
@@ -10542,8 +11076,8 @@
     background: String,
     lockScroll: Boolean
   });
-  var stdin_default$s = vue.defineComponent({
-    name: name$n,
+  var stdin_default$t = vue.defineComponent({
+    name: name$o,
     props: notifyProps,
     emits: ["update:show"],
     setup(props, {
@@ -10553,7 +11087,7 @@
       const updateShow = (show) => emit("update:show", show);
       return () => vue.createVNode(Popup, {
         "show": props.show,
-        "class": [bem$n([props.type]), props.className],
+        "class": [bem$o([props.type]), props.className],
         "style": {
           color: props.color,
           background: props.background
@@ -10582,7 +11116,7 @@
           state,
           toggle
         } = usePopupState();
-        return () => vue.createVNode(stdin_default$s, vue.mergeProps(state, {
+        return () => vue.createVNode(stdin_default$t, vue.mergeProps(state, {
           "onUpdate:show": toggle
         }), null);
       }
@@ -10628,28 +11162,28 @@
   Notify.resetDefaultOptions = () => {
     Notify.currentOptions = getDefaultOptions();
   };
-  Notify.Component = withInstall(stdin_default$s);
+  Notify.Component = withInstall(stdin_default$t);
   Notify.install = (app) => {
     app.use(Notify.Component);
     app.config.globalProperties.$notify = Notify;
   };
-  const [name$m, bem$m] = createNamespace("key");
+  const [name$n, bem$n] = createNamespace("key");
   const CollapseIcon = vue.createVNode("svg", {
-    "class": bem$m("collapse-icon"),
+    "class": bem$n("collapse-icon"),
     "viewBox": "0 0 30 24"
   }, [vue.createVNode("path", {
     "d": "M26 13h-2v2h2v-2zm-8-3h2V8h-2v2zm2-4h2V4h-2v2zm2 4h4V4h-2v4h-2v2zm-7 14 3-3h-6l3 3zM6 13H4v2h2v-2zm16 0H8v2h14v-2zm-12-3h2V8h-2v2zM28 0l1 1 1 1v15l-1 2H1l-1-2V2l1-1 1-1zm0 2H2v15h26V2zM6 4v2H4V4zm10 2h2V4h-2v2zM8 9v1H4V8zm8 0v1h-2V8zm-6-5v2H8V4zm4 0v2h-2V4z",
     "fill": "currentColor"
   }, null)]);
   const DeleteIcon = vue.createVNode("svg", {
-    "class": bem$m("delete-icon"),
+    "class": bem$n("delete-icon"),
     "viewBox": "0 0 32 22"
   }, [vue.createVNode("path", {
     "d": "M28 0a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H10.4a2 2 0 0 1-1.4-.6L1 13.1c-.6-.5-.9-1.3-.9-2 0-1 .3-1.7.9-2.2L9 .6a2 2 0 0 1 1.4-.6zm0 2H10.4l-8.2 8.3a1 1 0 0 0-.3.7c0 .3.1.5.3.7l8.2 8.4H28a2 2 0 0 0 2-2V4c0-1.1-.9-2-2-2zm-5 4a1 1 0 0 1 .7.3 1 1 0 0 1 0 1.4L20.4 11l3.3 3.3c.2.2.3.5.3.7 0 .3-.1.5-.3.7a1 1 0 0 1-.7.3 1 1 0 0 1-.7-.3L19 12.4l-3.4 3.3a1 1 0 0 1-.6.3 1 1 0 0 1-.7-.3 1 1 0 0 1-.3-.7c0-.2.1-.5.3-.7l3.3-3.3-3.3-3.3A1 1 0 0 1 14 7c0-.3.1-.5.3-.7A1 1 0 0 1 15 6a1 1 0 0 1 .6.3L19 9.6l3.3-3.3A1 1 0 0 1 23 6z",
     "fill": "currentColor"
   }, null)]);
-  var stdin_default$r = vue.defineComponent({
-    name: name$m,
+  var stdin_default$s = vue.defineComponent({
+    name: name$n,
     props: {
       type: String,
       text: numericProp,
@@ -10687,7 +11221,7 @@
       const renderContent = () => {
         if (props.loading) {
           return vue.createVNode(Loading, {
-            "class": bem$m("loading-icon")
+            "class": bem$n("loading-icon")
           }, null);
         }
         const text = slots.default ? slots.default() : props.text;
@@ -10701,17 +11235,17 @@
         }
       };
       return () => vue.createVNode("div", {
-        "class": bem$m("wrapper", {
+        "class": bem$n("wrapper", {
           wider: props.wider
         }),
-        "onTouchstart": onTouchStart,
-        "onTouchmove": onTouchMove,
+        "onTouchstartPassive": onTouchStart,
+        "onTouchmovePassive": onTouchMove,
         "onTouchend": onTouchEnd,
         "onTouchcancel": onTouchEnd
       }, [vue.createVNode("div", {
         "role": "button",
         "tabindex": 0,
-        "class": bem$m([props.color, {
+        "class": bem$n([props.color, {
           large: props.large,
           active: active.value,
           delete: props.type === "delete"
@@ -10719,7 +11253,7 @@
       }, [renderContent()])]);
     }
   });
-  const [name$l, bem$l] = createNamespace("number-keyboard");
+  const [name$m, bem$m] = createNamespace("number-keyboard");
   const numberKeyboardProps = {
     show: Boolean,
     title: String,
@@ -10742,13 +11276,24 @@
       default: ""
     }
   };
-  var stdin_default$q = vue.defineComponent({
-    name: name$l,
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = array[i];
+      array[i] = array[j];
+      array[j] = temp;
+    }
+    return array;
+  }
+  var stdin_default$r = vue.defineComponent({
+    name: name$m,
+    inheritAttrs: false,
     props: numberKeyboardProps,
     emits: ["show", "hide", "blur", "input", "close", "delete", "update:modelValue"],
     setup(props, {
       emit,
-      slots
+      slots,
+      attrs
     }) {
       const root = vue.ref();
       const genBasicKeys = () => {
@@ -10756,7 +11301,7 @@
           text: i + 1
         }));
         if (props.randomKeyOrder) {
-          keys2.sort(() => Math.random() > 0.5 ? 1 : -1);
+          shuffle(keys2);
         }
         return keys2;
       };
@@ -10840,14 +11385,14 @@
           return;
         }
         return vue.createVNode("div", {
-          "class": bem$l("header")
+          "class": bem$m("header")
         }, [leftSlot && vue.createVNode("span", {
-          "class": bem$l("title-left")
+          "class": bem$m("title-left")
         }, [leftSlot()]), title && vue.createVNode("h2", {
-          "class": bem$l("title")
+          "class": bem$m("title")
         }, [title]), showClose && vue.createVNode("button", {
           "type": "button",
-          "class": [bem$l("close"), HAPTICS_FEEDBACK],
+          "class": [bem$m("close"), HAPTICS_FEEDBACK],
           "onClick": onClose
         }, [closeButtonText])]);
       };
@@ -10859,7 +11404,7 @@
         if (key.type === "extra") {
           keySlots.default = slots["extra-key"];
         }
-        return vue.createVNode(stdin_default$r, {
+        return vue.createVNode(stdin_default$s, {
           "key": key.text,
           "text": key.text,
           "type": key.type,
@@ -10871,15 +11416,15 @@
       const renderSidebar = () => {
         if (props.theme === "custom") {
           return vue.createVNode("div", {
-            "class": bem$l("sidebar")
-          }, [props.showDeleteKey && vue.createVNode(stdin_default$r, {
+            "class": bem$m("sidebar")
+          }, [props.showDeleteKey && vue.createVNode(stdin_default$s, {
             "large": true,
             "text": props.deleteButtonText,
             "type": "delete",
             "onPress": onPress
           }, {
             delete: slots.delete
-          }), vue.createVNode(stdin_default$r, {
+          }), vue.createVNode(stdin_default$s, {
             "large": true,
             "text": props.closeButtonText,
             "type": "close",
@@ -10904,20 +11449,19 @@
         const Content = vue.createVNode(vue.Transition, {
           "name": props.transition ? "van-slide-up" : ""
         }, {
-          default: () => [vue.withDirectives(vue.createVNode("div", {
+          default: () => [vue.withDirectives(vue.createVNode("div", vue.mergeProps({
             "ref": root,
             "style": getZIndexStyle(props.zIndex),
-            "class": bem$l({
+            "class": bem$m({
               unfit: !props.safeAreaInsetBottom,
               "with-title": !!Title
             }),
-            "onTouchstart": stopPropagation,
             "onAnimationend": onAnimationEnd,
-            "onWebkitAnimationEnd": onAnimationEnd
-          }, [Title, vue.createVNode("div", {
-            "class": bem$l("body")
+            "onTouchstartPassive": stopPropagation
+          }, attrs), [Title, vue.createVNode("div", {
+            "class": bem$m("body")
           }, [vue.createVNode("div", {
-            "class": bem$l("keys")
+            "class": bem$m("keys")
           }, [renderKeys()]), renderSidebar()])]), [[vue.vShow, props.show]])]
         });
         if (props.teleport) {
@@ -10931,8 +11475,8 @@
       };
     }
   });
-  const NumberKeyboard = withInstall(stdin_default$q);
-  const [name$k, bem$k, t$5] = createNamespace("pagination");
+  const NumberKeyboard = withInstall(stdin_default$r);
+  const [name$l, bem$l, t$5] = createNamespace("pagination");
   const makePage = (number, text, active) => ({
     number,
     text,
@@ -10949,8 +11493,8 @@
     itemsPerPage: makeNumericProp(10),
     forceEllipses: Boolean
   };
-  var stdin_default$p = vue.defineComponent({
-    name: name$k,
+  var stdin_default$q = vue.defineComponent({
+    name: name$l,
     props: paginationProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -11012,7 +11556,7 @@
       };
       vue.watchEffect(() => updateModelValue(props.modelValue));
       const renderDesc = () => vue.createVNode("li", {
-        "class": bem$k("page-desc")
+        "class": bem$l("page-desc")
       }, [slots.pageDesc ? slots.pageDesc() : `${props.modelValue}/${count.value}`]);
       const renderPrevButton = () => {
         const {
@@ -11022,7 +11566,7 @@
         const slot = slots["prev-text"];
         const disabled = modelValue === 1;
         return vue.createVNode("li", {
-          "class": [bem$k("item", {
+          "class": [bem$l("item", {
             disabled,
             border: mode === "simple",
             prev: true
@@ -11041,7 +11585,7 @@
         const slot = slots["next-text"];
         const disabled = modelValue === count.value;
         return vue.createVNode("li", {
-          "class": [bem$k("item", {
+          "class": [bem$l("item", {
             disabled,
             border: mode === "simple",
             next: true
@@ -11053,7 +11597,7 @@
         }, [slot ? slot() : props.nextText || t$5("next")])]);
       };
       const renderPages = () => pages.value.map((page) => vue.createVNode("li", {
-        "class": [bem$k("item", {
+        "class": [bem$l("item", {
           active: page.active,
           page: true
         }), BORDER_SURROUND]
@@ -11064,14 +11608,14 @@
       }, [slots.page ? slots.page(page) : page.text])]));
       return () => vue.createVNode("nav", {
         "role": "navigation",
-        "class": bem$k()
+        "class": bem$l()
       }, [vue.createVNode("ul", {
-        "class": bem$k("items")
+        "class": bem$l("items")
       }, [renderPrevButton(), props.mode === "simple" ? renderDesc() : renderPages(), renderNextButton()])]);
     }
   });
-  const Pagination = withInstall(stdin_default$p);
-  const [name$j, bem$j] = createNamespace("password-input");
+  const Pagination = withInstall(stdin_default$q);
+  const [name$k, bem$k] = createNamespace("password-input");
   const passwordInputProps = {
     info: String,
     mask: truthProp,
@@ -11081,8 +11625,8 @@
     focused: Boolean,
     errorInfo: String
   };
-  var stdin_default$o = vue.defineComponent({
-    name: name$j,
+  var stdin_default$p = vue.defineComponent({
+    name: name$k,
     props: passwordInputProps,
     emits: ["focus"],
     setup(props, {
@@ -11114,7 +11658,7 @@
           Points.push(vue.createVNode("li", {
             "class": [{
               [BORDER_LEFT]: showBorder
-            }, bem$j("item", {
+            }, bem$k("item", {
               focus: showCursor
             })],
             "style": style
@@ -11123,7 +11667,7 @@
               visibility: char ? "visible" : "hidden"
             }
           }, null) : char, showCursor && vue.createVNode("div", {
-            "class": bem$j("cursor")
+            "class": bem$k("cursor")
           }, null)]));
         }
         return Points;
@@ -11131,34 +11675,19 @@
       return () => {
         const info = props.errorInfo || props.info;
         return vue.createVNode("div", {
-          "class": bem$j()
+          "class": bem$k()
         }, [vue.createVNode("ul", {
-          "class": [bem$j("security"), {
+          "class": [bem$k("security"), {
             [BORDER_SURROUND]: !props.gutter
           }],
-          "onTouchstart": onTouchStart
+          "onTouchstartPassive": onTouchStart
         }, [renderPoints()]), info && vue.createVNode("div", {
-          "class": bem$j(props.errorInfo ? "error-info" : "info")
+          "class": bem$k(props.errorInfo ? "error-info" : "info")
         }, [info])]);
       };
     }
   });
-  const PasswordInput = withInstall(stdin_default$o);
-  function getBoundingClientRect(element, includeScale) {
-    var rect = element.getBoundingClientRect();
-    var scaleX = 1;
-    var scaleY = 1;
-    return {
-      width: rect.width / scaleX,
-      height: rect.height / scaleY,
-      top: rect.top / scaleY,
-      right: rect.right / scaleX,
-      bottom: rect.bottom / scaleY,
-      left: rect.left / scaleX,
-      x: rect.left / scaleX,
-      y: rect.top / scaleY
-    };
-  }
+  const PasswordInput = withInstall(stdin_default$p);
   function getWindow(node) {
     if (node == null) {
       return window;
@@ -11168,15 +11697,6 @@
       return ownerDocument ? ownerDocument.defaultView || window : window;
     }
     return node;
-  }
-  function getWindowScroll(node) {
-    var win = getWindow(node);
-    var scrollLeft = win.pageXOffset;
-    var scrollTop = win.pageYOffset;
-    return {
-      scrollLeft,
-      scrollTop
-    };
   }
   function isElement(node) {
     var OwnElement = getWindow(node).Element;
@@ -11192,6 +11712,59 @@
     }
     var OwnElement = getWindow(node).ShadowRoot;
     return node instanceof OwnElement || node instanceof ShadowRoot;
+  }
+  var round = Math.round;
+  function getUAString() {
+    var uaData = navigator.userAgentData;
+    if (uaData != null && uaData.brands) {
+      return uaData.brands.map(function(item) {
+        return item.brand + "/" + item.version;
+      }).join(" ");
+    }
+    return navigator.userAgent;
+  }
+  function isLayoutViewport() {
+    return !/^((?!chrome|android).)*safari/i.test(getUAString());
+  }
+  function getBoundingClientRect(element, includeScale, isFixedStrategy) {
+    if (includeScale === void 0) {
+      includeScale = false;
+    }
+    if (isFixedStrategy === void 0) {
+      isFixedStrategy = false;
+    }
+    var clientRect = element.getBoundingClientRect();
+    var scaleX = 1;
+    var scaleY = 1;
+    if (includeScale && isHTMLElement(element)) {
+      scaleX = element.offsetWidth > 0 ? round(clientRect.width) / element.offsetWidth || 1 : 1;
+      scaleY = element.offsetHeight > 0 ? round(clientRect.height) / element.offsetHeight || 1 : 1;
+    }
+    var _ref = isElement(element) ? getWindow(element) : window, visualViewport = _ref.visualViewport;
+    var addVisualOffsets = !isLayoutViewport() && isFixedStrategy;
+    var x = (clientRect.left + (addVisualOffsets && visualViewport ? visualViewport.offsetLeft : 0)) / scaleX;
+    var y = (clientRect.top + (addVisualOffsets && visualViewport ? visualViewport.offsetTop : 0)) / scaleY;
+    var width2 = clientRect.width / scaleX;
+    var height2 = clientRect.height / scaleY;
+    return {
+      width: width2,
+      height: height2,
+      top: y,
+      right: x + width2,
+      bottom: y + height2,
+      left: x,
+      x,
+      y
+    };
+  }
+  function getWindowScroll(node) {
+    var win = getWindow(node);
+    var scrollLeft = win.pageXOffset;
+    var scrollTop = win.pageYOffset;
+    return {
+      scrollLeft,
+      scrollTop
+    };
   }
   function getHTMLElementScroll(element) {
     return {
@@ -11224,8 +11797,8 @@
   }
   function isElementScaled(element) {
     var rect = element.getBoundingClientRect();
-    var scaleX = rect.width / element.offsetWidth || 1;
-    var scaleY = rect.height / element.offsetHeight || 1;
+    var scaleX = round(rect.width) / element.offsetWidth || 1;
+    var scaleY = round(rect.height) / element.offsetHeight || 1;
     return scaleX !== 1 || scaleY !== 1;
   }
   function getCompositeRect(elementOrVirtualElement, offsetParent, isFixed) {
@@ -11233,9 +11806,9 @@
       isFixed = false;
     }
     var isOffsetParentAnElement = isHTMLElement(offsetParent);
-    isHTMLElement(offsetParent) && isElementScaled(offsetParent);
+    var offsetParentIsScaled = isHTMLElement(offsetParent) && isElementScaled(offsetParent);
     var documentElement = getDocumentElement(offsetParent);
-    var rect = getBoundingClientRect(elementOrVirtualElement);
+    var rect = getBoundingClientRect(elementOrVirtualElement, offsetParentIsScaled, isFixed);
     var scroll = {
       scrollLeft: 0,
       scrollTop: 0
@@ -11249,7 +11822,7 @@
         scroll = getNodeScroll(offsetParent);
       }
       if (isHTMLElement(offsetParent)) {
-        offsets = getBoundingClientRect(offsetParent);
+        offsets = getBoundingClientRect(offsetParent, true);
         offsets.x += offsetParent.clientLeft;
         offsets.y += offsetParent.clientTop;
       } else if (documentElement) {
@@ -11317,8 +11890,8 @@
     return element.offsetParent;
   }
   function getContainingBlock(element) {
-    var isFirefox = navigator.userAgent.toLowerCase().indexOf("firefox") !== -1;
-    var isIE = navigator.userAgent.indexOf("Trident") !== -1;
+    var isFirefox = /firefox/i.test(getUAString());
+    var isIE = /Trident/i.test(getUAString());
     if (isIE && isHTMLElement(element)) {
       var elementCss = getComputedStyle(element);
       if (elementCss.position === "fixed") {
@@ -11326,6 +11899,9 @@
       }
     }
     var currentNode = getParentNode(element);
+    if (isShadowRoot(currentNode)) {
+      currentNode = currentNode.host;
+    }
     while (isHTMLElement(currentNode) && ["html", "body"].indexOf(getNodeName(currentNode)) < 0) {
       var css = getComputedStyle(currentNode);
       if (css.transform !== "none" || css.perspective !== "none" || css.contain === "paint" || ["transform", "perspective"].indexOf(css.willChange) !== -1 || isFirefox && css.willChange === "filter" || isFirefox && css.filter && css.filter !== "none") {
@@ -11369,8 +11945,8 @@
   var afterWrite = "afterWrite";
   var modifierPhases = [beforeRead, read, afterRead, beforeMain, main, afterMain, beforeWrite, write, afterWrite];
   function order(modifiers) {
-    var map = new Map();
-    var visited = new Set();
+    var map = /* @__PURE__ */ new Map();
+    var visited = /* @__PURE__ */ new Set();
     var result = [];
     modifiers.forEach(function(modifier) {
       map.set(modifier.name, modifier);
@@ -11488,7 +12064,7 @@
     });
   }
   function uniqueBy(arr, fn2) {
-    var identifiers = new Set();
+    var identifiers = /* @__PURE__ */ new Set();
     return arr.filter(function(item) {
       var identifier = fn2(item);
       if (!identifiers.has(identifier)) {
@@ -11513,7 +12089,6 @@
       return merged[key];
     });
   }
-  var round = Math.round;
   function getVariation(placement) {
     return placement.split("-")[1];
   }
@@ -11804,14 +12379,23 @@
     var win = window;
     var dpr = win.devicePixelRatio || 1;
     return {
-      x: round(round(x * dpr) / dpr) || 0,
-      y: round(round(y * dpr) / dpr) || 0
+      x: round(x * dpr) / dpr || 0,
+      y: round(y * dpr) / dpr || 0
     };
   }
   function mapToStyles(_ref2) {
     var _Object$assign2;
-    var popper = _ref2.popper, popperRect = _ref2.popperRect, placement = _ref2.placement, variation = _ref2.variation, offsets = _ref2.offsets, position = _ref2.position, gpuAcceleration = _ref2.gpuAcceleration, adaptive = _ref2.adaptive, roundOffsets = _ref2.roundOffsets;
-    var _ref3 = roundOffsets === true ? roundOffsetsByDPR(offsets) : typeof roundOffsets === "function" ? roundOffsets(offsets) : offsets, _ref3$x = _ref3.x, x = _ref3$x === void 0 ? 0 : _ref3$x, _ref3$y = _ref3.y, y = _ref3$y === void 0 ? 0 : _ref3$y;
+    var popper = _ref2.popper, popperRect = _ref2.popperRect, placement = _ref2.placement, variation = _ref2.variation, offsets = _ref2.offsets, position = _ref2.position, gpuAcceleration = _ref2.gpuAcceleration, adaptive = _ref2.adaptive, roundOffsets = _ref2.roundOffsets, isFixed = _ref2.isFixed;
+    var _offsets$x = offsets.x, x = _offsets$x === void 0 ? 0 : _offsets$x, _offsets$y = offsets.y, y = _offsets$y === void 0 ? 0 : _offsets$y;
+    var _ref3 = typeof roundOffsets === "function" ? roundOffsets({
+      x,
+      y
+    }) : {
+      x,
+      y
+    };
+    x = _ref3.x;
+    y = _ref3.y;
     var hasX = offsets.hasOwnProperty("x");
     var hasY = offsets.hasOwnProperty("y");
     var sideX = left;
@@ -11831,26 +12415,37 @@
       offsetParent = offsetParent;
       if (placement === top || (placement === left || placement === right) && variation === end) {
         sideY = bottom;
-        y -= offsetParent[heightProp] - popperRect.height;
+        var offsetY = isFixed && offsetParent === win && win.visualViewport ? win.visualViewport.height : offsetParent[heightProp];
+        y -= offsetY - popperRect.height;
         y *= gpuAcceleration ? 1 : -1;
       }
       if (placement === left || (placement === top || placement === bottom) && variation === end) {
         sideX = right;
-        x -= offsetParent[widthProp] - popperRect.width;
+        var offsetX = isFixed && offsetParent === win && win.visualViewport ? win.visualViewport.width : offsetParent[widthProp];
+        x -= offsetX - popperRect.width;
         x *= gpuAcceleration ? 1 : -1;
       }
     }
     var commonStyles = Object.assign({
       position
     }, adaptive && unsetSides);
+    var _ref4 = roundOffsets === true ? roundOffsetsByDPR({
+      x,
+      y
+    }) : {
+      x,
+      y
+    };
+    x = _ref4.x;
+    y = _ref4.y;
     if (gpuAcceleration) {
       var _Object$assign;
       return Object.assign({}, commonStyles, (_Object$assign = {}, _Object$assign[sideY] = hasY ? "0" : "", _Object$assign[sideX] = hasX ? "0" : "", _Object$assign.transform = (win.devicePixelRatio || 1) <= 1 ? "translate(" + x + "px, " + y + "px)" : "translate3d(" + x + "px, " + y + "px, 0)", _Object$assign));
     }
     return Object.assign({}, commonStyles, (_Object$assign2 = {}, _Object$assign2[sideY] = hasY ? y + "px" : "", _Object$assign2[sideX] = hasX ? x + "px" : "", _Object$assign2.transform = "", _Object$assign2));
   }
-  function computeStyles(_ref4) {
-    var state = _ref4.state, options = _ref4.options;
+  function computeStyles(_ref5) {
+    var state = _ref5.state, options = _ref5.options;
     var _options$gpuAccelerat = options.gpuAcceleration, gpuAcceleration = _options$gpuAccelerat === void 0 ? true : _options$gpuAccelerat, _options$adaptive = options.adaptive, adaptive = _options$adaptive === void 0 ? true : _options$adaptive, _options$roundOffsets = options.roundOffsets, roundOffsets = _options$roundOffsets === void 0 ? true : _options$roundOffsets;
     {
       var transitionProperty = getComputedStyle(state.elements.popper).transitionProperty || "";
@@ -11865,7 +12460,8 @@
       variation: getVariation(state.placement),
       popper: state.elements.popper,
       popperRect: state.rects.popper,
-      gpuAcceleration
+      gpuAcceleration,
+      isFixed: state.options.strategy === "fixed"
     };
     if (state.modifiersData.popperOffsets != null) {
       state.styles.popper = Object.assign({}, state.styles.popper, mapToStyles(Object.assign({}, commonStyles, {
@@ -12001,7 +12597,7 @@
     requires: ["popperOffsets"],
     fn: offset
   };
-  const [name$i, bem$i] = createNamespace("popover");
+  const [name$j, bem$j] = createNamespace("popover");
   const popupProps = ["show", "overlay", "duration", "teleport", "overlayStyle", "overlayClass", "closeOnClickOverlay"];
   const popoverProps = {
     show: Boolean,
@@ -12027,8 +12623,8 @@
       default: "body"
     }
   };
-  var stdin_default$n = vue.defineComponent({
-    name: name$i,
+  var stdin_default$o = vue.defineComponent({
+    name: name$j,
     props: popoverProps,
     emits: ["select", "touchstart", "update:show"],
     setup(props, {
@@ -12037,24 +12633,26 @@
       attrs
     }) {
       let popper;
+      const popupRef = vue.ref();
       const wrapperRef = vue.ref();
       const popoverRef = vue.ref();
+      const getPopoverOptions = () => ({
+        placement: props.placement,
+        modifiers: [{
+          name: "computeStyles",
+          options: {
+            adaptive: false,
+            gpuAcceleration: false
+          }
+        }, extend({}, offset_default, {
+          options: {
+            offset: props.offset
+          }
+        })]
+      });
       const createPopperInstance = () => {
         if (wrapperRef.value && popoverRef.value) {
-          return createPopper(wrapperRef.value, popoverRef.value.popupRef.value, {
-            placement: props.placement,
-            modifiers: [{
-              name: "computeStyles",
-              options: {
-                adaptive: false,
-                gpuAcceleration: false
-              }
-            }, extend({}, offset_default, {
-              options: {
-                offset: props.offset
-              }
-            })]
-          });
+          return createPopper(wrapperRef.value, popoverRef.value.popupRef.value, getPopoverOptions());
         }
         return null;
       };
@@ -12066,9 +12664,7 @@
           if (!popper) {
             popper = createPopperInstance();
           } else {
-            popper.setOptions({
-              placement: props.placement
-            });
+            popper.setOptions(getPopoverOptions());
           }
         });
       };
@@ -12077,10 +12673,6 @@
         if (props.trigger === "click") {
           updateShow(!props.show);
         }
-      };
-      const onTouchstart = (event) => {
-        event.stopPropagation();
-        emit("touchstart", event);
       };
       const onClickAction = (action, index) => {
         if (action.disabled) {
@@ -12092,7 +12684,7 @@
         }
       };
       const onClickAway = () => {
-        if (props.closeOnClickOutside && (!props.overlay || props.closeOnClickOverlay)) {
+        if (props.show && props.closeOnClickOutside && (!props.overlay || props.closeOnClickOverlay)) {
           updateShow(false);
         }
       };
@@ -12106,9 +12698,9 @@
         return [action.icon && vue.createVNode(Icon, {
           "name": action.icon,
           "classPrefix": props.iconPrefix,
-          "class": bem$i("action-icon")
+          "class": bem$j("action-icon")
         }, null), vue.createVNode("div", {
-          "class": [bem$i("action-text"), BORDER_BOTTOM]
+          "class": [bem$j("action-text"), BORDER_BOTTOM]
         }, [action.text])];
       };
       const renderAction = (action, index) => {
@@ -12120,7 +12712,7 @@
         } = action;
         return vue.createVNode("div", {
           "role": "menuitem",
-          "class": [bem$i("action", {
+          "class": [bem$j("action", {
             disabled,
             "with-icon": icon
           }), className],
@@ -12132,44 +12724,49 @@
           "onClick": () => onClickAction(action, index)
         }, [renderActionContent(action, index)]);
       };
-      vue.onMounted(updateLocation);
+      vue.onMounted(() => {
+        updateLocation();
+        vue.watchEffect(() => {
+          var _a;
+          popupRef.value = (_a = popoverRef.value) == null ? void 0 : _a.popupRef.value;
+        });
+      });
       vue.onBeforeUnmount(() => {
         if (popper) {
           popper.destroy();
           popper = null;
         }
       });
-      vue.watch(() => [props.show, props.placement], updateLocation);
-      useClickAway(wrapperRef, onClickAway, {
+      vue.watch(() => [props.show, props.offset, props.placement], updateLocation);
+      useClickAway([wrapperRef, popupRef], onClickAway, {
         eventName: "touchstart"
       });
       return () => {
         var _a;
         return vue.createVNode(vue.Fragment, null, [vue.createVNode("span", {
           "ref": wrapperRef,
-          "class": bem$i("wrapper"),
+          "class": bem$j("wrapper"),
           "onClick": onClickWrapper
         }, [(_a = slots.reference) == null ? void 0 : _a.call(slots)]), vue.createVNode(Popup, vue.mergeProps({
           "ref": popoverRef,
-          "class": bem$i([props.theme]),
+          "class": bem$j([props.theme]),
           "position": "",
           "transition": "van-popover-zoom",
           "lockScroll": false,
-          "onTouchstart": onTouchstart,
           "onUpdate:show": updateShow
         }, attrs, pick(props, popupProps)), {
           default: () => [props.showArrow && vue.createVNode("div", {
-            "class": bem$i("arrow")
+            "class": bem$j("arrow")
           }, null), vue.createVNode("div", {
             "role": "menu",
-            "class": bem$i("content")
+            "class": bem$j("content")
           }, [slots.default ? slots.default() : props.actions.map(renderAction)])]
         })]);
       };
     }
   });
-  const Popover = withInstall(stdin_default$n);
-  const [name$h, bem$h] = createNamespace("progress");
+  const Popover = withInstall(stdin_default$o);
+  const [name$i, bem$i] = createNamespace("progress");
   const progressProps = {
     color: String,
     inactive: Boolean,
@@ -12185,8 +12782,8 @@
       validator: (value) => value >= 0 && value <= 100
     }
   };
-  var stdin_default$m = vue.defineComponent({
-    name: name$h,
+  var stdin_default$n = vue.defineComponent({
+    name: name$i,
     props: progressProps,
     setup(props) {
       const background = vue.computed(() => props.inactive ? void 0 : props.color);
@@ -12207,7 +12804,7 @@
           };
           return vue.createVNode("span", {
             "style": style,
-            "class": bem$h("pivot", {
+            "class": bem$i("pivot", {
               inactive: props.inactive
             })
           }, [text]);
@@ -12228,10 +12825,10 @@
           background: background.value
         };
         return vue.createVNode("div", {
-          "class": bem$h(),
+          "class": bem$i(),
           "style": rootStyle
         }, [vue.createVNode("span", {
-          "class": bem$h("portion", {
+          "class": bem$i("portion", {
             inactive: props.inactive
           }),
           "style": portionStyle
@@ -12239,8 +12836,8 @@
       };
     }
   });
-  const Progress = withInstall(stdin_default$m);
-  const [name$g, bem$g, t$4] = createNamespace("pull-refresh");
+  const Progress = withInstall(stdin_default$n);
+  const [name$h, bem$h, t$4] = createNamespace("pull-refresh");
   const DEFAULT_HEAD_HEIGHT = 50;
   const TEXT_STATUS = ["pulling", "loosing", "success"];
   const pullRefreshProps = {
@@ -12255,16 +12852,17 @@
     successDuration: makeNumericProp(500),
     animationDuration: makeNumericProp(300)
   };
-  var stdin_default$l = vue.defineComponent({
-    name: name$g,
+  var stdin_default$m = vue.defineComponent({
+    name: name$h,
     props: pullRefreshProps,
-    emits: ["refresh", "update:modelValue"],
+    emits: ["change", "refresh", "update:modelValue"],
     setup(props, {
       emit,
       slots
     }) {
       let reachTop;
       const root = vue.ref();
+      const track = vue.ref();
       const scrollParent = useScrollParent(root);
       const state = vue.reactive({
         status: "normal",
@@ -12303,6 +12901,10 @@
         } else {
           state.status = "loosing";
         }
+        emit("change", {
+          status: state.status,
+          distance
+        });
       };
       const getStatusText = () => {
         const {
@@ -12326,12 +12928,12 @@
         const nodes = [];
         if (TEXT_STATUS.includes(status)) {
           nodes.push(vue.createVNode("div", {
-            "class": bem$g("text")
+            "class": bem$h("text")
           }, [getStatusText()]));
         }
         if (status === "loading") {
           nodes.push(vue.createVNode(Loading, {
-            "class": bem$g("loading")
+            "class": bem$h("loading")
           }, {
             default: getStatusText
           }));
@@ -12393,6 +12995,9 @@
           setStatus(0, false);
         }
       });
+      useEventListener("touchmove", onTouchMove, {
+        target: track
+      });
       return () => {
         var _a;
         const trackStyle = {
@@ -12401,23 +13006,23 @@
         };
         return vue.createVNode("div", {
           "ref": root,
-          "class": bem$g()
+          "class": bem$h()
         }, [vue.createVNode("div", {
-          "class": bem$g("track"),
+          "ref": track,
+          "class": bem$h("track"),
           "style": trackStyle,
-          "onTouchstart": onTouchStart,
-          "onTouchmove": onTouchMove,
+          "onTouchstartPassive": onTouchStart,
           "onTouchend": onTouchEnd,
           "onTouchcancel": onTouchEnd
         }, [vue.createVNode("div", {
-          "class": bem$g("head"),
+          "class": bem$h("head"),
           "style": getHeadStyle()
         }, [renderStatus()]), (_a = slots.default) == null ? void 0 : _a.call(slots)])]);
       };
     }
   });
-  const PullRefresh = withInstall(stdin_default$l);
-  const [name$f, bem$f] = createNamespace("rate");
+  const PullRefresh = withInstall(stdin_default$m);
+  const [name$g, bem$g] = createNamespace("rate");
   function getRateStatus(value, index, allowHalf, readonly) {
     if (value >= index) {
       return {
@@ -12459,8 +13064,8 @@
     modelValue: makeNumberProp(0),
     disabledColor: String
   };
-  var stdin_default$k = vue.defineComponent({
-    name: name$f,
+  var stdin_default$l = vue.defineComponent({
+    name: name$g,
     props: rateProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -12468,33 +13073,53 @@
     }) {
       const touch = useTouch();
       const [itemRefs, setItemRefs] = useRefs();
+      const groupRef = vue.ref();
       const untouchable = () => props.readonly || props.disabled || !props.touchable;
       const list = vue.computed(() => Array(+props.count).fill("").map((_, i) => getRateStatus(props.modelValue, i + 1, props.allowHalf, props.readonly)));
       let ranges;
+      let groupRefRect;
+      let minRectTop = Number.MAX_SAFE_INTEGER;
+      let maxRectTop = Number.MIN_SAFE_INTEGER;
       const updateRanges = () => {
+        groupRefRect = useRect(groupRef);
         const rects = itemRefs.value.map(useRect);
         ranges = [];
         rects.forEach((rect, index) => {
+          minRectTop = Math.min(rect.top, minRectTop);
+          maxRectTop = Math.max(rect.top, maxRectTop);
           if (props.allowHalf) {
             ranges.push({
               score: index + 0.5,
-              left: rect.left
+              left: rect.left,
+              top: rect.top,
+              height: rect.height
             }, {
               score: index + 1,
-              left: rect.left + rect.width / 2
+              left: rect.left + rect.width / 2,
+              top: rect.top,
+              height: rect.height
             });
           } else {
             ranges.push({
               score: index + 1,
-              left: rect.left
+              left: rect.left,
+              top: rect.top,
+              height: rect.height
             });
           }
         });
       };
-      const getScoreByPosition = (x) => {
+      const getScoreByPosition = (x, y) => {
         for (let i = ranges.length - 1; i > 0; i--) {
-          if (x > ranges[i].left) {
-            return ranges[i].score;
+          if (y >= groupRefRect.top && y <= groupRefRect.bottom) {
+            if (x > ranges[i].left && y >= ranges[i].top && y <= ranges[i].top + ranges[i].height) {
+              return ranges[i].score;
+            }
+          } else {
+            const curTop = y < groupRefRect.top ? minRectTop : maxRectTop;
+            if (x > ranges[i].left && ranges[i].top === curTop) {
+              return ranges[i].score;
+            }
           }
         }
         return props.allowHalf ? 0.5 : 1;
@@ -12519,10 +13144,11 @@
         touch.move(event);
         if (touch.isHorizontal()) {
           const {
-            clientX
+            clientX,
+            clientY
           } = event.touches[0];
           preventDefault(event);
-          select(getScoreByPosition(clientX));
+          select(getScoreByPosition(clientX, clientY));
         }
       };
       const renderStar = (item, index) => {
@@ -12551,14 +13177,14 @@
         }
         const onClickItem = (event) => {
           updateRanges();
-          select(allowHalf ? getScoreByPosition(event.clientX) : score);
+          select(allowHalf ? getScoreByPosition(event.clientX, event.clientY) : score);
         };
         return vue.createVNode("div", {
           "key": index,
           "ref": setItemRefs(index),
           "role": "radio",
           "style": style,
-          "class": bem$f("item"),
+          "class": bem$g("item"),
           "tabindex": disabled ? void 0 : 0,
           "aria-setsize": count,
           "aria-posinset": score,
@@ -12567,7 +13193,7 @@
         }, [vue.createVNode(Icon, {
           "size": size,
           "name": isFull ? icon : voidIcon,
-          "class": bem$f("icon", {
+          "class": bem$g("icon", {
             disabled,
             full: isFull
           }),
@@ -12579,7 +13205,7 @@
             width: item.value + "em"
           },
           "name": isVoid ? voidIcon : icon,
-          "class": bem$f("icon", ["half", {
+          "class": bem$g("icon", ["half", {
             disabled,
             full: !isVoid
           }]),
@@ -12588,23 +13214,26 @@
         }, null)]);
       };
       useCustomFieldValue(() => props.modelValue);
+      useEventListener("touchmove", onTouchMove, {
+        target: groupRef
+      });
       return () => vue.createVNode("div", {
+        "ref": groupRef,
         "role": "radiogroup",
-        "class": bem$f({
+        "class": bem$g({
           readonly: props.readonly,
           disabled: props.disabled
         }),
         "tabindex": props.disabled ? void 0 : 0,
         "aria-disabled": props.disabled,
         "aria-readonly": props.readonly,
-        "onTouchstart": onTouchStart,
-        "onTouchmove": onTouchMove
+        "onTouchstartPassive": onTouchStart
       }, [list.value.map(renderStar)]);
     }
   });
-  const Rate = withInstall(stdin_default$k);
-  const Row = withInstall(stdin_default$U);
-  const [name$e, bem$e, t$3] = createNamespace("search");
+  const Rate = withInstall(stdin_default$l);
+  const Row = withInstall(stdin_default$V);
+  const [name$f, bem$f, t$3] = createNamespace("search");
   const searchProps = extend({}, fieldSharedProps, {
     label: String,
     shape: makeStringProp("square"),
@@ -12614,8 +13243,8 @@
     background: String,
     showAction: Boolean
   });
-  var stdin_default$j = vue.defineComponent({
-    name: name$e,
+  var stdin_default$k = vue.defineComponent({
+    name: name$f,
     props: searchProps,
     emits: ["blur", "focus", "clear", "search", "cancel", "click-input", "click-left-icon", "click-right-icon", "update:modelValue"],
     setup(props, {
@@ -12642,7 +13271,7 @@
       const renderLabel = () => {
         if (slots.label || props.label) {
           return vue.createVNode("label", {
-            "class": bem$e("label"),
+            "class": bem$f("label"),
             "for": getInputId()
           }, [slots.label ? slots.label() : props.label]);
         }
@@ -12651,7 +13280,7 @@
         if (props.showAction) {
           const text = props.actionText || t$3("cancel");
           return vue.createVNode("div", {
-            "class": bem$e("action"),
+            "class": bem$f("action"),
             "role": "button",
             "tabindex": 0,
             "onClick": onCancel
@@ -12681,7 +13310,7 @@
         return vue.createVNode(Field, vue.mergeProps({
           "ref": filedRef,
           "type": "search",
-          "class": bem$e("field"),
+          "class": bem$f("field"),
           "border": false,
           "onBlur": onBlur,
           "onFocus": onFocus,
@@ -12700,28 +13329,31 @@
       return () => {
         var _a;
         return vue.createVNode("div", {
-          "class": bem$e({
+          "class": bem$f({
             "show-action": props.showAction
           }),
           "style": {
             background: props.background
           }
         }, [(_a = slots.left) == null ? void 0 : _a.call(slots), vue.createVNode("div", {
-          "class": bem$e("content", props.shape)
+          "class": bem$f("content", props.shape)
         }, [renderLabel(), renderField()]), renderAction()]);
       };
     }
   });
-  const Search = withInstall(stdin_default$j);
-  const PRESET_ICONS = ["qq", "link", "weibo", "wechat", "poster", "qrcode", "weapp-qrcode", "wechat-moments"];
+  const Search = withInstall(stdin_default$k);
   const popupInheritKeys = [...popupSharedPropKeys, "round", "closeOnPopstate", "safeAreaInsetBottom"];
-  function getIconURL(icon) {
-    if (PRESET_ICONS.includes(icon)) {
-      return `https://img.yzcdn.cn/vant/share-sheet-${icon}.png`;
-    }
-    return icon;
-  }
-  const [name$d, bem$d, t$2] = createNamespace("share-sheet");
+  const iconMap = {
+    qq: "qq",
+    link: "link-o",
+    weibo: "weibo",
+    qrcode: "qr",
+    poster: "photo-o",
+    wechat: "wechat",
+    "weapp-qrcode": "miniprogram-o",
+    "wechat-moments": "wechat-moments"
+  };
+  const [name$e, bem$e, t$2] = createNamespace("share-sheet");
   const shareSheetProps = extend({}, popupSharedProps, {
     title: String,
     round: truthProp,
@@ -12731,8 +13363,8 @@
     closeOnPopstate: truthProp,
     safeAreaInsetBottom: truthProp
   });
-  var stdin_default$i = vue.defineComponent({
-    name: name$d,
+  var stdin_default$j = vue.defineComponent({
+    name: name$e,
     props: shareSheetProps,
     emits: ["cancel", "select", "update:show"],
     setup(props, {
@@ -12750,13 +13382,26 @@
         const description = slots.description ? slots.description() : props.description;
         if (title || description) {
           return vue.createVNode("div", {
-            "class": bem$d("header")
+            "class": bem$e("header")
           }, [title && vue.createVNode("h2", {
-            "class": bem$d("title")
+            "class": bem$e("title")
           }, [title]), description && vue.createVNode("span", {
-            "class": bem$d("description")
+            "class": bem$e("description")
           }, [description])]);
         }
+      };
+      const renderIcon = (icon) => {
+        if (iconMap[icon]) {
+          return vue.createVNode("div", {
+            "class": bem$e("icon", [icon])
+          }, [vue.createVNode(Icon, {
+            "name": iconMap[icon] || icon
+          }, null)]);
+        }
+        return vue.createVNode("img", {
+          "src": icon,
+          "class": bem$e("image-icon")
+        }, null);
       };
       const renderOption = (option, index) => {
         const {
@@ -12768,19 +13413,16 @@
         return vue.createVNode("div", {
           "role": "button",
           "tabindex": 0,
-          "class": [bem$d("option"), className, HAPTICS_FEEDBACK],
+          "class": [bem$e("option"), className, HAPTICS_FEEDBACK],
           "onClick": () => onSelect(option, index)
-        }, [vue.createVNode("img", {
-          "src": getIconURL(icon),
-          "class": bem$d("icon")
-        }, null), name2 && vue.createVNode("span", {
-          "class": bem$d("name")
+        }, [renderIcon(icon), name2 && vue.createVNode("span", {
+          "class": bem$e("name")
         }, [name2]), description && vue.createVNode("span", {
-          "class": bem$d("option-description")
+          "class": bem$e("option-description")
         }, [description])]);
       };
       const renderOptions = (options, border) => vue.createVNode("div", {
-        "class": bem$d("options", {
+        "class": bem$e("options", {
           border
         })
       }, [options.map(renderOption)]);
@@ -12799,13 +13441,13 @@
         if (slots.cancel || cancelText) {
           return vue.createVNode("button", {
             "type": "button",
-            "class": bem$d("cancel"),
+            "class": bem$e("cancel"),
             "onClick": onCancel
           }, [slots.cancel ? slots.cancel() : cancelText]);
         }
       };
       return () => vue.createVNode(Popup, vue.mergeProps({
-        "class": bem$d(),
+        "class": bem$e(),
         "position": "bottom",
         "onUpdate:show": updateShow
       }, pick(props, popupInheritKeys)), {
@@ -12813,14 +13455,14 @@
       });
     }
   });
-  const ShareSheet = withInstall(stdin_default$i);
-  const [name$c, bem$c] = createNamespace("sidebar");
-  const SIDEBAR_KEY = Symbol(name$c);
+  const ShareSheet = withInstall(stdin_default$j);
+  const [name$d, bem$d] = createNamespace("sidebar");
+  const SIDEBAR_KEY = Symbol(name$d);
   const sidebarProps = {
     modelValue: makeNumericProp(0)
   };
-  var stdin_default$h = vue.defineComponent({
-    name: name$c,
+  var stdin_default$i = vue.defineComponent({
+    name: name$d,
     props: sidebarProps,
     emits: ["change", "update:modelValue"],
     setup(props, {
@@ -12845,13 +13487,13 @@
         var _a;
         return vue.createVNode("div", {
           "role": "tablist",
-          "class": bem$c()
+          "class": bem$d()
         }, [(_a = slots.default) == null ? void 0 : _a.call(slots)]);
       };
     }
   });
-  const Sidebar = withInstall(stdin_default$h);
-  const [name$b, bem$b] = createNamespace("sidebar-item");
+  const Sidebar = withInstall(stdin_default$i);
+  const [name$c, bem$c] = createNamespace("sidebar-item");
   const sidebarItemProps = extend({}, routeProps, {
     dot: Boolean,
     title: String,
@@ -12859,8 +13501,8 @@
     disabled: Boolean,
     badgeProps: Object
   });
-  var stdin_default$g = vue.defineComponent({
-    name: name$b,
+  var stdin_default$h = vue.defineComponent({
+    name: name$c,
     props: sidebarItemProps,
     emits: ["click"],
     setup(props, {
@@ -12893,7 +13535,7 @@
         const selected = index.value === parent.getActive();
         return vue.createVNode("div", {
           "role": "tab",
-          "class": bem$b({
+          "class": bem$c({
             select: selected,
             disabled
           }),
@@ -12902,7 +13544,7 @@
           "onClick": onClick
         }, [vue.createVNode(Badge, vue.mergeProps({
           "dot": dot,
-          "class": bem$b("text"),
+          "class": bem$c("text"),
           "content": badge
         }, props.badgeProps), {
           default: () => [slots.title ? slots.title() : title]
@@ -12910,8 +13552,8 @@
       };
     }
   });
-  const SidebarItem = withInstall(stdin_default$g);
-  const [name$a, bem$a] = createNamespace("skeleton");
+  const SidebarItem = withInstall(stdin_default$h);
+  const [name$b, bem$b] = createNamespace("skeleton");
   const DEFAULT_ROW_WIDTH = "100%";
   const DEFAULT_LAST_ROW_WIDTH = "60%";
   const skeletonProps = {
@@ -12929,16 +13571,18 @@
       default: DEFAULT_ROW_WIDTH
     }
   };
-  var stdin_default$f = vue.defineComponent({
-    name: name$a,
+  var stdin_default$g = vue.defineComponent({
+    name: name$b,
+    inheritAttrs: false,
     props: skeletonProps,
     setup(props, {
-      slots
+      slots,
+      attrs
     }) {
       const renderAvatar = () => {
         if (props.avatar) {
           return vue.createVNode("div", {
-            "class": bem$a("avatar", props.avatarShape),
+            "class": bem$b("avatar", props.avatarShape),
             "style": getSizeStyle(props.avatarSize)
           }, null);
         }
@@ -12946,7 +13590,7 @@
       const renderTitle = () => {
         if (props.title) {
           return vue.createVNode("h3", {
-            "class": bem$a("title"),
+            "class": bem$b("title"),
             "style": {
               width: addUnit(props.titleWidth)
             }
@@ -12965,8 +13609,8 @@
         }
         return rowWidth;
       };
-      const renderRows = () => Array(props.row).fill("").map((_, i) => vue.createVNode("div", {
-        "class": bem$a("row"),
+      const renderRows = () => Array(+props.row).fill("").map((_, i) => vue.createVNode("div", {
+        "class": bem$b("row"),
         "style": {
           width: addUnit(getRowWidth(i))
         }
@@ -12976,19 +13620,19 @@
         if (!props.loading) {
           return (_a = slots.default) == null ? void 0 : _a.call(slots);
         }
-        return vue.createVNode("div", {
-          "class": bem$a({
+        return vue.createVNode("div", vue.mergeProps({
+          "class": bem$b({
             animate: props.animate,
             round: props.round
           })
-        }, [renderAvatar(), vue.createVNode("div", {
-          "class": bem$a("content")
+        }, attrs), [renderAvatar(), vue.createVNode("div", {
+          "class": bem$b("content")
         }, [renderTitle(), renderRows()])]);
       };
     }
   });
-  const Skeleton = withInstall(stdin_default$f);
-  const [name$9, bem$9] = createNamespace("slider");
+  const Skeleton = withInstall(stdin_default$g);
+  const [name$a, bem$a] = createNamespace("slider");
   const sliderProps = {
     min: makeNumericProp(0),
     max: makeNumericProp(100),
@@ -13007,8 +13651,8 @@
       default: 0
     }
   };
-  var stdin_default$e = vue.defineComponent({
-    name: name$9,
+  var stdin_default$f = vue.defineComponent({
+    name: name$a,
     props: sliderProps,
     emits: ["change", "drag-end", "drag-start", "update:modelValue"],
     setup(props, {
@@ -13019,6 +13663,7 @@
       let current2;
       let startValue;
       const root = vue.ref();
+      const slider = vue.ref();
       const dragStatus = vue.ref();
       const touch = useTouch();
       const scope = vue.computed(() => Number(props.max) - Number(props.min));
@@ -13185,9 +13830,9 @@
       const getButtonClassName = (index) => {
         if (typeof index === "number") {
           const position = ["left", "right"];
-          return bem$9(`button-wrapper`, position[index]);
+          return bem$a(`button-wrapper`, position[index]);
         }
-        return bem$9("button-wrapper", props.reverse ? "left" : "right");
+        return bem$a("button-wrapper", props.reverse ? "left" : "right");
       };
       const renderButtonContent = (value, index) => {
         if (typeof index === "number") {
@@ -13204,13 +13849,14 @@
           });
         }
         return vue.createVNode("div", {
-          "class": bem$9("button"),
+          "class": bem$a("button"),
           "style": getSizeStyle(props.buttonSize)
         }, null);
       };
       const renderButton = (index) => {
         const current22 = typeof index === "number" ? props.modelValue[index] : props.modelValue;
         return vue.createVNode("div", {
+          "ref": slider,
           "role": "slider",
           "class": getButtonClassName(index),
           "tabindex": props.disabled ? void 0 : 0,
@@ -13220,13 +13866,12 @@
           "aria-disabled": props.disabled || void 0,
           "aria-readonly": props.readonly || void 0,
           "aria-orientation": props.vertical ? "vertical" : "horizontal",
-          "onTouchstart": (event) => {
+          "onTouchstartPassive": (event) => {
             if (typeof index === "number") {
               buttonIndex = index;
             }
             onTouchStart(event);
           },
-          "onTouchmove": onTouchMove,
           "onTouchend": onTouchEnd,
           "onTouchcancel": onTouchEnd,
           "onClick": stopPropagation
@@ -13234,21 +13879,106 @@
       };
       updateValue(props.modelValue);
       useCustomFieldValue(() => props.modelValue);
+      useEventListener("touchmove", onTouchMove, {
+        target: slider
+      });
       return () => vue.createVNode("div", {
         "ref": root,
         "style": wrapperStyle.value,
-        "class": bem$9({
+        "class": bem$a({
           vertical: props.vertical,
           disabled: props.disabled
         }),
         "onClick": onClick
       }, [vue.createVNode("div", {
-        "class": bem$9("bar"),
+        "class": bem$a("bar"),
         "style": barStyle.value
       }, [props.range ? [renderButton(0), renderButton(1)] : renderButton()])]);
     }
   });
-  const Slider = withInstall(stdin_default$e);
+  const Slider = withInstall(stdin_default$f);
+  const [name$9, bem$9] = createNamespace("space");
+  const spaceProps = {
+    align: String,
+    direction: {
+      type: String,
+      default: "horizontal"
+    },
+    size: {
+      type: [Number, String, Array],
+      default: 8
+    },
+    wrap: Boolean,
+    fill: Boolean
+  };
+  function filterEmpty(children = []) {
+    const nodes = [];
+    children.forEach((child) => {
+      if (Array.isArray(child)) {
+        nodes.push(...child);
+      } else if (child.type === vue.Fragment) {
+        nodes.push(...filterEmpty(child.children));
+      } else {
+        nodes.push(child);
+      }
+    });
+    return nodes.filter((c) => {
+      var _a;
+      return !(c && (typeof Comment !== "undefined" && c.type === Comment || c.type === vue.Fragment && ((_a = c.children) == null ? void 0 : _a.length) === 0 || c.type === Text && c.children.trim() === ""));
+    });
+  }
+  var stdin_default$e = vue.defineComponent({
+    name: name$9,
+    props: spaceProps,
+    setup(props, {
+      slots
+    }) {
+      const mergedAlign = vue.computed(() => {
+        var _a;
+        return (_a = props.align) != null ? _a : props.direction === "horizontal" ? "center" : "";
+      });
+      const getMargin = (size) => {
+        if (typeof size === "number") {
+          return size + "px";
+        }
+        return size;
+      };
+      const getMarginStyle = (isLast) => {
+        const style = {};
+        const marginRight = `${getMargin(Array.isArray(props.size) ? props.size[0] : props.size)}`;
+        const marginBottom = `${getMargin(Array.isArray(props.size) ? props.size[1] : props.size)}`;
+        if (isLast) {
+          return props.wrap ? {
+            marginBottom
+          } : {};
+        }
+        if (props.direction === "horizontal") {
+          style.marginRight = marginRight;
+        }
+        if (props.direction === "vertical" || props.wrap) {
+          style.marginBottom = marginBottom;
+        }
+        return style;
+      };
+      return () => {
+        var _a;
+        const children = filterEmpty((_a = slots.default) == null ? void 0 : _a.call(slots));
+        return vue.createVNode("div", {
+          "class": [bem$9({
+            [props.direction]: props.direction,
+            [`align-${mergedAlign.value}`]: mergedAlign.value,
+            wrap: props.wrap,
+            fill: props.fill
+          })]
+        }, [children.map((c, i) => vue.createVNode("div", {
+          "key": `item-${i}`,
+          "class": `${name$9}-item`,
+          "style": getMarginStyle(i === children.length - 1)
+        }, [c]))]);
+      };
+    }
+  });
+  const Space = withInstall(stdin_default$e);
   const [name$8, bem$8] = createNamespace("steps");
   const stepsProps = {
     active: makeNumericProp(0),
@@ -13572,7 +14302,7 @@
           actionType = type;
           onChange();
         },
-        onTouchstart: () => {
+        onTouchstartPassive: () => {
           actionType = type;
           onTouchStart();
         },
@@ -13650,6 +14380,7 @@
     buttonType: makeStringProp("danger"),
     buttonColor: String,
     suffixLabel: String,
+    placeholder: Boolean,
     decimalLength: makeNumericProp(2),
     safeAreaInsetBottom: truthProp
   };
@@ -13661,6 +14392,8 @@
       emit,
       slots
     }) {
+      const root = vue.ref();
+      const renderPlaceholder = usePlaceholder(root, bem$5);
       const renderText = () => {
         const {
           price,
@@ -13720,15 +14453,22 @@
           "onClick": onClickButton
         }, null);
       };
-      return () => {
+      const renderSubmitBar = () => {
         var _a, _b;
         return vue.createVNode("div", {
+          "ref": root,
           "class": [bem$5(), {
             "van-safe-area-bottom": props.safeAreaInsetBottom
           }]
         }, [(_a = slots.top) == null ? void 0 : _a.call(slots), renderTip(), vue.createVNode("div", {
           "class": bem$5("bar")
         }, [(_b = slots.default) == null ? void 0 : _b.call(slots), renderText(), renderButton()])]);
+      };
+      return () => {
+        if (props.placeholder) {
+          return renderPlaceholder(renderSubmitBar);
+        }
+        return renderSubmitBar();
       };
     }
   });
@@ -13863,6 +14603,9 @@
       useClickAway(root, () => onClick("outside"), {
         eventName: "touchstart"
       });
+      useEventListener("touchmove", onTouchMove, {
+        target: root
+      });
       return () => {
         var _a;
         const wrapperStyle = {
@@ -13872,9 +14615,8 @@
         return vue.createVNode("div", {
           "ref": root,
           "class": bem$4(),
-          "onClick": getClickHandler("cell"),
-          "onTouchstart": onTouchStart,
-          "onTouchmove": onTouchMove,
+          "onClick": getClickHandler("cell", lockClick2),
+          "onTouchstartPassive": onTouchStart,
           "onTouchend": onTouchEnd,
           "onTouchcancel": onTouchEnd
         }, [vue.createVNode("div", {
@@ -14123,15 +14865,16 @@
       };
       const onSidebarChange = (index) => {
         emit("update:mainActiveIndex", index);
-        emit("click-nav", index);
       };
+      const onClickSidebarItem = (index) => emit("click-nav", index);
       const renderSidebar = () => {
         const Items = props.items.map((item) => vue.createVNode(SidebarItem, {
           "dot": item.dot,
           "title": item.text,
           "badge": item.badge,
           "class": [bem$1("nav-item"), item.className],
-          "disabled": item.disabled
+          "disabled": item.disabled,
+          "onClick": onClickSidebarItem
         }, null));
         return vue.createVNode(Sidebar, {
           "class": bem$1("nav"),
@@ -14162,7 +14905,6 @@
   });
   const TreeSelect = withInstall(stdin_default$6);
   const [name, bem, t] = createNamespace("uploader");
-  const toArray = (item) => Array.isArray(item) ? item : [item];
   function readFileContent(file, resultType) {
     return new Promise((resolve) => {
       if (resultType === "file") {
@@ -14203,7 +14945,7 @@
     });
     return { valid, invalid };
   }
-  const IMAGE_REGEXP = /\.(jpeg|jpg|gif|png|svg|webp|jfif|bmp|dpg)/i;
+  const IMAGE_REGEXP = /\.(jpeg|jpg|gif|png|svg|webp|jfif|bmp|dpg|avif)/i;
   const isImageUrl = (url) => IMAGE_REGEXP.test(url);
   function isImageFile(item) {
     if (item.isImage) {
@@ -14228,7 +14970,7 @@
       imageFit: String,
       lazyLoad: Boolean,
       deletable: Boolean,
-      previewSize: numericProp,
+      previewSize: [Number, String, Array],
       beforeDelete: Function
     },
     emits: ["delete", "preview"],
@@ -14275,13 +15017,16 @@
       const onPreview = () => emit("preview");
       const renderDeleteIcon = () => {
         if (props.deletable && props.item.status !== "uploading") {
+          const slot = slots["preview-delete"];
           return vue.createVNode("div", {
             "role": "button",
-            "class": bem("preview-delete"),
+            "class": bem("preview-delete", {
+              shadow: !slot
+            }),
             "tabindex": 0,
             "aria-label": t("delete"),
             "onClick": onDelete
-          }, [vue.createVNode(Icon, {
+          }, [slot ? slot() : vue.createVNode(Icon, {
             "name": "cross",
             "class": bem("preview-delete-icon")
           }, null)]);
@@ -14302,16 +15047,19 @@
       };
       const renderPreview = () => {
         const {
-          item
+          item,
+          lazyLoad,
+          imageFit,
+          previewSize
         } = props;
         if (isImageFile(item)) {
           return vue.createVNode(Image$1, {
-            "fit": props.imageFit,
-            "src": item.content || item.url,
+            "fit": imageFit,
+            "src": item.objectUrl || item.content || item.url,
             "class": bem("preview-image"),
-            "width": props.previewSize,
-            "height": props.previewSize,
-            "lazyLoad": props.lazyLoad,
+            "width": Array.isArray(previewSize) ? previewSize[0] : previewSize,
+            "height": Array.isArray(previewSize) ? previewSize[1] : previewSize,
+            "lazyLoad": lazyLoad,
             "onClick": onPreview
           }, {
             default: renderCover
@@ -14351,7 +15099,7 @@
     modelValue: makeArrayProp(),
     beforeRead: Function,
     beforeDelete: Function,
-    previewSize: numericProp,
+    previewSize: [Number, String, Array],
     previewImage: truthProp,
     previewOptions: Object,
     previewFullImage: truthProp,
@@ -14416,7 +15164,8 @@
               const result = {
                 file,
                 status: "",
-                message: ""
+                message: "",
+                objectUrl: URL.createObjectURL(file)
               };
               if (contents[index]) {
                 result.content = contents[index];
@@ -14430,7 +15179,8 @@
             const result = {
               file: files,
               status: "",
-              message: ""
+              message: "",
+              objectUrl: URL.createObjectURL(files)
             };
             if (content) {
               result.content = content;
@@ -14472,8 +15222,8 @@
         if (props.previewFullImage) {
           const imageFiles = props.modelValue.filter(isImageFile);
           const images = imageFiles.map((item2) => {
-            if (item2.file && !item2.url) {
-              item2.url = URL.createObjectURL(item2.file);
+            if (item2.objectUrl && !item2.url && item2.status !== "failed") {
+              item2.url = item2.objectUrl;
               urls.push(item2.url);
             }
             return item2.url;
@@ -14505,9 +15255,7 @@
           "onClick": () => emit("click-preview", item, getDetail(index)),
           "onDelete": () => deleteFile(item, index),
           "onPreview": () => previewImage(item)
-        }, pick(props, ["name", "lazyLoad"]), previewData), {
-          "preview-cover": slots["preview-cover"]
-        });
+        }, pick(props, ["name", "lazyLoad"]), previewData), pick(slots, ["preview-cover", "preview-delete"]));
       };
       const renderPreviewList = () => {
         if (props.previewImage) {
@@ -14601,7 +15349,10 @@
         tmpWidth = 999998;
       } else {
         tmpSrc = item.substr(0, spaceIndex);
-        tmpWidth = parseInt(item.substr(spaceIndex + 1, item.length - spaceIndex - 2), 10);
+        tmpWidth = parseInt(
+          item.substr(spaceIndex + 1, item.length - spaceIndex - 2),
+          10
+        );
       }
       return [tmpWidth, tmpSrc];
     });
@@ -14792,17 +15543,21 @@
     }
     renderLoading(cb) {
       this.state.loading = true;
-      loadImageAsync({
-        src: this.loading,
-        cors: this.cors
-      }, () => {
-        this.render("loading", false);
-        this.state.loading = false;
-        cb();
-      }, () => {
-        cb();
-        this.state.loading = false;
-      });
+      loadImageAsync(
+        {
+          src: this.loading,
+          cors: this.cors
+        },
+        () => {
+          this.render("loading", false);
+          this.state.loading = false;
+          cb();
+        },
+        () => {
+          cb();
+          this.state.loading = false;
+        }
+      );
     }
     load(onFinish = noop) {
       if (this.attempt > this.options.attempt - 1 && this.state.error) {
@@ -14822,25 +15577,29 @@
         this.attempt++;
         (_b = (_a = this.options.adapter).beforeLoad) == null ? void 0 : _b.call(_a, this, this.options);
         this.record("loadStart");
-        loadImageAsync({
-          src: this.src,
-          cors: this.cors
-        }, (data) => {
-          this.naturalHeight = data.naturalHeight;
-          this.naturalWidth = data.naturalWidth;
-          this.state.loaded = true;
-          this.state.error = false;
-          this.record("loadEnd");
-          this.render("loaded", false);
-          this.state.rendered = true;
-          this.imageCache.add(this.src);
-          onFinish();
-        }, (err) => {
-          !this.options.silent && console.error(err);
-          this.state.error = true;
-          this.state.loaded = false;
-          this.render("error", false);
-        });
+        loadImageAsync(
+          {
+            src: this.src,
+            cors: this.cors
+          },
+          (data) => {
+            this.naturalHeight = data.naturalHeight;
+            this.naturalWidth = data.naturalWidth;
+            this.state.loaded = true;
+            this.state.error = false;
+            this.record("loadEnd");
+            this.render("loaded", false);
+            this.state.rendered = true;
+            this.imageCache.add(this.src);
+            onFinish();
+          },
+          (err) => {
+            !this.options.silent && console.error(err);
+            this.state.error = true;
+            this.state.loaded = false;
+            this.render("error", false);
+          }
+        );
       });
     }
     render(state, cache) {
@@ -14925,7 +15684,10 @@
         };
         this.initEvent();
         this.imageCache = new ImageCache({ max: 200 });
-        this.lazyLoadHandler = throttle(this.lazyLoadHandler.bind(this), this.options.throttleWait);
+        this.lazyLoadHandler = throttle(
+          this.lazyLoadHandler.bind(this),
+          this.options.throttleWait
+        );
         this.setMode(this.options.observer ? modeType.observer : modeType.event);
       }
       config(options = {}) {
@@ -15080,7 +15842,9 @@
         });
       }
       initListen(el, start2) {
-        this.options.ListenEvents.forEach((evt) => (start2 ? on : off)(el, evt, this.lazyLoadHandler));
+        this.options.ListenEvents.forEach(
+          (evt) => (start2 ? on : off)(el, evt, this.lazyLoadHandler)
+        );
       }
       initEvent() {
         this.Event = {
@@ -15137,7 +15901,10 @@
         if (!hasIntersectionObserver) {
           return;
         }
-        this.observer = new IntersectionObserver(this.observerHandler.bind(this), this.options.observerOptions);
+        this.observer = new IntersectionObserver(
+          this.observerHandler.bind(this),
+          this.options.observerOptions
+        );
         if (this.listeners.length) {
           this.listeners.forEach((listener) => {
             this.observer.observe(listener.el);
@@ -15213,7 +15980,10 @@
     },
     emits: ["show"],
     render() {
-      return vue.h(this.tag, this.show && this.$slots.default ? this.$slots.default() : null);
+      return vue.h(
+        this.tag,
+        this.show && this.$slots.default ? this.$slots.default() : null
+      );
     },
     data() {
       return {
@@ -15265,13 +16035,17 @@
       this.options = Object.assign({}, defaultOptions, binding.value);
       const imgs = this.getImgs();
       imgs.forEach((el2) => {
-        this.lazy.add(el2, Object.assign({}, this.binding, {
-          value: {
-            src: "dataset" in el2 ? el2.dataset.src : el2.getAttribute("data-src"),
-            error: ("dataset" in el2 ? el2.dataset.error : el2.getAttribute("data-error")) || this.options.error,
-            loading: ("dataset" in el2 ? el2.dataset.loading : el2.getAttribute("data-loading")) || this.options.loading
-          }
-        }), this.vnode);
+        this.lazy.add(
+          el2,
+          Object.assign({}, this.binding, {
+            value: {
+              src: "dataset" in el2 ? el2.dataset.src : el2.getAttribute("data-src"),
+              error: ("dataset" in el2 ? el2.dataset.error : el2.getAttribute("data-error")) || this.options.error,
+              loading: ("dataset" in el2 ? el2.dataset.loading : el2.getAttribute("data-loading")) || this.options.loading
+            }
+          }),
+          this.vnode
+        );
       });
     }
     getImgs() {
@@ -15321,12 +16095,15 @@
         default: "img"
       }
     },
-    render(h) {
-      return h(this.tag, {
-        attrs: {
+    render() {
+      var _a, _b;
+      return vue.h(
+        this.tag,
+        {
           src: this.renderSrc
-        }
-      }, this.$slots.default);
+        },
+        (_b = (_a = this.$slots).default) == null ? void 0 : _b.call(_a)
+      );
     },
     data() {
       return {
@@ -15383,14 +16160,18 @@
           return;
         }
         const { src } = this.options;
-        loadImageAsync({ src }, ({ src: src2 }) => {
-          this.renderSrc = src2;
-          this.state.loaded = true;
-        }, () => {
-          this.state.attempt++;
-          this.renderSrc = this.options.error;
-          this.state.error = true;
-        });
+        loadImageAsync(
+          { src },
+          ({ src: src2 }) => {
+            this.renderSrc = src2;
+            this.state.loaded = true;
+          },
+          () => {
+            this.state.attempt++;
+            this.renderSrc = this.options.error;
+            this.state.error = true;
+          }
+        );
       }
     }
   });
@@ -15418,7 +16199,7 @@
       });
     }
   };
-  const version = "3.4.1";
+  const version = "3.6.16";
   function install(app) {
     const components = [
       ActionBar,
@@ -15489,6 +16270,7 @@
       SidebarItem,
       Skeleton,
       Slider,
+      Space,
       Step,
       Stepper,
       Steps,
@@ -15588,6 +16370,7 @@
   exports2.SidebarItem = SidebarItem;
   exports2.Skeleton = Skeleton;
   exports2.Slider = Slider;
+  exports2.Space = Space;
   exports2.Step = Step;
   exports2.Stepper = Stepper;
   exports2.Steps = Steps;
@@ -15605,9 +16388,8 @@
   exports2.Toast = Toast;
   exports2.TreeSelect = TreeSelect;
   exports2.Uploader = Uploader;
-  exports2["default"] = stdin_default;
+  exports2.default = stdin_default;
   exports2.install = install;
   exports2.version = version;
-  Object.defineProperty(exports2, "__esModule", { value: true });
-  exports2[Symbol.toStringTag] = "Module";
+  Object.defineProperties(exports2, { __esModule: { value: true }, [Symbol.toStringTag]: { value: "Module" } });
 });
