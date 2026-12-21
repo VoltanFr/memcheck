@@ -172,7 +172,7 @@
                                     <td>
                                         <div class="form-group-sm">
                                             <select class="input-group responsive-padding-edit" style="width:50%;float:left" v-model="selectedAddToDeckDateChoice"><option v-for="addToDeckDatePossibleChoice in addToDeckDatePossibleChoices" v-bind:value="addToDeckDatePossibleChoice.choiceId">{{addToDeckDatePossibleChoice.choiceText}}</option></select>
-                                            <van-datetimepicker v-model="addToDeckDate" class="responsive-padding-edit" type="date" style="width:50%;float:left" v-bind:visible-item-count="3" v-bind:show-toolbar="false" v-if="selectedAddToDeckDateChoice!=0"></van-datetimepicker>
+                                            <van-date-picker v-model="addToDeckDate" class="responsive-padding-edit" style="width:50%;float:left" v-bind:visible-item-count="3" v-bind:show-toolbar="false" v-if="selectedAddToDeckDateChoice!=0"></van-date-picker>
                                         </div>
                                     </td>
                                 </tr>
@@ -181,7 +181,7 @@
                                     <td>
                                         <div class="form-group-sm">
                                             <select class="input-group responsive-padding-edit" style="width:50%;float:left" v-model="selectedExpiryDateChoice"><option v-for="expiryDatePossibleChoice in expiryDatePossibleChoices" v-bind:value="expiryDatePossibleChoice.choiceId">{{expiryDatePossibleChoice.choiceText}}</option></select>
-                                            <van-datetimepicker v-model="expiryDate" class="responsive-padding-edit" type="date" style="width:50%;float:left" v-bind:visible-item-count="3" v-bind:show-toolbar="false" v-if="selectedExpiryDateChoice!=0"></van-datetimepicker>
+                                            <van-date-picker v-model="expiryDate" class="responsive-padding-edit" style="width:50%;float:left" v-bind:visible-item-count="3" v-bind:show-toolbar="false" v-if="selectedExpiryDateChoice!=0"></van-date-picker>
                                         </div>
                                     </td>
                                 </tr>

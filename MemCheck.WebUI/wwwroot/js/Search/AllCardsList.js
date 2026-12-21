@@ -8,7 +8,6 @@ const allCardsListApp = Vue.createApp({
     components: {
         'van-button': globalThis.vant.Button,
         'van-popover': globalThis.vant.Popover,
-        'van-datetimepicker': globalThis.vant.DatetimePicker,
         'card-rating': CardRating,
         'tag-button': TagButton,
     },

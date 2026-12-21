@@ -68,7 +68,7 @@
             "destination": "wwwroot/lib/vue/"
         },
         {
-            "library": "vant@3.4.1",
+            "library": "vant@4.10.2",
             "destination": "wwwroot/lib/vant/"
         },
         {

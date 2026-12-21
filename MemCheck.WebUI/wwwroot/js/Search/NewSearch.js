@@ -15,11 +15,13 @@ const searchApp = Vue.createApp({
     components: {
         'van-button': globalThis.vant.Button,
         'van-popover': globalThis.vant.Popover,
-        'van-datetimepicker': globalThis.vant.DatetimePicker,
+        'van-date-picker': globalThis.vant.DatePicker,
         'card-rating': CardRating,
         'tag-button': TagButton,
     },
     data() {
+        const today = new Date();
+        const dateParts = [String(today.getFullYear()), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')];
         return {
             mountFinished: false,
             singleDeckDisplayOptimization: false,
@@ -32,10 +34,10 @@ const searchApp = Vue.createApp({
             possibleHeaps: [],  // SearchController.GetAllStaticDataHeapViewModel. Available only when filtering inclusive on a deck, this shows the heaps which exist in the deck. There is a first heap named "ignore" with id -1.
             selectedHeap: '',  // int. Available only when filtering inclusive on a deck, the heap in which all cards must be. -1 means no filtering on heap
             addToDeckDatePossibleChoices: [],  // {choiceId: int, choiceText: string}. Only when filtering inclusive on a deck. 0 = ignore date on which cards were added to the deck, 1 = before the selected date, 2 = on the day, 3 = after
-            addToDeckDate: new Date(),  // Date. Available only when filtering inclusive on a deck, date considered for filtering on date on which the card was added to the deck
+            addToDeckDate: [...dateParts],  // Available only when filtering inclusive on a deck, date considered for filtering on date on which the card was added to the deck
             selectedAddToDeckDateChoice: 0, // choiceId: int
             expiryDatePossibleChoices: [],  // {choiceId: int, choiceText: string}. Only when filtering inclusive on a deck. 0 = ignore date on which cards expire, 1 = expiry before the selected date, 2 = on the day, 3 = after
-            expiryDate: new Date(),  // Date. Available only when filtering inclusive on a deck, date considered for filtering on date on which the card expires
+            expiryDate: [...dateParts],  // Available only when filtering inclusive on a deck, date considered for filtering on date on which the card expires
             selectedExpiryDateChoice: 0, // choiceId: int
             possibleRequiredTags: [], /* SearchController.GetAllStaticDataTagViewModel - The tags we *currently* display in the required tags combo box.
                             * Depending on the choices on the deck, this can be all the tags of the database, or all the tags which appear in selectedDeck.

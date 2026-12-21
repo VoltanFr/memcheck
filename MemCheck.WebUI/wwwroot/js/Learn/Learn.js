@@ -413,8 +413,8 @@ const learnApp = Vue.createApp({
             this.showMoveToHeapMenuPopover = false;
             this.heapInfoPopover = false;
         },
-        enqueueRatingUpload() {
-            this.pendingRatingOperations.push({ cardId: this.currentCard.cardId, rating: this.currentCard.currentUserRating, nbAttempts: 0 });
+        enqueueRatingUpload(rating) {
+            this.pendingRatingOperations.push({ cardId: this.currentCard.cardId, rating, nbAttempts: 0 });
         },
         timeToExitPage() {
             let result = !this.currentCard;
@@ -450,8 +450,9 @@ const learnApp = Vue.createApp({
                         this.currentRatingPromise = null;
                         if (this.timeToExitPage())
                             window.location.href = '/';
-                    })
-                    .catch(() => {
+                        else if (this.currentCard?.cardId === ratingOperation.cardId && this.currentCard.currentUserRating === ratingOperation.rating)
+                            toast(`${ratingOperation.rating}/5`, localized.RatingSaved, true);
+                    }, () => {
                         sleep(1000).then(() => {
                             this.currentRatingPromise = null;
                             this.pendingRatingOperations.push({ cardId: ratingOperation.cardId, rating: ratingOperation.rating, nbAttempts: ratingOperation.nbAttempts + 1 });
