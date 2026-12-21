@@ -1,5 +1,6 @@
 ﻿using MemCheck.Application.Cards;
 using MemCheck.Application.QueryValidation;
+using MemCheck.Domain;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Immutable;
@@ -19,7 +20,7 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     protected override async Task<ResultWithMetrologyProperties<Result>> DoRunAsync(Request request)
     {
-        var cardIds = DbContext.Cards
+        var matches = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId))
             .Where(card =>
@@ -27,26 +28,27 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 || EF.Functions.Like(card.BackSide, $"%{request.TextToReplace}%")
                 || EF.Functions.Like(card.AdditionalInfo, $"%{request.TextToReplace}%")
                 || EF.Functions.Like(card.References, $"%{request.TextToReplace}%")
-            )
-            .Select(card => card.Id)
+            );
+        var candidates = request.ApplyBatchLimit(matches)
+            .Select(card => new { card.Id, card.VersionUtcDate })
             .ToImmutableArray();
 
-        var actualNewVersionUtcDate = newVersionUtcDate ?? DateTime.UtcNow;
+        var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
-        foreach (var cardId in cardIds)
+        foreach (var candidate in candidates)
         {
-            //Reload card because in case of massive matches we don't want to hold all the cards in memory.
-            //This could be improved with paging, but I don't care currently because only Azure Functions (MakeWikipediaLinksDesktop) uses this service
-
+            // Leave cards edited since selection for the next run.
             var card = await DbContext.Cards
                 .AsNoTracking()
                 .Include(card => card.CardLanguage)
                 .Include(card => card.TagsInCards)
                 .Include(card => card.UsersWithView)
-                .SingleAsync(card => card.Id == cardId);
+                .SingleOrDefaultAsync(card => card.Id == candidate.Id && card.VersionUtcDate == candidate.VersionUtcDate);
+            if (card == null)
+                continue;
 
             var updateRequest = new UpdateCard.Request(
-                cardId,
+                card.Id,
                 request.UserId,
                 card.FrontSide.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
                 card.BackSide.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
@@ -58,21 +60,41 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 request.VersionDescription);
 
             await new UpdateCard(CallContext, newVersionUtcDate).RunAsync(updateRequest);
+            changedCardIds.Add(card.Id);
         }
 
-        var result = new Result(cardIds);
+        var result = new Result(changedCardIds.ToImmutable());
         return new ResultWithMetrologyProperties<Result>(result,
             ("TextToReplace", request.TextToReplace),
             ("ReplacementText", request.ReplacementText),
             ("VersionDescription", request.VersionDescription),
-            IntMetric("ModifiedCardCount", cardIds.Length));
+            IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
     #region Request and result classes
-    public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription) : IRequest
+    public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
     {
-        public const int MinTextToReplaceLength = 10; //No specific reason for this value, that's just what I need for MakeWikipediaLinksDesktop
+        public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
+        /// <summary>
+        /// Excludes cards whose front would be too short after replacement, then limits the batch
+        /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
+        /// </summary>
+        internal IQueryable<Card> ApplyBatchLimit(IQueryable<Card> matches)
+        {
+            var eligible = matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
+            if (MaxModifiedCardCount == int.MaxValue)
+                return eligible;
+
+            return eligible
+                .OrderBy(card => card.VersionUtcDate)
+                .ThenBy(card => card.Id)
+                .Take(MaxModifiedCardCount);
+        }
+        public static Request ForEllipses(Guid userId, int maxModifiedCardCount)
+        {
+            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount);
+        }
         public async Task CheckValidityAsync(CallContext callContext)
         {
             await QueryValidationHelper.CheckUserExistsAsync(callContext.DbContext, UserId);

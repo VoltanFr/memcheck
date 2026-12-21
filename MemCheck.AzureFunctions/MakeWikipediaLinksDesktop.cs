@@ -42,11 +42,11 @@ public sealed class MakeWikipediaLinksDesktop : AbstractMemCheckAzureFunction
         var result = new StringBuilder();
         var replacer = new ReplaceTextInAllVisibleCards(callContext);
 
-        var wikipediaRequest = new ReplaceTextInAllVisibleCards.Request(BotUserId, "https://fr.m.wikipedia.org/wiki/", "https://fr.wikipedia.org/wiki/", "Utilisation de liens Wikipédia par défaut au lieu de la version mobile");
+        var wikipediaRequest = new ReplaceTextInAllVisibleCards.Request(BotUserId, "https://fr.m.wikipedia.org/wiki/", "https://fr.wikipedia.org/wiki/", "Utilisation de liens Wikipédia par défaut au lieu de la version mobile", MaxModifiedCardCount: 100);
         var wikipediaResult = await replacer.RunAsync(wikipediaRequest);
         result.Append(GetMailBody(wikipediaResult.ChangedCardGuids, "Wikipédia"));
 
-        var wiktionaryRequest = new ReplaceTextInAllVisibleCards.Request(BotUserId, "https://fr.m.wiktionary.org/wiki/", "https://fr.wiktionary.org/wiki/", "Utilisation de liens Wiktionnaire par défaut au lieu de la version mobile");
+        var wiktionaryRequest = new ReplaceTextInAllVisibleCards.Request(BotUserId, "https://fr.m.wiktionary.org/wiki/", "https://fr.wiktionary.org/wiki/", "Utilisation de liens Wiktionnaire par défaut au lieu de la version mobile", MaxModifiedCardCount: 100);
         var wiktionaryResult = await replacer.RunAsync(wiktionaryRequest);
         result.Append(GetMailBody(wiktionaryResult.ChangedCardGuids, "Wiktionnaire"));
 
