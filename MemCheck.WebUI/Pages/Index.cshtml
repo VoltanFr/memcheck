@@ -9,42 +9,90 @@
     <link href="@Url.Content("~/css/homepage.css")" rel="stylesheet" type="text/css" asp-append-version="true" />
 }
 
-<div id="HomeDiv" class="page-responsive-padding" v-cloak>
+<div id="HomeDiv" v-cloak
+     data-expired="@Localizer["AlreadyExpired"]" data-hour="@Localizer["Hour"]"
+     data-day="@Localizer["Day"]" data-days="@Localizer["Days"]">
     <div id="WaitingForData" v-if="!allData" class="wait-div">
         <i class="mnesios-logo-big"></i>
         <p class="wait-message">@Localizer["PleaseWaitForMount"]</p>
     </div>
-    <div id="DataLoaded" v-else>
-        <div id="UserLoggedIn" v-if="allData.userName">
-            <p>@Localizer["Welcome"] <a href="/Identity/Account/Manage">{{allData.userName}}</a></p>
-            <div id="User has decks" v-if="allData.userDecks.length > 0">
-                <div v-for="deck in allData.userDecks">
-                    <p v-html="deck.headLine" />
-                    <ul>
-                        <li v-for="line in deck.lines"><span v-html="line" /></li>
-                        <li v-if="isValidDateTime(deck.nextExpiryUTCDate)">@Localizer["NextExpiry"] {{dateTime(deck.nextExpiryUTCDate)}}</li>
-                    </ul>
+    <section v-else-if="allData.userName" class="study-home">
+        <div v-if="!allData.userDecks.length" class="hero-copy">
+            <h1>@Localizer["FirstDeck"]</h1>
+            <a class="action" href="/Decks/Create">@Localizer["NewDeck"] →</a>
+        </div>
+        <template v-else>
+            <div class="section-heading">
+                <h1 v-if="onlyDeck">@Localizer["Session"]</h1>
+                <h1 v-else>@Localizer["DeckList"]</h1>
+                <a v-if="!onlyDeck" href="/Decks/Create">+ @Localizer["NewDeck"]</a>
+            </div>
+            <article v-for="deck in sessions" v-bind:key="deck.id" class="session" v-bind:class="{ 'solo-session': onlyDeck }">
+                <div class="session-heading">
+                    <h2 v-if="!onlyDeck">
+                        <a v-bind:href="'/Decks/Index?DeckId=' + deck.id">{{deck.description}}</a>
+                        <small>@Localizer["Total"] · {{deck.cardCount}}</small>
+                    </h2>
+                    <div class="actions" v-if="deck.expiredCardCount || deck.unknownCardCount">
+                        <a v-if="deck.expiredCardCount" class="action" v-bind:href="lessonUrl(deck, 'Expired')">@Localizer["Review"] <span>{{deck.expiredCardCount}}</span> →</a>
+                        <a v-if="deck.unknownCardCount" v-bind:class="deck.expiredCardCount ? 'secondary-action' : 'action'" v-bind:href="lessonUrl(deck, 'Unknown')">@Localizer["LearnNew"] <span>{{deck.unknownCardCount}}</span> →</a>
+                    </div>
+                    <div v-else class="actions">
+                        <strong v-if="deck.cardCount">@Localizer["CaughtUp"]</strong>
+                        <strong v-else-if="onlyDeck">@Localizer["AddFirst"]</strong>
+                        <a href="/Search/Index">@Localizer["FindCards"]</a>
+                        <a href="/Authoring/Index">@Localizer["WriteCards"]</a>
+                    </div>
+                </div>
+                <div class="forecast" v-if="deck.cardCount">
+                    <div class="next-expiry">
+                        <span>@Localizer["NextReview"]</span>
+                        <time v-if="deck.nextExpiry" v-bind:datetime="deck.nextExpiryUTCDate">{{deck.nextExpiry}}</time>
+                        <span v-else>@Localizer["NoExpiryScheduled"]</span>
+                    </div>
+                    <dl>
+                        <div v-for="row in deck.forecast" v-bind:key="row.label">
+                            <dt>{{row.label}}</dt>
+                            <dd>
+                                <span class="track" aria-hidden="true"><span v-bind:style="{ width: 100 * row.count / forecastPeak + '%' }"></span></span>
+                                {{row.count}}
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+            </article>
+            <footer>@Localizer["Updated"] {{dateTime(allData.dataUTCDate)}}</footer>
+        </template>
+    </section>
+    <div v-else>
+        <section class="study-hero">
+            <div class="hero-copy">
+                <h1>@Localizer["Headline"] <em>@Localizer["Highlight"]</em></h1>
+                <p>@Localizer["Pitch"]</p>
+                <div class="actions">
+                    <a class="action" asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="/">@Localizer["SignUp"] →</a>
+                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/">@Localizer["SignIn"]</a>
                 </div>
             </div>
-            <div id="No deck" v-else>
-                <p>@Localizer["YouDontHaveADeckYet"]. @Localizer["YouCanCreateOneOn"] <a asp-page="/Decks/Create">@Localizer["TheDecksPage"]</a>.</p>
-                <p>@Localizer["YouMayAlsoWantToRead"] <a href="/Doc">@Localizer["TheDoc"]</a>.</p>
+            <button class="flashcard" type="button" v-on:click="revealed = !revealed" v-bind:aria-pressed="revealed">
+                <img src="~/img/saturn.svg" alt="@Localizer["PlanetAlt"]" />
+                <strong aria-live="polite"><template v-if="revealed">@Localizer["Saturn"]</template><template v-else>@Localizer["PlanetQuestion"]</template></strong>
+                <span>↻ @Localizer["Flip"]</span>
+            </button>
+        </section>
+        <section>
+            <div class="section-heading">
+                <h2>@Localizer["Explore"]</h2>
+                <input v-if="allData.recommendedTagsForDemo.length" type="search" v-model="query" placeholder="@Localizer["FindTopic"]" aria-label="@Localizer["FindTopic"]" />
             </div>
-            <footer id="Data time" style="padding-top:50px">
-                <p><small class="form-text text-muted">@Localizer["DataTime"]: {{dateTime(allData.dataUTCDate)}}.<br />
-                    @Localizer["BeforeDocLink"]<a href="https://userdoc.mnesios.com/" target="_blank">@Localizer["TheDoc"]</a>@Localizer["AfterDocLink"]</small></p>
-            </footer>
-        </div>
-        <div id="User not loggedin" v-else>
-            <p>@Localizer["Welcome"] !</p>
-            <p>@Localizer["YouNeedTo"] <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/">@Localizer["LogIn"]</a> @Localizer["ToUseMemCheck"] (<a asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="/">@Localizer["Register"]</a> @Localizer["IfYouDontHaveAnAccount"]).</p>
-            <p>@Localizer["WantADemo"]</p>
-            <ul>
-                <li v-for="tag in allData.recommendedTagsForDemo"><a v-bind:href="'/Learn/Index?LearnMode=Demo&TagId='+tag.tagId">{{tag.tagName}}</a></li>
-            </ul>
-            <p>@Localizer["BeforeDocLink"]<a href="https://userdoc.mnesios.com/" target="_blank">@Localizer["TheDoc"]</a>@Localizer["AfterDocLink"]</p>
-            <p>@Localizer["BeforeAllCardsListLink"]<a href="/Search/AllCardsList">@Localizer["AllCardsListLink"]</a>@Localizer["AfterAllCardsListLink"]</p>
-        </div>
+            <div class="topics">
+                <a v-for="tag in topics" v-bind:key="tag.tagId" v-bind:href="'/Learn/Index?LearnMode=Demo&TagId=' + tag.tagId">
+                    {{tag.tagName}}<span aria-hidden="true">→</span>
+                </a>
+            </div>
+            <p v-if="!topics.length" role="status">@Localizer["NoTopics"]</p>
+            <footer><a href="/Search/AllCardsList">@Localizer["PublicCards"] →</a></footer>
+        </section>
     </div>
     <div id="DebugInfo" class="debug-info-div" v-if="showDebugInfo()">
         <p>window.innerWidth: {{window.innerWidth}}</p>

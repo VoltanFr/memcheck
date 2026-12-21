@@ -1,194 +1,112 @@
 ﻿:root {
     --z-index-menu: 1000;
-}
-
-.layout-header {
-    border-bottom: solid;
-    border-bottom-width: 1px;
-    border-bottom-color: var(--header-color);
-    padding: 0px;
-    display: block;
-    background-color: snow;
-    z-index: var(--z-index-menu);
-}
-
-.close-navbar-toggler {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: 100%;
-}
-
-    .close-navbar-toggler.collapsed {
-        display: none;
-    }
-
-.debug-toggler {
-    color: red;
-    border: 1px solid transparent;
-    border-radius: 5px;
-}
-
-.layout-header-navbar {
-    padding: 0px;
-    height: 100%;
-    width: 100%;
-    background-color: var(--header-color);
-}
-
-    .layout-header-navbar ul {
-        background-color: var(--header-color);
-        padding: 0px;
-        vertical-align: middle;
-        width: 100%;
-        height: 100%;
-        z-index: var(--z-index-menu);
-    }
-
-    .layout-header-navbar a:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-    .layout-header-navbar button {
-        height: 28px;
-        padding: 2px;
-        align-content: center;
-        vertical-align: middle;
-        align-items: center;
-        display: flex;
-        background-color: var(--header-color);
-        z-index: var(--z-index-menu);
-    }
-
-        .layout-header-navbar button:hover {
-            background-color: var(--menu-hover-color);
-        }
-
-    .layout-header-navbar select:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-    .layout-header-navbar option:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-.layout-footer {
-    margin-top: auto;
-}
-
-.layout-footer-navbar {
-    padding-top: 0px;
-    margin-top: 0px;
-}
-
-    .layout-footer-navbar a {
-        color: rgba(0, 0, 0, 0.55);
-    }
-
-        .layout-footer-navbar a:hover {
-            background-color: var(--menu-hover-color);
-        }
-
-.navbar-memcheck-link {
-    z-index: var(--z-index-menu);
-    padding: 0px;
-    margin: 0 10px 0 0;
-}
-
-    .navbar-memcheck-link:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-.hamburger-menu-text {
-    padding-top: 0px;
-    padding-bottom: 0px;
-    font-size: 25px;
-    font-weight: bold;
-    z-index: var(--z-index-menu);
-}
-
-.navbar-part {
-    height: 100%;
-    background-color: var(--header-color);
-    z-index: var(--z-index-menu);
+    --ink: #202334;
+    --quiet: #5a6276;
+    --accent: #4746b8;
+    --line: #e2e4ec;
 }
 
 .site-body {
-    margin: 0px;
+    color: var(--ink);
+    background: #fafbfc;
+    font-family: system-ui, sans-serif;
+}
+
+.layout-header {
+    background: white;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: clamp(12px, 3vw, 36px);
+}
+
+.layout-header-navbar .navbar-container {
+    max-width: 1280px;
+    padding-inline: clamp(16px, 4vw, 56px);
+}
+
+.layout-header-navbar .navbar-memcheck-link {
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -.04em;
+}
+
+.navbar-memcheck-link .mnesios-logo-tiny {
+    width: 26px;
+    height: 26px;
+    margin-right: 9px;
+}
+
+.layout-header-navbar .navbar-nav .nav-link,
+.layout-header-navbar .dropdown-item {
+    color: #394465;
+    font-size: .94rem;
+    font-weight: 500;
+    border-radius: 9px;
+}
+
+.layout-header-navbar .nav-link:hover,
+.layout-header-navbar .nav-link.show,
+.layout-header-navbar .dropdown-item:hover {
+    color: var(--accent);
+    background: var(--menu-hover-color);
+}
+
+.layout-header-navbar .dropdown-menu {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 12px 30px #1a25511a;
+}
+
+.layout-header-navbar .dropdown-item {
+    padding: .6rem .8rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.layout-header-navbar select,
+#lesson-deck {
+    background: white;
+    color: var(--ink);
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    max-width: 100%;
 }
 
 .site-main {
-    padding: 0px;
+    padding: 0 clamp(4px, 1vw, 16px) 2rem;
 }
 
-@media (max-width: 575.98px) {
-    .site-body {
-        padding: 1px;
-    }
-
-    .site-main {
-        margin-bottom: 5px;
-    }
-
-    .layout-header {
-        margin-bottom: 5px;
-        height: 45px;
-        align-items: start;
-    }
-
-    .layout-header-navbar {
-        padding: 0px;
-        width: 100%;
-    }
-
-    .navbar-container {
-        width: 200px;
-        align-content: start;
-        align-items: start;
-    }
-
-    .layout-header-navbar ul {
-        border-style: solid;
-        border-color: lightgray;
-        border-width: 1px;
-    }
-}
-
-@media (min-width: 575.99px) and (max-width: 978px) {
-    .site-body {
-        padding: 5px;
-    }
-
-    .site-main {
-        margin-bottom: 10px;
-    }
-
-    .layout-header {
-        margin-bottom: 20px;
-        height: 50px;
-    }
-
-    .right-part-ul {
+@media (min-width: 1200px) {
+    .layout-header-navbar .navbar-nav {
         align-items: center;
+        gap: .35rem;
     }
 }
 
-@media (min-width: 979px) {
-    .site-body {
-        padding: 10px;
+@media (max-width: 1199.98px) {
+    .layout-header-navbar .navbar-toggler {
+        order: 1;
     }
 
-    .site-main {
-        margin-bottom: 20px;
+    .navbar-part {
+        order: 2;
     }
 
-    .layout-header {
-        margin-bottom: 30px;
-        height: 55px;
+    .layout-header-navbar .nav-link {
+        padding: .65rem;
     }
 
-    .right-part-ul {
-        align-items: center;
+    .close-navbar-toggler:not(.collapsed) {
+        position: fixed;
+        inset: 0;
+        background: #19244755;
+        z-index: var(--z-index-menu);
+    }
+
+    .layout-header-navbar:has(.navbar-toggler[aria-expanded="true"]) {
+        background: white;
+        z-index: var(--z-index-menu);
     }
 }

@@ -9,7 +9,7 @@
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersions
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -52,24 +52,24 @@
 </head>
 <body class="site-body">
     <header class="layout-header">
-        <a class="close-navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="Toggle navigation"></a>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light layout-header-navbar">
-            <div class="container navbar-container">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="Toggle navigation">
+        <a class="close-navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="@Localizer["NavigationMenu"]"></a>
+        <nav class="navbar navbar-expand-xl navbar-toggleable-sm navbar-light layout-header-navbar">
+            <div class="container-fluid navbar-container">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="@Localizer["NavigationMenu"]">
                     <i class="fas fa-bars"></i>
                 </button>
                 <a class="navbar-brand navbar-memcheck-link" asp-page="/Index"><i class="mnesios-logo-tiny"></i>Mnesios</a>
                 <div id="Collapsable" class="collapse navbar-collapse navbar-part">
                     <ul class="navbar-nav mr-auto">
                         <li id="Learn" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="LearnDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-graduation-cap"></i>&nbsp;@Localizer["Learn"]</a>
+                            <a class="nav-link dropdown-toggle" href="#" id="LearnDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@Localizer["Learn"]</a>
                             <div class="dropdown-menu" aria-labelledby="LearnDropdown">
                                 <a class="dropdown-item" href="/Learn/Index?LearnMode=Unknown"><i class="fa-solid fa-chalkboard-user"></i>&nbsp;@Localizer["Unknown"]</a>
                                 <a class="dropdown-item" href="/Learn/Index?LearnMode=Expired"><i class="fas fa-repeat"></i>&nbsp;@Localizer["Expired"]</a>
                             </div>
                         </li>
                         <li id="Decks" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="DecksDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-inbox"></i>&nbsp;@Localizer["Decks"]</a>
+                            <a class="nav-link dropdown-toggle" href="#" id="DecksDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@Localizer["Decks"]</a>
                             <div class="dropdown-menu" aria-labelledby="DecksDropdown">
                                 <a class="dropdown-item" href="/Decks/Index"><i class="fa-solid fa-window-restore"></i>&nbsp;@Localizer["Browse"]</a>
                                 <a class="dropdown-item" href="/Decks/Create"><i class="fas fa-plus"></i>&nbsp;@Localizer["Create"]</a>
@@ -78,32 +78,31 @@
                             </div>
                         </li>
                         <li id="Cards" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="CardDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-address-card"></i>&nbsp;@Localizer["Cards"]</a>
+                            <a class="nav-link dropdown-toggle" href="#" id="CardDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@Localizer["Cards"]</a>
                             <div class="dropdown-menu" aria-labelledby="CardDropdown">
                                 <a class="dropdown-item" href="/Search/Index"><i class="fas fa-search"></i>&nbsp;@Localizer["Browse"]</a>
                                 <a class="dropdown-item" href="/Authoring/Index"><i class="fas fa-plus"></i>&nbsp;@Localizer["Create"]</a>
                             </div>
                         </li>
                         <li id="Media" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="CardDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-image"></i>&nbsp;@Localizer["Media"]</a>
-                            <div class="dropdown-menu" aria-labelledby="CardDropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="MediaDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@Localizer["Media"]</a>
+                            <div class="dropdown-menu" aria-labelledby="MediaDropdown">
                                 <a class="dropdown-item" href="/Media/Index"><i class="fas fa-search"></i>&nbsp;@Localizer["BrowseImages"]</a>
                                 <a class="dropdown-item" href="/Media/Upload"><i class="fas fa-plus"></i>&nbsp;@Localizer["CreateImage"]</a>
                             </div>
                         </li>
                         <li id="Tags" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="TagDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-tags"></i>&nbsp;@Localizer["Tags"]</a>
+                            <a class="nav-link dropdown-toggle" href="#" id="TagDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">@Localizer["Tags"]</a>
                             <div class="dropdown-menu" aria-labelledby="TagDropdown">
                                 <a class="dropdown-item" href="/Tags/Index"><i class="fas fa-search"></i>&nbsp;@Localizer["Browse"]</a>
                                 <a class="dropdown-item" href="/Tags/Authoring"><i class="fas fa-plus"></i>&nbsp;@Localizer["Create"]</a>
                             </div>
                         </li>
                     </ul>
-                </div>
-                <div id="Collapsable" class="navbar-collapse collapse navbar-part">
+
                     <ul class="navbar-nav ms-auto right-part-ul">
                         <li id="User" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle " href="#" id="UserDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <a class="nav-link dropdown-toggle " href="#" aria-label="@Localizer["AccountMenu"]" id="UserDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 @if (SignInManager.IsSignedIn(User))
                                 {
                                     <i class="fas fa-user"></i>
@@ -113,7 +112,7 @@
                                     <i class="fas fa-user-times"></i>
                                 }
                             </a>
-                            <div class="dropdown-menu my-2 my-lg-0" aria-labelledby="UserDropdown">
+                            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="UserDropdown">
                                 @if (SignInManager.IsSignedIn(User) && User.Identity != null)
                                 {
                                     <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">@User.Identity.Name</a>
@@ -121,7 +120,7 @@
                                     @if (User.IsInRole(IRoleChecker.AdminRoleName))
                                     {
                                         <a class="dropdown-item" asp-page="/Admin/Index">@Localizer["Admin"]</a>
-                                        <button class="dropdown-item" type="button" data-bs-toggle="collapse" data-bs-target="#DebugInfo" aria-controls="DebugInfo" aria-expanded="false" aria-label="Toggle navigation">
+                                        <button class="dropdown-item" type="button" data-bs-toggle="collapse" data-bs-target="#DebugInfo" aria-controls="DebugInfo" aria-expanded="false" aria-label="@Localizer["NavigationMenu"]">
                                             <i class="fas fa-bug debug-toggler"></i>
                                         </button>
                                     }
@@ -135,11 +134,11 @@
                             </div>
                         </li>
                         <li id="Doc" class="nav-item dropdown">
-                            <a class="nav-link dropdown-item" href=@("https://userdoc.mnesios.com" + ViewData["HelpPage"]) target="_blank">@Localizer["Documentation"]</a>
+                            <a class="nav-link" aria-label="@Localizer["HelpMenu"]" href=@("https://userdoc.mnesios.com" + ViewData["HelpPage"]) target="_blank"><i class="far fa-circle-question"></i></a>
                         </li>
                         <li id="Language" class="nav-item">
                             <div id="SelectLanguageDiv">
-                                <select class="nav-item" v-model="activeLanguage" style="border-radius: 10px;width:auto">
+                                <select class="nav-item" v-model="activeLanguage" aria-label="@Localizer["LanguageMenu"]">
                                     <option v-for="language in availableLanguages">
                                         {{language}}
                                     </option>

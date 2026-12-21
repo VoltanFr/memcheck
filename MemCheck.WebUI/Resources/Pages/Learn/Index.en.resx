@@ -408,4 +408,79 @@
   <data name="RatingSaved" xml:space="preserve">
     <value>Rating saved</value>
   </data>
+  <data name="FocusMode" xml:space="preserve">
+    <value>Focus mode</value>
+  </data>
+  <data name="Recall" xml:space="preserve">
+    <value>Think</value>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Sketch" xml:space="preserve">
+    <value>Sketch</value>
+  </data>
+  <data name="Draft" xml:space="preserve">
+    <value>Your answer</value>
+  </data>
+  <data name="DraftPlaceholder" xml:space="preserve">
+    <value>Write from memory…</value>
+  </data>
+  <data name="DraftPrivacy" xml:space="preserve">
+    <value>This draft stays on your device and clears on the next card.</value>
+  </data>
+  <data name="UndoStroke" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="ClearSketch" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="QuestionLabel" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="AnswerLabel" xml:space="preserve">
+    <value>Solution</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Reveal answer</value>
+  </data>
+  <data name="SpaceKey" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="CardTools" xml:space="preserve">
+    <value>Card tools</value>
+  </data>
+  <data name="Remembered" xml:space="preserve">
+    <value>Recalled</value>
+  </data>
+  <data name="Missed" xml:space="preserve">
+    <value>To revisit</value>
+  </data>
+  <data name="Remaining" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Session complete</value>
+  </data>
+  <data name="RetryTitle" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="RetryText" xml:space="preserve">
+    <value>Try the last five cards you missed. This practice won’t change your review schedule.</value>
+  </data>
+  <data name="RetryNext" xml:space="preserve">
+    <value>Next question</value>
+  </data>
+  <data name="RetryDone" xml:space="preserve">
+    <value>Finish practice</value>
+  </data>
+  <data name="RecentAnswers" xml:space="preserve">
+    <value>Last ten answers</value>
+  </data>
+  <data name="DemoNotice" xml:space="preserve">
+    <value>Demo · Your answers are not saved.</value>
+  </data>
+  <data name="SessionCount" xml:space="preserve">
+    <value>Answers</value>
+  </data>
 </root>

@@ -1,11 +1,11 @@
 ﻿:root {
-    --header-color: snow;
-    --menu-hover-color: lightpink;
-    --input-area-background-color: snow;
-    --input-area-border-color: darkgray;
-    --input-field-border-color: darkgray;
+    --header-color: white;
+    --menu-hover-color: #eeefff;
+    --input-area-background-color: #fff;
+    --input-area-border-color: #cbd2e4;
+    --input-field-border-color: #cbd2e4;
     --input-field-background-color: white;
-    --table-dark-row: lightgray;
+    --table-dark-row: #eef1fa;
     --table-light-row: white;
     --table-row-hover: var(--menu-hover-color);
 }
@@ -115,7 +115,7 @@
     font-weight: bold;
     text-align: left;
     vertical-align: middle;
-    background-color: darkgray;
+    background-color: #535e83;
     color: white;
 }
 
@@ -267,15 +267,15 @@
     font-size: 75%;
     line-height: 1;
     text-align: left;
-    background-color: darkgray;
+    background-color: #535e83;
     color: white;
 }
 
 .memcheck-input-div-container {
     background-color: white;
     border-width: 2px;
-    border-style: double;
-    border-color: black;
+    border-style: solid;
+    border-color: var(--line);
     padding: 1px;
     border-radius: 4px;
 }
@@ -290,7 +290,7 @@
     font-size: 75%;
     line-height: 1;
     text-align: left;
-    background-color: darkslategrey;
+    background-color: #283561;
     color: white;
 }
 
@@ -306,7 +306,9 @@
     }
 
 .mnesios-page-title {
-    background-color: WhiteSmoke;
+    background-color: #e8ecfa;
+    color: var(--ink);
+    border-radius: 10px;
     font-weight: bold;
 }
 
