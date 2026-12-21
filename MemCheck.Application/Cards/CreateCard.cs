@@ -84,10 +84,10 @@ public sealed class CreateCard : RequestRunner<CreateCard.Request, CreateCard.Re
         public Request(Guid versionCreatorId, string frontSide, string backSide, string additionalInfo, string references, Guid languageId, IEnumerable<Guid> tags, IEnumerable<Guid> usersWithVisibility, string versionDescription)
         {
             VersionCreatorId = versionCreatorId;
-            FrontSide = frontSide.Trim();
-            BackSide = backSide.Trim();
-            AdditionalInfo = additionalInfo.Trim();
-            References = references.Trim();
+            FrontSide = CardText.Normalize(frontSide);
+            BackSide = CardText.Normalize(backSide);
+            AdditionalInfo = CardText.Normalize(additionalInfo);
+            References = CardText.Normalize(references);
             LanguageId = languageId;
             Tags = tags;
             UsersWithVisibility = usersWithVisibility;
