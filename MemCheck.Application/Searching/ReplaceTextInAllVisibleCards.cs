@@ -71,12 +71,11 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
     #region Request and result classes
-    public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription) : IRequest
+    public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
     {
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        private int MaxModifiedCardCount { get; init; } = int.MaxValue;
         /// <summary>
         /// Excludes cards whose front would be too short after replacement, then limits the batch
         /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
@@ -92,9 +91,9 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 .ThenBy(card => card.Id)
                 .Take(MaxModifiedCardCount);
         }
-        public static Request ForEllipses(Guid userId)
+        public static Request ForEllipses(Guid userId, int maxModifiedCardCount)
         {
-            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis") { MaxModifiedCardCount = 100 };
+            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount);
         }
         public async Task CheckValidityAsync(CallContext callContext)
         {
