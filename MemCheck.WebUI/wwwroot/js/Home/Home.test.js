@@ -35,3 +35,11 @@ test('filters demo topics ignoring case and surrounding spaces', () => {
     state.query = '';
     expect(home.computed.topics.call(state)).toEqual(recommendedTagsForDemo);
 });
+
+test('only bypasses the deck list for a single deck', () => {
+    const onlyDeck = userDecks => home.computed.onlyDeck.call({ allData: { userDecks } });
+    expect(onlyDeck([due])).toBe(due);
+    expect(onlyDeck([complete])).toBe(complete);
+    expect(onlyDeck([fresh, due])).toBeNull();
+    expect(onlyDeck([])).toBeNull();
+});

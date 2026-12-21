@@ -333,4 +333,10 @@
   <data name="PublicCards" xml:space="preserve">
     <value>Browse all public cards</value>
   </data>
+  <data name="Session" xml:space="preserve">
+    <value>Your study session</value>
+  </data>
+  <data name="AddFirst" xml:space="preserve">
+    <value>Add your first cards</value>
+  </data>
 </root>

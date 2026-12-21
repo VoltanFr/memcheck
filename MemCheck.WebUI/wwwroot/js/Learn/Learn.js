@@ -53,7 +53,18 @@ const learnApp = Vue.createApp({
             pendingNotificationRegistrations: [],  // {cardId: Guid, notify: bool}
             currentNotificationRegistrationPromise: null, // promise
             downloadedCards: [], // LearnController.GetCardsCardViewModel, to which we add an `images` field: in method `downloadCardsIfNeeded`, this field is setup as a list of object with a single field `name`. Each image is later completed (methods `spawnDownloadImageBlob` and `spawnDownloadImageDetails`). We use `cardIsReady`, to know if all the info has been downloaded for each image of a card.
-            remainingCardsInLesson: 0,
+            remainingCardsInLesson: null,
+            mode: 'think',
+            draft: '',
+            strokes: [],
+            pen: null,
+            remembered: 0,
+            missed: 0,
+            recentAnswers: [],
+            missedCards: [],
+            practiceIndex: -1,
+            practiceRevealed: false,
+            demoSeen: [],
             cardDownloadOperation: null,
             currentImageLoadingPromise: null,
             currentImageDetailsLoadingPromise: null,
@@ -65,6 +76,24 @@ const learnApp = Vue.createApp({
             reachedMaxCountOfCardsForDemo: false,
         };
     },
+    computed: {
+        answerCount() {
+            return this.remembered + this.missed;
+        },
+        practiceCard() {
+            return this.missedCards[this.practiceIndex];
+        },
+        hasDraft() {
+            return (this.mode === 'write' && !!this.draft.trim()) || (this.mode === 'draw' && this.strokes.length > 0);
+        },
+        // Cache Markdown while the learner types or draws.
+        frontHtml() {
+            return this.currentCardFrontSide();
+        },
+        backHtml() {
+            return this.currentCardBackSide();
+        },
+    },
     beforeCreate() {
         this.dateTime = dateTime;
         this.dateTimeWithTime = dateTimeWithTime;
@@ -73,6 +102,7 @@ const learnApp = Vue.createApp({
         try {
             window.addEventListener('beforeunload', this.onBeforeUnload);
             window.addEventListener('popstate', this.onPopState);
+            window.addEventListener('keydown', this.onStudyKey);
             this.getLearnModeFromPageParameter();
             await this.getUserDecks();
             this.downloadCardsIfNeeded();
@@ -84,9 +114,11 @@ const learnApp = Vue.createApp({
             this.mountFinished = true;
         }
     },
-    beforeDestroy() {
-        document.removeEventListener('popstate', this.onPopState);
-        document.removeEventListener('beforeunload', this.onBeforeUnload);
+    beforeUnmount() {
+        window.removeEventListener('keydown', this.onStudyKey);
+        document.getElementById('LearnMainDiv').removeEventListener('click', this.showImageFull);
+        window.removeEventListener('popstate', this.onPopState);
+        window.removeEventListener('beforeunload', this.onBeforeUnload);
     },
     methods: {
         getLearnModeFromPageParameter() {
@@ -137,6 +169,9 @@ const learnApp = Vue.createApp({
                 });
         },
         getCard() {
+            this.draft = '';
+            this.strokes = [];
+            this.pen = null;
             this.backSideVisible = false;
             this.currentCard = this.downloadedCards.find(card => this.cardIsReady(card));
             this.downloadedCards = this.downloadedCards.filter(card => card !== this.currentCard);
@@ -150,20 +185,80 @@ const learnApp = Vue.createApp({
             if (this.activeDeck)
                 window.location.href = `/Decks/Settings?DeckId=${this.activeDeck.deckId}`;
         },
+        changeMode(mode) {
+            this.mode = mode;
+            this.$nextTick(() => (this.$refs.draft || this.$refs.question)?.focus({ preventScroll: true }));
+        },
+        onStudyKey(event) {
+            if (!this.currentCard || this.currentFullScreenImage || this.userQuitAttemptDisplay || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                return;
+            if (this.showInfoPopover || this.showVisibilityPopover || this.heapInfoPopover || this.showMoveToHeapMenuPopover)
+                return;
+            if (event.target !== document.body && event.target !== this.$refs.question && event.target !== this.$refs.answer)
+                return;
+            if (!this.backSideVisible && event.key === ' ') {
+                event.preventDefault();
+                if (!event.repeat)
+                    this.showBackSide();
+            }
+            else if (this.backSideVisible && !event.repeat && (event.key === '1' || event.key === '2'))
+                this.grade(event.key === '2');
+        },
+        startStroke(event) {
+            if (this.backSideVisible || this.pen !== null || event.button !== 0)
+                return;
+            this.pen = event.pointerId;
+            event.currentTarget.setPointerCapture(this.pen);
+            this.strokes.push('');
+            this.extendStroke(event);
+        },
+        extendStroke(event) {
+            if (this.pen !== event.pointerId || this.backSideVisible)
+                return;
+            const svg = event.currentTarget;
+            const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+            const point = `${Math.round(x)} ${Math.round(y)}`;
+            const i = this.strokes.length - 1;
+            this.strokes[i] += this.strokes[i] ? ` L${point}` : `M${point} l0 0`;
+        },
         showBackSide() {
+            this.pen = null;
             this.backSideVisible = true;
+            this.$nextTick(() => this.$refs.answer?.focus());
         },
-        knew() {
-            this.pendingMoveOperations.push({ deckId: this.activeDeck.deckId, cardId: this.currentCard.cardId, targetHeap: this.currentCard.heapId + 1, manualMove: false, nbAttempts: 0 });
+        grade(known) {
+            if (!this.currentCard || !this.backSideVisible || (!this.activeDeck && !this.demoMode()))
+                return;
+
+            const { cardId, heapId } = this.currentCard;
             if (this.demoMode())
-                toast(localized.OnKnewToastMessage, localized.OnKnewToastTitle, true, 10000);
+                this.demoSeen.push(cardId);
+            else
+                this.pendingMoveOperations.push({ deckId: this.activeDeck.deckId, cardId, targetHeap: known ? heapId + 1 : 0, manualMove: false, nbAttempts: 0 });
+
+            this.recentAnswers = [...this.recentAnswers.slice(-9), known];
+            if (known)
+                this.remembered++;
+            else {
+                this.missed++;
+                // Keep a short, in-memory practice set separate from scheduled reviews.
+                const otherCards = this.missedCards.filter(card => card.cardId !== cardId);
+                this.missedCards = [...otherCards.slice(-4), this.currentCard];
+            }
             this.getCard();
+            if (this.demoMode())
+                this.updateRemainingCardsInLesson();
+            this.$nextTick(() => {
+                const question = this.$refs.question;
+                if (question) {
+                    (this.$refs.draft || question).focus({ preventScroll: true });
+                    if (question.getBoundingClientRect().top < 0)
+                        question.scrollIntoView({ block: 'center' });
+                }
+            });
         },
-        forgot() {
-            this.pendingMoveOperations.push({ deckId: this.activeDeck.deckId, cardId: this.currentCard.cardId, targetHeap: 0, manualMove: false, nbAttempts: 0 });
-            if (this.demoMode())
-                toast(localized.OnDidNotKnowToastMessage, localized.OnDidNotKnowToastTitle, true, 10000);
-            this.getCard();
+        practiceHtml(text) {
+            return convertMarkdown(text, this.practiceCard.isInFrench, this.practiceCard.images);
         },
         editUrl() {
             return `/Authoring?CardId=${this.currentCard.cardId}&ReturnAddress=${window.location}`;
@@ -271,24 +366,17 @@ const learnApp = Vue.createApp({
             }
         },
         showImageFull(event) {
-            const image = clickedMarkdownImage(event, this.currentCard?.images);
+            const image = clickedMarkdownImage(event, (this.currentCard || this.practiceCard)?.images);
             if (!image)
                 return;
             this.currentFullScreenImage = image;
             history.pushState('ShowingImageDetails', 'BackToCard');
         },
         handlePendingMoveOperations() {
+            if (this.demoMode())
+                return;
             if (!this.currentMovePromise && this.pendingMoveOperations.length > 0) {
                 this.currentMovingCard = this.pendingMoveOperations.shift();
-
-                if (this.demoMode()) {
-                    this.currentMovingCard = null;
-                    if (this.timeToExitPage())
-                        window.location.href = '/';
-                    else
-                        this.updateRemainingCardsInLesson();
-                    return;
-                }
 
                 const url = `/Learn/MoveCardToHeap/${this.currentMovingCard.deckId}/${this.currentMovingCard.cardId}/${this.currentMovingCard.targetHeap}/${this.currentMovingCard.manualMove}`;
                 const timeOut = Math.min(60000, (this.currentMovingCard.nbAttempts + 1) * 1000);
@@ -297,10 +385,7 @@ const learnApp = Vue.createApp({
                     .then(() => {
                         this.currentMovePromise = null;
                         this.currentMovingCard = null;
-                        if (this.timeToExitPage())
-                            window.location.href = '/';
-                        else
-                            this.updateRemainingCardsInLesson();
+                        this.updateRemainingCardsInLesson();
                     })
                     .catch(() => {
                         sleep(1000).then(() => {
@@ -318,7 +403,7 @@ const learnApp = Vue.createApp({
             if (this.currentCard)
                 result.push(this.currentCard.cardId);
             result = result.concat(this.pendingMoveOperations.map(pendingMoveOperation => pendingMoveOperation.cardId));
-            return result;
+            return result.concat(this.demoSeen);
         },
         downloadCardsIfNeeded() {
             if (this.demoMode() && this.reachedMaxCountOfCardsForDemo) {
@@ -339,11 +424,7 @@ const learnApp = Vue.createApp({
 
                 this.cardDownloadOperation = axios.post('/Learn/GetCards', query)
                     .then(result => {
-                        if (result.data.cards.length === 0) {
-                            if (this.timeToExitPage())
-                                window.location.href = '/';
-                            this.lastDownloadIsEmpty = true;
-                        }
+                        this.lastDownloadIsEmpty = result.data.cards.length === 0;
 
                         result.data.cards.forEach(downloadedCard => {
                             // We don't discover images in card text on server side because we want the same code to be used at card authoring time
@@ -356,6 +437,8 @@ const learnApp = Vue.createApp({
                         });
 
                         this.cardDownloadOperation = null;
+                        if (this.mountFinished && !this.currentCard && this.downloadedCards.some(card => this.cardIsReady(card)))
+                            this.getCard();
                         this.updateRemainingCardsInLesson();
                     })
                     .catch(() => {
@@ -419,13 +502,6 @@ const learnApp = Vue.createApp({
         enqueueRatingUpload(rating) {
             this.pendingRatingOperations.push({ cardId: this.currentCard.cardId, rating, nbAttempts: 0 });
         },
-        timeToExitPage() {
-            let result = !this.currentCard;
-            result = result && this.downloadedCards.length === 0;
-            result = result && this.lastDownloadIsEmpty;
-            result = result && this.canExitPageSafely();
-            return result;
-        },
         canExitPageSafely() {
             let result = this.pendingMoveOperations.length === 0;
             result = result && !this.currentMovePromise;
@@ -439,11 +515,8 @@ const learnApp = Vue.createApp({
             if (!this.currentRatingPromise && this.pendingRatingOperations.length > 0) {
                 const ratingOperation = this.pendingRatingOperations.shift();
 
-                if (this.demoMode()) {
-                    if (this.timeToExitPage())
-                        window.location.href = '/';
+                if (this.demoMode())
                     return;
-                }
 
                 const url = `/Learn/SetCardRating/${ratingOperation.cardId}/${ratingOperation.rating}`;
                 const timeOut = Math.min(60000, (ratingOperation.nbAttempts + 1) * 1000);
@@ -451,9 +524,7 @@ const learnApp = Vue.createApp({
                 this.currentRatingPromise = pachAxios(url, timeOut)
                     .then(() => {
                         this.currentRatingPromise = null;
-                        if (this.timeToExitPage())
-                            window.location.href = '/';
-                        else if (this.currentCard?.cardId === ratingOperation.cardId && this.currentCard.currentUserRating === ratingOperation.rating)
+                        if (this.currentCard?.cardId === ratingOperation.cardId && this.currentCard.currentUserRating === ratingOperation.rating)
                             toast(`${ratingOperation.rating}/5`, localized.RatingSaved, true);
                     }, () => {
                         sleep(1000).then(() => {
@@ -493,8 +564,6 @@ const learnApp = Vue.createApp({
                 this.currentNotificationRegistrationPromise = axios.patch(`/Learn/SetCardNotificationRegistration/${operation.cardId}/${operation.notify}`)
                     .then(() => {
                         this.currentNotificationRegistrationPromise = null;
-                        if (this.timeToExitPage())
-                            window.location.href = '/';
                     })
                     .catch(() => {
                         sleep(1000).then(() => {
@@ -512,7 +581,7 @@ const learnApp = Vue.createApp({
         },
         updateRemainingCardsInLesson() {
             if (!this.activeDeck) {
-                this.remainingCardsInLesson = this.downloadedCards.length;
+                this.remainingCardsInLesson = this.downloadedCards.length + (this.currentCard ? 1 : 0);
                 return;
             }
             const query = {
@@ -590,7 +659,7 @@ const learnApp = Vue.createApp({
         },
         downloadedCards: {
             handler: function downloadedCardsHandler() {
-                if (this.demoMode() && this.downloadedCards.length >= maxCountOfCardsForDemo)
+                if (this.demoMode() && this.downloadedCards.length + this.demoSeen.length + (this.currentCard ? 1 : 0) >= maxCountOfCardsForDemo)
                     this.reachedMaxCountOfCardsForDemo = true;
                 this.downloadCardsIfNeeded();
                 this.downloadImagesIfNeeded();

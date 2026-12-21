@@ -20,6 +20,9 @@ const app = Vue.createApp({
         this.isValidDateTime = isValidDateTime;
     },
     computed: {
+        onlyDeck() {
+            return this.allData.userDecks.length === 1 ? this.allData.userDecks[0] : null;
+        },
         suggestion() {
             const decks = this.allData.userDecks;
             return decks.find(deck => deck.expiredCardCount) || decks.find(deck => deck.unknownCardCount);

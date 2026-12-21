@@ -412,4 +412,76 @@ Quitter la page dans ces conditions pourrait vous faire perdre des informations 
   <data name="FocusMode" xml:space="preserve">
     <value>Mode concentration</value>
   </data>
+  <data name="Recall" xml:space="preserve">
+    <value>De tête</value>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>Écrire</value>
+  </data>
+  <data name="Sketch" xml:space="preserve">
+    <value>Dessiner</value>
+  </data>
+  <data name="Draft" xml:space="preserve">
+    <value>Votre réponse</value>
+  </data>
+  <data name="DraftPlaceholder" xml:space="preserve">
+    <value>Écrivez de mémoire…</value>
+  </data>
+  <data name="DraftPrivacy" xml:space="preserve">
+    <value>Ce brouillon reste sur votre appareil et s’efface à la carte suivante.</value>
+  </data>
+  <data name="UndoStroke" xml:space="preserve">
+    <value>Annuler le trait</value>
+  </data>
+  <data name="ClearSketch" xml:space="preserve">
+    <value>Effacer</value>
+  </data>
+  <data name="QuestionLabel" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="AnswerLabel" xml:space="preserve">
+    <value>Solution</value>
+  </data>
+  <data name="Reveal" xml:space="preserve">
+    <value>Voir la réponse</value>
+  </data>
+  <data name="SpaceKey" xml:space="preserve">
+    <value>Espace</value>
+  </data>
+  <data name="CardTools" xml:space="preserve">
+    <value>Outils de la carte</value>
+  </data>
+  <data name="Remembered" xml:space="preserve">
+    <value>Retenues</value>
+  </data>
+  <data name="Missed" xml:space="preserve">
+    <value>À revoir</value>
+  </data>
+  <data name="Remaining" xml:space="preserve">
+    <value>Restantes</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Séance terminée</value>
+  </data>
+  <data name="RetryTitle" xml:space="preserve">
+    <value>Deuxième chance</value>
+  </data>
+  <data name="RetryText" xml:space="preserve">
+    <value>Reprenez les cartes oubliées, jusqu’aux cinq dernières. Vos dates de révision restent inchangées.</value>
+  </data>
+  <data name="RetryNext" xml:space="preserve">
+    <value>Question suivante</value>
+  </data>
+  <data name="RetryDone" xml:space="preserve">
+    <value>Terminer l’exercice</value>
+  </data>
+  <data name="RecentAnswers" xml:space="preserve">
+    <value>Dix dernières réponses</value>
+  </data>
+  <data name="DemoNotice" xml:space="preserve">
+    <value>Démo · Vos réponses ne sont pas enregistrées.</value>
+  </data>
+  <data name="SessionCount" xml:space="preserve">
+    <value>Réponses</value>
+  </data>
 </root>

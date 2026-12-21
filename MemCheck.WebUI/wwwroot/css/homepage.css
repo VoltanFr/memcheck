@@ -290,3 +290,14 @@ button.flashcard:hover, .flashcard[aria-pressed="true"] {
         transition: none;
     }
 }
+
+.solo-session img {
+    width: min(100%, 265px);
+    justify-self: center;
+}
+
+@media (max-width: 760px) {
+    .solo-session img {
+        display: none;
+    }
+}

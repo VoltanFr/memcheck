@@ -15,7 +15,25 @@
         <p class="wait-message">@Localizer["PleaseWaitForMount"]</p>
     </div>
     <div v-else>
-        <section class="study-hero" v-bind:class="{ dashboard: allData.userName }">
+        <section v-if="onlyDeck" class="study-hero solo-session">
+            <div class="hero-copy">
+                <a class="eyebrow" href="/Identity/Account/Manage">{{allData.userName}}</a>
+                <h1 v-if="suggestion">@Localizer["Session"]</h1>
+                <h1 v-else-if="onlyDeck.cardCount">@Localizer["CaughtUp"]</h1>
+                <h1 v-else>@Localizer["AddFirst"]</h1>
+                <div v-if="suggestion" class="actions">
+                    <a v-if="onlyDeck.expiredCardCount" class="action" v-bind:href="lessonUrl(onlyDeck, 'Expired')">@Localizer["Review"] · {{onlyDeck.expiredCardCount}} →</a>
+                    <a v-if="onlyDeck.unknownCardCount" v-bind:class="{ action: !onlyDeck.expiredCardCount }" v-bind:href="lessonUrl(onlyDeck, 'Unknown')">@Localizer["LearnNew"] · {{onlyDeck.unknownCardCount}} →</a>
+                </div>
+                <div v-else class="actions">
+                    <a class="action" href="/Search/Index">@Localizer["FindCards"] →</a>
+                    <a href="/Authoring/Index">@Localizer["WriteCards"]</a>
+                </div>
+                <p v-if="!onlyDeck.expiredCardCount && isValidDateTime(onlyDeck.nextExpiryUTCDate)" class="mt-4 mb-0">@Localizer["NextReview"] {{dateTime(onlyDeck.nextExpiryUTCDate)}}</p>
+            </div>
+            <img src="~/img/saturn.svg" alt="" />
+        </section>
+        <section v-else class="study-hero" v-bind:class="{ dashboard: allData.userName }">
             <div v-if="allData.userName" class="hero-copy">
                 <a class="eyebrow" href="/Identity/Account/Manage">{{allData.userName}}</a>
                 <template v-if="suggestion">
@@ -55,7 +73,7 @@
             </div>
         </section>
 
-        <section v-if="allData.userName">
+        <section v-if="allData.userName && !onlyDeck">
             <div class="section-heading">
                 <h2>@Localizer["DeckList"]</h2>
                 <a href="/Decks/Create">+ @Localizer["NewDeck"]</a>
@@ -85,7 +103,7 @@
             </div>
             <footer>@Localizer["Updated"] {{dateTime(allData.dataUTCDate)}}</footer>
         </section>
-        <section v-else>
+        <section v-else-if="!allData.userName">
             <div class="section-heading">
                 <h2>@Localizer["Explore"]</h2>
                 <input v-if="allData.recommendedTagsForDemo.length" type="search" v-model="query" placeholder="@Localizer["FindTopic"]" aria-label="@Localizer["FindTopic"]" />

@@ -41,35 +41,100 @@
             <big-size-image v-bind:image="currentFullScreenImage" v-bind:labellocalizer="bigSizeImageLabelsLocalizer()" v-on:close="closeFullScreenImage()" />
         </div>
         <div id="NormalMode" v-bind:class="{ focused: focusMode }" v-else>
-            <div id="Deck choice" class="table-responsive" v-if="offerDeckChoice() && !focusMode">
-                <table class="table table-responsive" width="100%">
-                    <tbody>
-                        <tr id="Deck choice">
-                            <th><label for="lesson-deck">@Localizer["Deck"]</label></th>
-                            <td>
-                                <select id="lesson-deck" v-bind:value="activeDeck ? activeDeck.deckId : ''" v-on:change="chooseDeck($event.target.value)">
-                                    <option disabled value="">@Localizer["Deck"]</option>
-                                    <option v-for="deck in userDecks" v-bind:value="deck.deckId">{{deck.description}}</option>
-                                </select>
-                                <button v-if="activeDeck" class="toolbar-button-circle toolbar-button" data-bs-toggle="tooltip" data-placement="top" title=@Localizer["DeckSettings"] v-on:click="openDeckSettingsPage()"><i class="fas fa-pen"></i></button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="lesson-heading" v-if="currentCard || (offerDeckChoice() && !focusMode)">
+                <h1 v-if="learningUnknowns()">@Localizer["Learning"]</h1>
+                <h1 v-else-if="rehearsing()">@Localizer["Rehearsing"]</h1>
+                <span v-else>@Localizer["DemoNotice"]</span>
+                <template v-if="offerDeckChoice() && !focusMode">
+                    <select id="lesson-deck" aria-label="@Localizer["Deck"]" v-bind:value="activeDeck ? activeDeck.deckId : ''" v-on:change="chooseDeck($event.target.value)">
+                        <option disabled value="">@Localizer["Deck"]</option>
+                        <option v-for="deck in userDecks" v-bind:value="deck.deckId">{{deck.description}}</option>
+                    </select>
+                    <button v-if="activeDeck" class="toolbar-button-circle toolbar-button" aria-label="@Localizer["DeckSettings"]" v-on:click="openDeckSettingsPage()"><i class="fas fa-gear"></i></button>
+                </template>
+                <button v-if="currentCard" class="focus-switch" type="button" v-bind:aria-pressed="focusMode" v-on:click="focusMode = !focusMode">
+                    <i class="fas fa-expand"></i> @Localizer["FocusMode"]
+                </button>
             </div>
-            <div id="The card" class="card learning-card" v-if="currentCard">
-                <div class="lesson-heading">
-                    <div class="mnesios-page-title">
-                        <span v-if="learningUnknowns()"><i class="fa-solid fa-chalkboard-user"></i>&nbsp;@Localizer["Learning"]</span>
-                        <span v-if="rehearsing()"><i class="fas fa-repeat"></i>&nbsp;@Localizer["Rehearsing"]</span>
-                        <span v-if="demoMode()"><i class="fa-solid fa-eye"></i>&nbsp;@Localizer["Demo"]</span>
-                        <span class="mnesios-page-title-suffix">&nbsp;(@Localizer["BeforeInQueueCount"]{{remainingCardsInLesson}} <span v-if="remainingCardsInLesson > 1">@Localizer["AfterInQueueCountMoreThanOne"]</span><span v-else>@Localizer["AfterInQueueCountOne"]</span>)</span>
-                    </div>
-                    <button class="focus-switch" type="button" v-bind:aria-pressed="focusMode" v-on:click="focusMode = !focusMode">
-                        <i class="fas fa-expand"></i> @Localizer["FocusMode"]
-                    </button>
+            <div v-if="currentCard || answerCount" class="session-sky">
+                <div class="session-stats" aria-live="polite">
+                    <span><strong>{{remembered}}</strong>@Localizer["Remembered"]</span>
+                    <span><strong>{{missed}}</strong>@Localizer["Missed"]</span>
+                    <span v-if="currentCard"><strong>{{remainingCardsInLesson ?? '…'}}</strong>@Localizer["Remaining"]</span>
+                    <span v-else><strong>{{answerCount}}</strong>@Localizer["SessionCount"]</span>
                 </div>
-                <div v-show="!focusMode" class="small-buttons-div">
+                <svg viewBox="0 0 360 70" role="img" aria-label="@Localizer["RecentAnswers"]">
+                    <title>@Localizer["RecentAnswers"]</title>
+                    <polyline points="14,44 51,25 88,35 125,14 162,40 199,54 236,33 273,42 310,16 347,28" fill="none" stroke="#969ddd" stroke-dasharray="4 5"/>
+                    <g v-for="(y, i) in [44,25,35,14,40,54,33,42,16,28]" v-bind:transform="'translate(' + (14 + i * 37) + ' ' + y + ')'">
+                        <circle v-if="i >= recentAnswers.length" r="4" fill="#303769" stroke="#c2caff" stroke-width="2" />
+                        <path v-else-if="recentAnswers[i]" d="M0 -12 Q2 -2 12 0 Q2 2 0 12 Q-2 2 -12 0 Q-2 -2 0 -12" fill="#86f1cf" />
+                        <circle v-else r="6" fill="#ffb57d" />
+                    </g>
+                </svg>
+            </div>
+            <div class="learning-card" v-if="currentCard">
+                <article class="recall-sheet" v-bind:key="currentCard.cardId">
+                    <div class="side-label">@Localizer["QuestionLabel"] {{answerCount + 1}}</div>
+                    <div ref="question" tabindex="-1" class="question markdown-render markdown-body" v-html="frontHtml"></div>
+                    <div v-if="!backSideVisible" class="recall-modes" role="group" aria-label="@Localizer["Draft"]">
+                        <button v-bind:aria-pressed="mode === 'think'" v-on:click="changeMode('think')"><i class="fas fa-brain"></i> @Localizer["Recall"]</button>
+                        <button v-bind:aria-pressed="mode === 'write'" v-on:click="changeMode('write')"><i class="fas fa-keyboard"></i> @Localizer["Write"]</button>
+                        <button v-bind:aria-pressed="mode === 'draw'" v-on:click="changeMode('draw')"><i class="fas fa-pen"></i> @Localizer["Sketch"]</button>
+                    </div>
+                    <div class="comparison" v-bind:class="{ paired: backSideVisible && hasDraft }">
+                        <div class="draft" v-if="backSideVisible ? hasDraft : mode !== 'think'">
+                            <div v-if="backSideVisible" class="side-label">@Localizer["Draft"]</div>
+                            <template v-if="mode === 'write'">
+                                <p v-if="backSideVisible" class="draft-text">{{draft}}</p>
+                                <textarea v-else ref="draft" spellcheck="false" v-model="draft" autocomplete="off" rows="3" aria-label="@Localizer["Draft"]" placeholder="@Localizer["DraftPlaceholder"]" v-on:keydown.ctrl.enter.prevent="showBackSide"></textarea>
+                            </template>
+                            <template v-if="mode === 'draw'">
+                                <svg class="sketch" v-bind:class="{ editable: !backSideVisible }" viewBox="0 0 500 210" aria-label="@Localizer["Sketch"]"
+                                     v-on:pointerdown="startStroke" v-on:pointermove="extendStroke" v-on:lostpointercapture="pen = null">
+                                    <path v-for="line in strokes" v-bind:d="line" stroke="#393a9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                                </svg>
+                                <div v-if="!backSideVisible" class="sketch-tools">
+                                    <button v-on:click="strokes.pop()" v-bind:disabled="!strokes.length">@Localizer["UndoStroke"]</button>
+                                    <button v-on:click="strokes = []" v-bind:disabled="!strokes.length">@Localizer["ClearSketch"]</button>
+                                </div>
+                            </template>
+                            <small v-if="!backSideVisible">@Localizer["DraftPrivacy"]</small>
+                        </div>
+                        <div v-if="backSideVisible" class="solution" ref="answer" tabindex="-1">
+                            <div class="side-label">@Localizer["AnswerLabel"]</div>
+                            <div class="markdown-render markdown-body" v-html="backHtml"></div>
+                        </div>
+                    </div>
+                    <div class="learning-card-footer">
+                        <button v-if="!backSideVisible" class="reveal" v-on:click="showBackSide">@Localizer["Reveal"] <kbd v-if="mode === 'write'">Ctrl + ↵</kbd><kbd v-else>@Localizer["SpaceKey"]</kbd></button>
+                        <template v-else>
+                            <button class="again" v-on:click="grade(false)"><span v-if="learningUnknowns()">@Localizer["DidNotKnow"]</span><span v-else>@Localizer["Forgot"]</span> <kbd>1</kbd></button>
+                            <button class="known" v-on:click="grade(true)">@Localizer["Knew"] <kbd>2</kbd></button>
+                        </template>
+                    </div>
+                </article>
+                <div id="Additional info" v-if="backSideVisible && currentCardHasAdditionalSide()" class="memcheck-input-div">
+                    <div class="memcheck-input-div-header">
+                        <p>@Localizer["AdditionalInfo"]</p>
+                    </div>
+                    <div class="markdown-render markdown-body">
+                        <span v-html="currentCardAdditionalInfo()"></span>
+                    </div>
+                </div>
+                <div id="References" v-if="backSideVisible && currentCardHasReferences()" class="memcheck-input-div">
+                    <details>
+                        <summary class="memcheck-input-div-header">@Localizer["References"]</summary>
+                        <div class="markdown-render markdown-body">
+                            <span v-html="currentCardReferences()"></span>
+                        </div>
+                    </details>
+                </div>
+                <div id="Tags" v-if="!focusMode && currentCard.tags.length > 0" class="learning-card-tags">
+                    <tag-button v-for="tag in currentCard.tags" v-bind:name="tag"></tag-button>
+                </div>
+                <details class="card-tools" v-show="!focusMode">
+                    <summary>@Localizer["CardTools"]</summary>
                     <ul class="small-buttons-ul">
                         <li id="Edit button" style="padding-right:5px" v-if="showEditButton()">
                             <a v-bind:href="editUrl()" class="toolbar-button-circle toolbar-button"><i class="fas fa-pen toolbar-button-content"></i></a>
@@ -138,60 +203,32 @@
                             <i class="fas fa-clock"></i> {{dateTime(currentCard.lastLearnUtcTime)}}
                         </li>
                     </ul>
-                </div>
-                <div id="Front side" class="memcheck-input-div" v-if="currentCard">
-                    <div class="memcheck-input-div-header">
-                        <p>@Localizer["FrontSide"]</p>
-                    </div>
-                    <div class="markdown-render markdown-body">
-                        <span v-html="currentCardFrontSide()"></span>
-                    </div>
-                    <div v-if="!backSideVisible" class="learning-card-footer">
-                        <button class="btn-success mnesios-in-page-button" v-on:click="showBackSide">@Localizer["ShowBack"]</button>
-                    </div>
-                </div>
-                <div id="Back side" v-if="currentCard && backSideVisible" class="memcheck-input-div">
-                    <div class="memcheck-input-div-header">
-                        <p>@Localizer["BackSide"]</p>
-                    </div>
-                    <div class="markdown-render markdown-body">
-                        <span v-html="currentCardBackSide()"></span>
-                    </div>
-                </div>
-                <div id="Knew Forgot" v-if="backSideVisible">
-                    <ul class="nav small">
-                        <li><button class="btn-success mnesios-in-page-button" v-on:click="knew">@Localizer["Knew"]</button></li>
-                        <li class="ms-auto"><button class="btn-danger mnesios-in-page-button" v-on:click="forgot"><span v-if="learnMode == 2">@Localizer["DidNotKnow"]</span><span v-else>@Localizer["Forgot"]</span></button></li>
-                    </ul>
-                </div>
-                <div id="Additional info" v-if="currentCard && backSideVisible && currentCardHasAdditionalSide()" class="memcheck-input-div">
-                    <div class="memcheck-input-div-header">
-                        <p>@Localizer["AdditionalInfo"]</p>
-                    </div>
-                    <div class="markdown-render markdown-body">
-                        <span v-html="currentCardAdditionalInfo()"></span>
-                    </div>
-                </div>
-                <div id="References" v-if="currentCard && backSideVisible && currentCardHasReferences()" class="memcheck-input-div">
-                    <details>
-                        <summary class="memcheck-input-div-header">@Localizer["References"]</summary>
-                        <div class="markdown-render markdown-body">
-                            <span v-html="currentCardReferences()"></span>
-                        </div>
-                    </details>
-                </div>
-                <div id="Tags" v-if="!focusMode && currentCard.tags.length > 0" class="learning-card-tags">
-                    <tag-button v-for="tag in currentCard.tags" v-bind:name="tag"></tag-button>
-                </div>
+                </details>
             </div>
-            <div id="No more card" class="card border-primary" v-if="!currentCard && (!offerDeckChoice() || activeDeck)">
-                <p class="wait-message" v-if="currentImageLoadingPromise || currentImageDetailsLoadingPromise">@Localizer["PleaseWaitForImageLoad"]</p>
+            <div class="session-end" v-if="!currentCard && (!offerDeckChoice() || activeDeck)" role="status">
+                <p v-if="preventQuittingPage()">@Localizer["PleaseWaitSavingData"]</p>
+                <p v-else-if="currentImageLoadingPromise || currentImageDetailsLoadingPromise">@Localizer["PleaseWaitForImageLoad"]</p>
+                <p v-else-if="cardDownloadOperation || downloadedCards.length">@Localizer["PleaseWaitForMount"]</p>
                 <div v-else>
-                    <p class="wait-message" v-if="preventQuittingPage()">@Localizer["PleaseWaitSavingData"]</p>
-                    <div v-else>
-                        <p class="wait-message">@Localizer["NoMoreCardTo"] <span v-if="learnMode == 2">@Localizer["Learn"]</span><span v-else>@Localizer["Repeat"]</span></p>
-                        <a href="/" class="wait-message">@Localizer["BackToHomePage"]</a>
-                    </div>
+                    <h2 v-if="answerCount">@Localizer["Summary"]</h2>
+                    <p v-else>@Localizer["NoMoreCardTo"] <span v-if="learningUnknowns()">@Localizer["Learn"]</span><span v-else>@Localizer["Repeat"]</span></p>
+                    <template v-if="missedCards.length">
+                        <p>@Localizer["RetryText"]</p>
+                        <button v-if="!practiceCard" class="reveal" v-on:click="practiceIndex = 0">@Localizer["RetryTitle"] · {{missedCards.length}}</button>
+                        <div v-else class="practice">
+                            <div class="side-label">@Localizer["RetryTitle"] · {{practiceIndex + 1}} / {{missedCards.length}}</div>
+                            <div class="markdown-render markdown-body" v-html="practiceHtml(practiceCard.frontSide)"></div>
+                            <button v-if="!practiceRevealed" class="reveal" v-on:click="practiceRevealed = true">@Localizer["Reveal"]</button>
+                            <template v-else>
+                                <div class="solution markdown-render markdown-body" v-html="practiceHtml(practiceCard.backSide)"></div>
+                                <button class="reveal" v-on:click="practiceIndex++; practiceRevealed = false">
+                                    <span v-if="practiceIndex + 1 < missedCards.length">@Localizer["RetryNext"]</span>
+                                    <span v-else>@Localizer["RetryDone"]</span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                    <a href="/">@Localizer["BackToHomePage"]</a>
                 </div>
             </div>
         </div>
@@ -210,7 +247,7 @@
             <li>lastDownloadIsEmpty: {{lastDownloadIsEmpty}}</li>
             <li v-if="!cardDownloadOperation">No cardDownloadOperation</li>
             <li v-if="cardDownloadOperation">cardDownloadOperation: {{cardDownloadOperation}}</li>
-            <li v-if="!currentCard && (!offerDeckChoice() || activeDeck)">No currentCard</li>
+            <li v-if="!currentCard">No currentCard</li>
             <li v-if="currentCard">currentCard.visibleToCount: {{currentCard.visibleToCount}}</li>
             <li v-if="currentCard">currentCard.heapId: {{currentCard.heapId}}</li>
             <li v-if="currentCard">currentCard.Last learn time: {{dateTimeWithTime(currentCard.lastLearnUtcTime)}}</li>
