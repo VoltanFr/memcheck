@@ -14,14 +14,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
-    @* Relative imports must resolve to the same versioned URL as the module script below. *@
+    @* Bypass the ASP.NET Core import map Tag Helper so it preserves the type attribute on this custom map. *@
     @{
         var commonModule = Url.Content("~/js/Common.js")!;
         var versionedCommonModule = FileVersions.AddFileVersionToPath(Context.Request.PathBase, commonModule);
     }
-    <script type="importmap">
+    <!script type="importmap">
         @Json.Serialize(new { imports = new System.Collections.Generic.Dictionary<string, string> { [commonModule] = versionedCommonModule } })
-    </script>
+    </!script>
     <title>Mnesios - @ViewData["Title"]</title>
 
     <environment include="Development">
