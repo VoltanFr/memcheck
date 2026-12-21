@@ -17,17 +17,6 @@ namespace MemCheck.Application.Cards;
 public class CreateCardTests
 {
     [TestMethod()]
-    public void RequestReplacesEllipsesInCardText()
-    {
-        var request = new CreateCard.Request(Guid.NewGuid(), " ...front... ", "back...", "info... …", "ref. 1..2...", Guid.NewGuid(), Array.Empty<Guid>(), Array.Empty<Guid>(), "Edit...");
-
-        Assert.AreEqual("…front…", request.FrontSide);
-        Assert.AreEqual("back…", request.BackSide);
-        Assert.AreEqual("info… …", request.AdditionalInfo);
-        Assert.AreEqual("ref. 1..2…", request.References);
-        Assert.AreEqual("Edit...", request.VersionDescription);
-    }
-    [TestMethod()]
     public async Task WithAllData()
     {
         var testDB = DbHelper.GetEmptyTestDB();

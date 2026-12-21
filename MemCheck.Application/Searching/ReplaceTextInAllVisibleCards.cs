@@ -31,12 +31,11 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             .Select(card => card.Id)
             .ToImmutableArray();
 
-        var actualNewVersionUtcDate = newVersionUtcDate ?? DateTime.UtcNow;
+        var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
         foreach (var cardId in cardIds)
         {
             //Reload card because in case of massive matches we don't want to hold all the cards in memory.
-            //This could be improved with paging, but I don't care currently because only Azure Functions (MakeWikipediaLinksDesktop) uses this service
 
             var card = await DbContext.Cards
                 .AsNoTracking()
@@ -57,22 +56,36 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 card.UsersWithView.Select(uwv => uwv.UserId),
                 request.VersionDescription);
 
+            // A card may have changed since the initial query.
+            if (updateRequest.FrontSide == card.FrontSide && updateRequest.BackSide == card.BackSide
+                && updateRequest.AdditionalInfo == card.AdditionalInfo && updateRequest.References == card.References)
+                continue;
+
+            // A front such as "..." would become too short to save.
+            if (updateRequest.FrontSide.Length < CardInputValidator.MinFrontSideLength)
+                continue;
+
             await new UpdateCard(CallContext, newVersionUtcDate).RunAsync(updateRequest);
+            changedCardIds.Add(cardId);
         }
 
-        var result = new Result(cardIds);
+        var result = new Result(changedCardIds.ToImmutable());
         return new ResultWithMetrologyProperties<Result>(result,
             ("TextToReplace", request.TextToReplace),
             ("ReplacementText", request.ReplacementText),
             ("VersionDescription", request.VersionDescription),
-            IntMetric("ModifiedCardCount", cardIds.Length));
+            IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
     #region Request and result classes
     public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription) : IRequest
     {
-        public const int MinTextToReplaceLength = 10; //No specific reason for this value, that's just what I need for MakeWikipediaLinksDesktop
+        public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
+        public static Request ForEllipses(Guid userId)
+        {
+            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis");
+        }
         public async Task CheckValidityAsync(CallContext callContext)
         {
             await QueryValidationHelper.CheckUserExistsAsync(callContext.DbContext, UserId);

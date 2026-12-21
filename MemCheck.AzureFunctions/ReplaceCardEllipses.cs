@@ -1,0 +1,34 @@
+﻿using System.Globalization;
+using System.Text;
+using System.Threading.Tasks;
+using MemCheck.Application.Searching;
+using MemCheck.Application.Users;
+using MemCheck.Database;
+using Microsoft.ApplicationInsights;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
+
+namespace MemCheck.AzureFunctions;
+
+public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
+{
+    public ReplaceCardEllipses(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<ReplaceCardEllipses> logger)
+        : base(telemetryClient, memCheckDbContext, userManager, logger)
+    {
+    }
+    [Function(nameof(ReplaceCardEllipses))]
+    public async Task Run([TimerTrigger(Constants.Cron_ReplaceCardEllipses)] TimerInfo timer, FunctionContext context)
+    {
+        await RunAsync(timer, context);
+    }
+    protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
+    {
+        var replacer = new ReplaceTextInAllVisibleCards(NewCallContext());
+        var result = await replacer.RunAsync(ReplaceTextInAllVisibleCards.Request.ForEllipses(BotUserId));
+        var count = result.ChangedCardGuids.Length;
+        var report = new StringBuilder()
+            .Append(CultureInfo.InvariantCulture, $"<p>Cards updated with typographic ellipses: {count}</p>");
+
+        return new RunResult($"{defaultMailSubject} ({count})", report);
+    }
+}

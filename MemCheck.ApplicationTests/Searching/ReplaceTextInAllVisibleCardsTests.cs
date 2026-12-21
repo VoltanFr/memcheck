@@ -1,4 +1,5 @@
-﻿using MemCheck.Application.Helpers;
+﻿using MemCheck.Application.Cards;
+using MemCheck.Application.Helpers;
 using MemCheck.Application.QueryValidation;
 using MemCheck.Basics;
 using MemCheck.Database;
@@ -14,6 +15,49 @@ namespace MemCheck.Application.Searching;
 [TestClass()]
 public class ReplaceTextInAllVisibleCardsTests
 {
+    [TestMethod()]
+    public void CardRequestsPreserveDotsUntilScheduledReplacement()
+    {
+        var userId = Guid.NewGuid();
+        var languageId = Guid.NewGuid();
+        var create = new CreateCard.Request(userId, "Front...", "Back...", "Info...", "Refs...", languageId, Array.Empty<Guid>(), Array.Empty<Guid>(), "Create");
+        var update = new UpdateCard.Request(Guid.NewGuid(), userId, create.FrontSide, create.BackSide, create.AdditionalInfo, create.References, languageId, create.Tags, create.UsersWithVisibility, "Update");
+
+        Assert.AreEqual("Front...", update.FrontSide);
+        Assert.AreEqual("Back...", update.BackSide);
+        Assert.AreEqual("Info...", update.AdditionalInfo);
+        Assert.AreEqual("Refs...", update.References);
+    }
+    [TestMethod()]
+    public async Task ReplaceEllipsesOnceInVisibleCardsWithValidFronts()
+    {
+        var db = DbHelper.GetEmptyTestDB();
+        var owner = await UserHelper.CreateInDbAsync(db);
+        var bot = await UserHelper.CreateInDbAsync(db);
+        var cardId = await CardHelper.CreateIdAsync(db, owner, frontSide: "...Front...", backSide: "Back...", additionalInfo: "Info... …", references: "Ref. 1..2...");
+        var hiddenId = await CardHelper.CreateIdAsync(db, owner, userWithViewIds: owner.AsArray(), frontSide: "Private...");
+        var shortId = await CardHelper.CreateIdAsync(db, owner, frontSide: "...");
+        var request = ReplaceTextInAllVisibleCards.Request.ForEllipses(bot);
+
+        using (var context = new MemCheckDbContext(db))
+        {
+            var result = await new ReplaceTextInAllVisibleCards(context.AsCallContext()).RunAsync(request);
+            Assert.AreEqual(cardId, result.ChangedCardGuids.Single());
+        }
+
+        var card = await CardHelper.GetCardFromDbWithAllfieldsAsync(db, cardId);
+        Assert.AreEqual("…Front…", card.FrontSide);
+        Assert.AreEqual("Back…", card.BackSide);
+        Assert.AreEqual("Info… …", card.AdditionalInfo);
+        Assert.AreEqual("Ref. 1..2…", card.References);
+        Assert.AreEqual(bot, card.VersionCreator.Id);
+        await CardHelper.AssertCardHasFrontSide(db, hiddenId, "Private...");
+        await CardHelper.AssertCardHasFrontSide(db, shortId, "...");
+
+        using var secondContext = new MemCheckDbContext(db);
+        var secondResult = await new ReplaceTextInAllVisibleCards(secondContext.AsCallContext()).RunAsync(request);
+        Assert.IsTrue(secondResult.ChangedCardGuids.IsEmpty);
+    }
     [TestMethod()]
     public async Task UserNotLoggedIn()
     {

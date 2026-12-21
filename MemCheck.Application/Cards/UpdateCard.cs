@@ -149,10 +149,10 @@ public sealed class UpdateCard : RequestRunner<UpdateCard.Request, UpdateCard.Re
         {
             CardId = cardId;
             VersionCreatorId = versionCreatorId;
-            FrontSide = CardText.Normalize(frontSide);
-            BackSide = CardText.Normalize(backSide);
-            AdditionalInfo = CardText.Normalize(additionalInfo);
-            References = CardText.Normalize(references);
+            FrontSide = frontSide.Trim();
+            BackSide = backSide.Trim();
+            AdditionalInfo = additionalInfo.Trim();
+            References = references.Trim();
             LanguageId = languageId;
             Tags = tags;
             UsersWithVisibility = usersWithVisibility;
