@@ -8,7 +8,8 @@ const app = Vue.createApp({
         return {
             allData: null, // HomeController.GetAllViewModel
             reload: false,
-            dateTimeMinValue: '9999-12-31T23:59:59.9999999',
+            query: '',
+            revealed: false,
         };
     },
     async mounted() {
@@ -18,7 +19,20 @@ const app = Vue.createApp({
         this.dateTime = dateTime;
         this.isValidDateTime = isValidDateTime;
     },
+    computed: {
+        suggestion() {
+            const decks = this.allData.userDecks;
+            return decks.find(deck => deck.expiredCardCount) || decks.find(deck => deck.unknownCardCount);
+        },
+        topics() {
+            const query = this.query.trim().toLocaleLowerCase();
+            return this.allData.recommendedTagsForDemo.filter(tag => tag.tagName.toLocaleLowerCase().includes(query));
+        },
+    },
     methods: {
+        lessonUrl(deck, mode) {
+            return `/Learn/Index?LearnMode=${mode}&DeckId=${deck.id}`;
+        },
         async getAll() {
             this.reload = false;
             await axios.get('/Home/GetAll')
@@ -33,10 +47,7 @@ const app = Vue.createApp({
                 .catch(error => {
                     tellAxiosError(error);
 
-                    if (this.allData)
-                        sleepTime = 600000; // 10'
-                    else
-                        sleepTime = 1000;   // Never loaded, let's retry quick: the user has no info!
+                    const sleepTime = this.allData ? 600000 : 1000;
 
                     sleep(sleepTime).then(() => {
                         this.reload = true;

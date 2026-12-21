@@ -31,7 +31,7 @@
 <input type="text" asp-for="LearnMode" id="LearnModeInput" hidden="hidden" />
 <input type="text" asp-for="TagId" id="TagIdInput" hidden="hidden" />
 
-<div id="LearnMainDiv" class="page-responsive-padding" v-cloak>
+<div id="LearnMainDiv" v-cloak>
     <div id="WaitingForData" v-if="!mountFinished || loading" class="wait-div">
         <i class="mnesios-logo-big"></i>
         <p class="wait-message">@Localizer["PleaseWaitForMount"]</p>
@@ -40,28 +40,36 @@
         <div id="FullScreenImage" v-if="currentFullScreenImage">
             <big-size-image v-bind:image="currentFullScreenImage" v-bind:labellocalizer="bigSizeImageLabelsLocalizer()" v-on:close="closeFullScreenImage()" />
         </div>
-        <div id="NormalMode" v-else>
-            <div id="Deck choice" class="table-responsive" v-if="offerDeckChoice()">
+        <div id="NormalMode" v-bind:class="{ focused: focusMode }" v-else>
+            <div id="Deck choice" class="table-responsive" v-if="offerDeckChoice() && !focusMode">
                 <table class="table table-responsive" width="100%">
                     <tbody>
                         <tr id="Deck choice">
-                            <th>@Localizer["Deck"]</th>
+                            <th><label for="lesson-deck">@Localizer["Deck"]</label></th>
                             <td>
-                                <select v-model="activeDeck"><option v-for="deck in userDecks" v-bind:value="deck">{{deck.description}}</option></select>
-                                <button class="toolbar-button-circle toolbar-button" data-bs-toggle="tooltip" data-placement="top" title=@Localizer["DeckSettings"] v-on:click="openDeckSettingsPage()"><i class="fas fa-pen"></i></button>
+                                <select id="lesson-deck" v-bind:value="activeDeck ? activeDeck.deckId : ''" v-on:change="chooseDeck($event.target.value)">
+                                    <option disabled value="">@Localizer["Deck"]</option>
+                                    <option v-for="deck in userDecks" v-bind:value="deck.deckId">{{deck.description}}</option>
+                                </select>
+                                <button v-if="activeDeck" class="toolbar-button-circle toolbar-button" data-bs-toggle="tooltip" data-placement="top" title=@Localizer["DeckSettings"] v-on:click="openDeckSettingsPage()"><i class="fas fa-pen"></i></button>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
             <div id="The card" class="card learning-card" v-if="currentCard">
-                <div id="Lesson info" class="mnesios-page-title">
-                    <span v-if="learningUnknowns()"><i class="fa-solid fa-chalkboard-user"></i>&nbsp;@Localizer["Learning"]</span>
-                    <span v-if="rehearsing()"><i class="fas fa-repeat"></i>&nbsp;@Localizer["Rehearsing"]</span>
-                    <span v-if="demoMode()"><i class="fa-solid fa-eye"></i>&nbsp;@Localizer["Demo"]</span>
-                    <span class="mnesios-page-title-suffix">&nbsp;(@Localizer["BeforeInQueueCount"]{{remainingCardsInLesson}} <span v-if="remainingCardsInLesson > 1">@Localizer["AfterInQueueCountMoreThanOne"]</span><span v-else>@Localizer["AfterInQueueCountOne"]</span>)</span>
+                <div class="lesson-heading">
+                    <div class="mnesios-page-title">
+                        <span v-if="learningUnknowns()"><i class="fa-solid fa-chalkboard-user"></i>&nbsp;@Localizer["Learning"]</span>
+                        <span v-if="rehearsing()"><i class="fas fa-repeat"></i>&nbsp;@Localizer["Rehearsing"]</span>
+                        <span v-if="demoMode()"><i class="fa-solid fa-eye"></i>&nbsp;@Localizer["Demo"]</span>
+                        <span class="mnesios-page-title-suffix">&nbsp;(@Localizer["BeforeInQueueCount"]{{remainingCardsInLesson}} <span v-if="remainingCardsInLesson > 1">@Localizer["AfterInQueueCountMoreThanOne"]</span><span v-else>@Localizer["AfterInQueueCountOne"]</span>)</span>
+                    </div>
+                    <button class="focus-switch" type="button" v-bind:aria-pressed="focusMode" v-on:click="focusMode = !focusMode">
+                        <i class="fas fa-expand"></i> @Localizer["FocusMode"]
+                    </button>
                 </div>
-                <div id="Small buttons" class="small-buttons-div">
+                <div v-show="!focusMode" class="small-buttons-div">
                     <ul class="small-buttons-ul">
                         <li id="Edit button" style="padding-right:5px" v-if="showEditButton()">
                             <a v-bind:href="editUrl()" class="toolbar-button-circle toolbar-button"><i class="fas fa-pen toolbar-button-content"></i></a>
@@ -172,11 +180,11 @@
                         </div>
                     </details>
                 </div>
-                <div id="Tags" v-if="currentCard.tags.length > 0" class="learning-card-tags">
+                <div id="Tags" v-if="!focusMode && currentCard.tags.length > 0" class="learning-card-tags">
                     <tag-button v-for="tag in currentCard.tags" v-bind:name="tag"></tag-button>
                 </div>
             </div>
-            <div id="No more card" class="card border-primary" v-if="!currentCard">
+            <div id="No more card" class="card border-primary" v-if="!currentCard && (!offerDeckChoice() || activeDeck)">
                 <p class="wait-message" v-if="currentImageLoadingPromise || currentImageDetailsLoadingPromise">@Localizer["PleaseWaitForImageLoad"]</p>
                 <div v-else>
                     <p class="wait-message" v-if="preventQuittingPage()">@Localizer["PleaseWaitSavingData"]</p>
@@ -202,7 +210,7 @@
             <li>lastDownloadIsEmpty: {{lastDownloadIsEmpty}}</li>
             <li v-if="!cardDownloadOperation">No cardDownloadOperation</li>
             <li v-if="cardDownloadOperation">cardDownloadOperation: {{cardDownloadOperation}}</li>
-            <li v-if="!currentCard">No currentCard</li>
+            <li v-if="!currentCard && (!offerDeckChoice() || activeDeck)">No currentCard</li>
             <li v-if="currentCard">currentCard.visibleToCount: {{currentCard.visibleToCount}}</li>
             <li v-if="currentCard">currentCard.heapId: {{currentCard.heapId}}</li>
             <li v-if="currentCard">currentCard.Last learn time: {{dateTimeWithTime(currentCard.lastLearnUtcTime)}}</li>

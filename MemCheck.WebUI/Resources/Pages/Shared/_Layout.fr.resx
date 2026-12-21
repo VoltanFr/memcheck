@@ -198,4 +198,16 @@
   <data name="Media" xml:space="preserve">
     <value>Médias</value>
   </data>
+  <data name="NavigationMenu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="LanguageMenu" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="HelpMenu" xml:space="preserve">
+    <value>Aide</value>
+  </data>
+  <data name="AccountMenu" xml:space="preserve">
+    <value>Compte</value>
+  </data>
 </root>

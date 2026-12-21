@@ -39,6 +39,7 @@ const learnApp = Vue.createApp({
             userDecks: [],  // LearnController.UserDecksDeckViewModel
             activeDeck: null,  // LearnController.UserDecksViewModel
             singleDeckDisplay: false,
+            focusMode: false,
             currentCard: null,    // LearnController.GetCardsCardViewModel
             backSideVisible: false,
             mountFinished: false,
@@ -125,8 +126,10 @@ const learnApp = Vue.createApp({
                     if (!this.demoMode() && !result.data.userLoggedIn)
                         window.location.href = '/Identity/Account/Login';
                     this.userDecks = result.data.decks;
-                    this.singleDeckDisplay = this.demoMode || this.userDecks.length === 1;
-                    this.activeDeck = this.userDecks.length === 1 ? this.userDecks[0] : '';
+                    const requestedId = new URLSearchParams(window.location.search).get('DeckId');
+                    if (!this.demoMode())
+                        this.activeDeck = this.userDecks.length === 1 ? this.userDecks[0] : this.userDecks.find(deck => deck.deckId === requestedId) || '';
+                    this.singleDeckDisplay = this.demoMode() || this.userDecks.length <= 1;
                 })
                 .catch(error => {
                     tellAxiosError(error, localized.FailedToGetUserDecks);
@@ -522,6 +525,11 @@ const learnApp = Vue.createApp({
                     this.remainingCardsInLesson = result.data.remainingCardsInLesson;
                 })
                 .catch(() => { });
+        },
+        chooseDeck(id) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('DeckId', id);
+            window.location.assign(url);
         },
         offerDeckChoice() {
             return !this.demoMode() && !this.singleDeckDisplay;

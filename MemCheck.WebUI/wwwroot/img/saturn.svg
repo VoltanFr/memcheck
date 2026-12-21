@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 130">
+  <defs>
+    <linearGradient id="sunset" x2=".35" y2="1">
+      <stop stop-color="#ffe799"/>
+      <stop offset=".55" stop-color="#ffad63"/>
+      <stop offset="1" stop-color="#ed6260"/>
+    </linearGradient>
+    <clipPath id="sphere"><circle r="50"/></clipPath>
+    <path id="spark" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>
+  </defs>
+  <g fill="#464ebb">
+    <use href="#spark" x="48" y="33"/><use href="#spark" x="192" y="96"/>
+    <circle cx="26" cy="58" r="3"/><circle cx="176" cy="12" r="3"/>
+    <circle cx="69" cy="118" r="2"/><circle cx="214" cy="74" r="2"/>
+  </g>
+  <g transform="translate(120 65) rotate(-21)">
+    <ellipse rx="101" ry="17" fill="none" stroke="#4240a1" stroke-width="10"/>
+    <circle r="50" fill="url(#sunset)"/>
+    <g clip-path="url(#sphere)" fill="none">
+      <path d="M-50-37Q0-8 50-37M-60-8Q0 23 60-8" stroke="#fff1b0" stroke-width="7" opacity=".6"/>
+      <path d="M-62 7Q0 45 62 7M-60 18Q0 54 60 18" stroke="#c63f5d" stroke-width="6" opacity=".42"/>
+    </g>
+    <path d="M-101 0A101 17 0 0 0 101 0" fill="none" stroke="#7476ec" stroke-width="10"/>
+    <path d="M-111 0A111 23 0 0 0 111 0" fill="none" stroke="#35328a" stroke-width="2"/>
+  </g>
+</svg>

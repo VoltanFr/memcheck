@@ -409,4 +409,7 @@ Quitter la page dans ces conditions pourrait vous faire perdre des informations 
   <data name="RatingSaved" xml:space="preserve">
     <value>Évaluation enregistrée</value>
   </data>
+  <data name="FocusMode" xml:space="preserve">
+    <value>Mode concentration</value>
+  </data>
 </root>

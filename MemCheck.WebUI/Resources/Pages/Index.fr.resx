@@ -246,4 +246,91 @@
   <data name="BeforeAllCardsListLink" xml:space="preserve">
     <value>Vous pouvez aussi avoir un apperçu de </value>
   </data>
+  <data name="Review" xml:space="preserve">
+    <value>Réviser</value>
+  </data>
+  <data name="LearnNew" xml:space="preserve">
+    <value>Apprendre</value>
+  </data>
+  <data name="FirstDeck" xml:space="preserve">
+    <value>Créez votre premier paquet</value>
+  </data>
+  <data name="NewDeck" xml:space="preserve">
+    <value>Nouveau paquet</value>
+  </data>
+  <data name="CaughtUp" xml:space="preserve">
+    <value>Tout est à jour</value>
+  </data>
+  <data name="FindCards" xml:space="preserve">
+    <value>Chercher des cartes</value>
+  </data>
+  <data name="WriteCards" xml:space="preserve">
+    <value>Créer des cartes</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Répétition espacée</value>
+  </data>
+  <data name="Headline" xml:space="preserve">
+    <value>Apprenez aujourd’hui.</value>
+  </data>
+  <data name="Highlight" xml:space="preserve">
+    <value>Retenez demain.</value>
+  </data>
+  <data name="Pitch" xml:space="preserve">
+    <value>Créez vos fiches ou explorez les cartes publiques. Mnesios adapte les révisions à vos réponses.</value>
+  </data>
+  <data name="SignUp" xml:space="preserve">
+    <value>Créer un compte</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Se connecter</value>
+  </data>
+  <data name="Collection" xml:space="preserve">
+    <value>Cartes dans vos paquets</value>
+  </data>
+  <data name="PlanetAlt" xml:space="preserve">
+    <value>Une planète dorée entourée de larges anneaux</value>
+  </data>
+  <data name="PlanetQuestion" xml:space="preserve">
+    <value>Quelle est cette planète ?</value>
+  </data>
+  <data name="Saturn" xml:space="preserve">
+    <value>Saturne</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Retourner la carte</value>
+  </data>
+  <data name="DeckList" xml:space="preserve">
+    <value>Mes paquets</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Cartes</value>
+  </data>
+  <data name="NextReview" xml:space="preserve">
+    <value>Prochaine révision</value>
+  </data>
+  <data name="Hour" xml:space="preserve">
+    <value>Dans l’heure</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>De 1 à 25 h</value>
+  </data>
+  <data name="Days" xml:space="preserve">
+    <value>De 25 h à 4 jours</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Mise à jour</value>
+  </data>
+  <data name="Explore" xml:space="preserve">
+    <value>Essayez un thème sans compte</value>
+  </data>
+  <data name="FindTopic" xml:space="preserve">
+    <value>Rechercher un thème</value>
+  </data>
+  <data name="NoTopics" xml:space="preserve">
+    <value>Aucun thème trouvé.</value>
+  </data>
+  <data name="PublicCards" xml:space="preserve">
+    <value>Voir toutes les cartes publiques</value>
+  </data>
 </root>

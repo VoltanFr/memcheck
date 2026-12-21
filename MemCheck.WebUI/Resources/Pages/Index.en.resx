@@ -246,4 +246,91 @@
   <data name="BeforeAllCardsListLink" xml:space="preserve">
     <value>You can also get a sneak peek of </value>
   </data>
+  <data name="Review" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="LearnNew" xml:space="preserve">
+    <value>Learn</value>
+  </data>
+  <data name="FirstDeck" xml:space="preserve">
+    <value>Create your first deck</value>
+  </data>
+  <data name="NewDeck" xml:space="preserve">
+    <value>New deck</value>
+  </data>
+  <data name="CaughtUp" xml:space="preserve">
+    <value>All caught up</value>
+  </data>
+  <data name="FindCards" xml:space="preserve">
+    <value>Find cards</value>
+  </data>
+  <data name="WriteCards" xml:space="preserve">
+    <value>Create cards</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Spaced repetition</value>
+  </data>
+  <data name="Headline" xml:space="preserve">
+    <value>Learn today.</value>
+  </data>
+  <data name="Highlight" xml:space="preserve">
+    <value>Remember tomorrow.</value>
+  </data>
+  <data name="Pitch" xml:space="preserve">
+    <value>Build your own flashcards or explore public decks. Mnesios schedules each review as you learn.</value>
+  </data>
+  <data name="SignUp" xml:space="preserve">
+    <value>Create an account</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Collection" xml:space="preserve">
+    <value>Cards in your decks</value>
+  </data>
+  <data name="PlanetAlt" xml:space="preserve">
+    <value>A golden planet with broad rings</value>
+  </data>
+  <data name="PlanetQuestion" xml:space="preserve">
+    <value>Which planet is this?</value>
+  </data>
+  <data name="Saturn" xml:space="preserve">
+    <value>Saturn</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Flip the card</value>
+  </data>
+  <data name="DeckList" xml:space="preserve">
+    <value>My decks</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="NextReview" xml:space="preserve">
+    <value>Next review</value>
+  </data>
+  <data name="Hour" xml:space="preserve">
+    <value>Within one hour</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>1 to 25 hours</value>
+  </data>
+  <data name="Days" xml:space="preserve">
+    <value>25 hours to 4 days</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
+  <data name="Explore" xml:space="preserve">
+    <value>Try a topic without an account</value>
+  </data>
+  <data name="FindTopic" xml:space="preserve">
+    <value>Search topics</value>
+  </data>
+  <data name="NoTopics" xml:space="preserve">
+    <value>No topics found.</value>
+  </data>
+  <data name="PublicCards" xml:space="preserve">
+    <value>Browse all public cards</value>
+  </data>
 </root>

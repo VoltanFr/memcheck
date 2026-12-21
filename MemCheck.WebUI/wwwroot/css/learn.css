@@ -12,7 +12,7 @@
 
 .learning-card-tags {
     border: none;
-    height: 40px;
+    min-height: 40px;
     padding-top: 3px;
     padding-bottom: 3px;
     padding-left: 5px;
@@ -61,10 +61,12 @@
     padding: 0px;
     margin: 0px;
     align-items: center;
+    flex-wrap: wrap;
+    list-style: none;
 }
 
 .small-buttons-div {
-    background-color: WhiteSmoke;
+    background-color: transparent;
 }
 
 @media (max-width: 550px) {
@@ -107,4 +109,106 @@
     .learning-card-footer {
         padding-top: 15px;
     }
+}
+
+#LearnMainDiv {
+    max-width: 1024px;
+    margin: auto;
+}
+
+#LearnMainDiv .focused {
+    max-width: 820px;
+    margin: auto;
+}
+
+body:has(#LearnMainDiv .focused .focus-switch) .layout-header {
+    display: none;
+}
+
+#LearnMainDiv .focused .learning-card {
+    margin-top: 5vh;
+}
+
+#LearnMainDiv .learning-card {
+    background: transparent;
+}
+
+.lesson-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.lesson-heading .mnesios-page-title {
+    background: transparent;
+    margin: 0;
+}
+
+.focus-switch, #LearnMainDiv .toolbar-button {
+    background: white;
+    color: var(--accent);
+    border: 1px solid var(--line);
+}
+
+.focus-switch {
+    padding: .55rem .85rem;
+    font-weight: 600;
+    border-radius: 12px;
+}
+
+.focus-switch[aria-pressed="true"], .focus-switch:hover, #LearnMainDiv .toolbar-button:hover {
+    background: var(--accent);
+    color: white;
+}
+
+.learning-card .memcheck-input-div {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: clamp(14px, 3vw, 32px);
+    margin-bottom: 1rem;
+    box-shadow: 0 6px 20px #13215408;
+}
+
+.learning-card .memcheck-input-div-header {
+    color: var(--accent);
+    background: transparent;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    padding: 0;
+    height: auto;
+}
+
+.learning-card .markdown-render {
+    padding: .75rem 0;
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+}
+
+.learning-card .mnesios-in-page-button {
+    border: none;
+    height: auto;
+    min-height: 44px;
+    border-radius: 12px;
+    padding: .8rem 1.2rem;
+    margin: 0;
+    font-weight: 650;
+    color: white;
+}
+
+.learning-card-footer .mnesios-in-page-button {
+    background: var(--accent);
+}
+
+.learning-card .mnesios-in-page-button:hover {
+    filter: brightness(.9);
+}
+
+.learning-card .nav {
+    gap: .5rem;
+    margin-bottom: 1rem;
 }

@@ -1,3 +1,292 @@
-﻿ul {
-    list-style: square;
+﻿#HomeDiv {
+    width: min(1120px, 94%);
+    margin: auto;
+    overflow-wrap: anywhere;
+    --mint: #86f1cf;
+}
+
+#HomeDiv a {
+    text-decoration: none;
+    color: var(--accent);
+    font-weight: 650;
+}
+
+#HomeDiv a:hover {
+    text-decoration: underline;
+}
+
+.study-hero {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    align-items: center;
+    gap: 2rem;
+    padding: clamp(26px, 5vw, 70px);
+    border-radius: 28px;
+    color: white;
+    background: radial-gradient(ellipse at 86% 30%, #4547a6, transparent 56%), #172149;
+}
+
+#HomeDiv .hero-copy a {
+    color: white;
+}
+
+#HomeDiv .hero-copy .eyebrow {
+    color: var(--mint);
+    text-transform: uppercase;
+    font-size: .78rem;
+    letter-spacing: .16em;
+    font-weight: 750;
+}
+
+.study-hero h1 {
+    font-size: clamp(2rem, 4.1vw, 3.65rem);
+    font-weight: 780;
+    letter-spacing: -.05em;
+    line-height: 1.08;
+    margin: 1rem 0 1.5rem;
+}
+
+.study-hero em {
+    display: block;
+    font-style: normal;
+    color: var(--mint);
+}
+
+.hero-copy p {
+    color: #d6dcfa;
+    max-width: 44ch;
+    margin-bottom: 1.7rem;
+    font-size: 1.06rem;
+}
+
+.actions, .section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+#HomeDiv .hero-copy .action {
+    display: inline-block;
+    background: var(--mint);
+    color: #142249;
+    padding: .85rem 1.2rem;
+    border-radius: 12px;
+}
+
+.orbit {
+    display: grid;
+    place-items: center;
+    padding-block: 2rem;
+    background: radial-gradient(circle at 8% 18%, #ffe098 2px, transparent 3px),
+                radial-gradient(circle at 95% 78%, #86f1cf 3px, transparent 4px);
+}
+
+.flashcard {
+    width: min(76%, 290px);
+    display: grid;
+    justify-items: center;
+    gap: .55rem;
+    background: #fffdf6;
+    color: var(--ink);
+    border: 0;
+    padding: 1.35rem 1rem;
+    border-radius: 20px;
+    box-shadow: 0 16px 30px #09113640;
+    transform: rotate(5deg);
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .25s ease;
+}
+
+.flashcard::before, .flashcard::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: #a9a7ff;
+    transform: translate3d(-12px, 7px, -1px) rotate(-10deg);
+}
+
+.flashcard::after {
+    background: var(--mint);
+    transform: translate3d(-22px, 11px, -2px) rotate(-19deg);
+}
+
+.flashcard img {
+    width: 90%;
+    max-height: 135px;
+}
+
+.flashcard strong {
+    font-size: 1.2rem;
+}
+
+.flashcard span {
+    font-size: .9rem;
+    font-weight: 650;
+    color: var(--accent);
+}
+
+button.flashcard:hover, .flashcard[aria-pressed="true"] {
+    transform: rotate(0);
+}
+
+.section-heading {
+    justify-content: space-between;
+    margin: 2.4rem 0 1.2rem;
+}
+
+.section-heading h2 {
+    margin: 0;
+    font-weight: 750;
+    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+    letter-spacing: -.035em;
+}
+
+.section-heading input {
+    border-radius: 12px;
+    padding: .65rem 1rem;
+    border: 1px solid var(--line);
+    max-width: 100%;
+}
+
+.topics, .deck-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 1rem;
+}
+
+.deck-grid article, #HomeDiv .topics a {
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    padding: 1.25rem;
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 4px 12px #17214906;
+}
+
+#HomeDiv .topics a {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    transition: transform .2s ease;
+}
+
+#HomeDiv .topics a:hover {
+    transform: translateY(-3px);
+    text-decoration: none;
+    border-color: var(--accent);
+}
+
+.topics a > :first-child {
+    flex: none;
+    box-sizing: content-box;
+    padding: .8rem;
+    border-radius: 12px;
+    background: #ecebff;
+    color: var(--accent);
+}
+
+.topics a:nth-child(3n+2) > :first-child {
+    color: #167564;
+    background: #d6f8ef;
+}
+
+.topics a:nth-child(3n) > :first-child {
+    color: #ad4b28;
+    background: #ffeada;
+}
+
+.topics span {
+    margin-left: auto;
+}
+
+.deck-grid h3 {
+    font-size: 1.3rem;
+}
+
+.deck-grid .actions a {
+    background: #eeefff;
+    border-radius: 9px;
+    padding: .65rem;
+}
+
+.deck-grid details, #HomeDiv footer {
+    margin-top: 1.4rem;
+    color: #526183;
+    font-size: .93rem;
+}
+
+.deck-grid dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin: 1rem 0 0;
+}
+
+@media (max-width: 760px) {
+    .study-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .orbit {
+        padding-block: 1rem;
+    }
+
+    .flashcard {
+        width: min(90%, 250px);
+        padding: .85rem;
+    }
+
+    .flashcard img {
+        max-height: 85px;
+    }
+
+    .section-heading input {
+        width: 100%;
+    }
+}
+
+.dashboard {
+    padding-block: 2rem;
+}
+
+.dashboard .flashcard {
+    width: min(80%, 225px);
+}
+
+.dashboard img {
+    max-height: 80px;
+}
+
+@media (max-width: 760px) {
+    .dashboard .orbit {
+        display: block;
+        background: none;
+        padding: 0;
+    }
+
+    .dashboard .flashcard {
+        display: flex;
+        transform: none;
+        padding: 0;
+        width: auto;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .dashboard .flashcard::before, .dashboard .flashcard::after, .dashboard img {
+        display: none;
+    }
+
+    .dashboard .flashcard, .dashboard .flashcard span {
+        color: white;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flashcard, #HomeDiv .topics a {
+        transition: none;
+    }
 }
