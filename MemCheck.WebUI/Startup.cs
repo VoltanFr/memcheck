@@ -174,7 +174,7 @@ public sealed class Startup
         services.Configure<CookiePolicyOptions>(options =>
         {
             options.CheckConsentNeeded = context => true;
-            options.MinimumSameSitePolicy = SameSiteMode.Strict;
+            options.MinimumSameSitePolicy = SameSiteMode.Lax;
         });
 
         services.AddApplicationInsightsTelemetry();
