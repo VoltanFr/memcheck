@@ -64,7 +64,7 @@
             ]
         },
         {
-            "library": "vue@3.2.26",
+            "library": "vue@3.5.48",
             "destination": "wwwroot/lib/vue/"
         },
         {
