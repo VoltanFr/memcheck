@@ -20,7 +20,9 @@ public static class DeleteUnconfirmedAccounts
 
     public sealed record DeletedUser(Guid Id, string? UserName, DateTime RegistrationUtcDate);
 
-    public static async Task<IReadOnlyList<DeletedUser>> DeleteAsync(CallContext context, Guid botId, DateTime nowUtc)
+    public sealed record DeletionResult(IReadOnlyList<DeletedUser> DeletedUsers, Exception? Failure);
+
+    public static async Task<DeletionResult> DeleteAsync(CallContext context, Guid botId, DateTime nowUtc)
     {
         if (botId == Guid.Empty)
             throw new ArgumentException("The bot account must be configured before cleanup.", nameof(botId));
@@ -51,23 +53,31 @@ public static class DeleteUnconfirmedAccounts
             && !context.DbContext.SearchSubscriptions.Any(s => s.UserId == u.Id));
 
         var deletedAccounts = new List<DeletedUser>();
-        foreach (var id in await candidateAccounts.OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Select(u => u.Id).Take(MaxCountOfDeletionsPerRun).ToListAsync())
+        try
         {
-            // Keep the eligibility check and both deletes atomic, including the absence of cards in the default deck.
-            await using var transaction = await context.DbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-            var user = await candidateAccounts.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id);
-            if (user != null && !await context.RoleChecker.UserIsAdminAsync(user))
+            foreach (var id in await candidateAccounts.OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Select(u => u.Id).Take(MaxCountOfDeletionsPerRun).ToListAsync())
             {
-                await context.DbContext.Decks.Where(d => d.Owner.Id == id).ExecuteDeleteAsync();
-                // Identity claims and tokens cascade from the user. Manual deletion still uses anonymization.
-                var deletedCount = await context.DbContext.Users.Where(u => u.Id == id && !u.EmailConfirmed).ExecuteDeleteAsync();
-                if (deletedCount != 1)
-                    throw new DbUpdateConcurrencyException($"Expected to delete 1 unconfirmed account, but ExecuteDeleteAsync returned {deletedCount}.");
+                // Keep the eligibility check and both deletes atomic, including the absence of cards in the default deck.
+                await using var transaction = await context.DbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var user = await candidateAccounts.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id);
+                if (user != null && !await context.RoleChecker.UserIsAdminAsync(user))
+                {
+                    await context.DbContext.Decks.Where(d => d.Owner.Id == id).ExecuteDeleteAsync();
+                    // Identity claims and tokens cascade from the user. Manual deletion still uses anonymization.
+                    var deletedCount = await context.DbContext.Users.Where(u => u.Id == id && !u.EmailConfirmed).ExecuteDeleteAsync();
+                    if (deletedCount != 1)
+                        throw new DbUpdateConcurrencyException($"Expected to delete 1 unconfirmed account, but ExecuteDeleteAsync returned {deletedCount}.");
 
-                await transaction.CommitAsync();
-                deletedAccounts.Add(new DeletedUser(user.Id, user.UserName, user.RegistrationUtcDate));
+                    await transaction.CommitAsync();
+                    deletedAccounts.Add(new DeletedUser(user.Id, user.UserName, user.RegistrationUtcDate));
+                }
             }
         }
-        return deletedAccounts;
+        catch (Exception ex) when (deletedAccounts.Count > 0)
+        {
+            // Previous transactions are already committed. Include them in the failure report.
+            return new DeletionResult(deletedAccounts, ex);
+        }
+        return new DeletionResult(deletedAccounts, null);
     }
 }
