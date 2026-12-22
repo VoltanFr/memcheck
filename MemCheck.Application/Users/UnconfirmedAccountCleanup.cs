@@ -51,8 +51,9 @@ public static class UnconfirmedAccountCleanup
 
             await db.Decks.Where(d => d.Owner.Id == id).ExecuteDeleteAsync();
             // Identity claims and tokens cascade from the user. Manual deletion still uses anonymization.
-            if (await db.Users.Where(u => u.Id == id && !u.EmailConfirmed).ExecuteDeleteAsync() != 1)
-                throw new DbUpdateConcurrencyException("Expected to delete one unconfirmed account.");
+            var deletedCount = await db.Users.Where(u => u.Id == id && !u.EmailConfirmed).ExecuteDeleteAsync();
+            if (deletedCount != 1)
+                throw new DbUpdateConcurrencyException($"Expected to delete 1 unconfirmed account, but ExecuteDeleteAsync returned {deletedCount}.");
 
             await transaction.CommitAsync();
             result.Add(new Candidate(user.Id, user.UserName, user.RegistrationUtcDate));
