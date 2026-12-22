@@ -36,15 +36,15 @@ public class DeleteUnconfirmedAccountsTests
         var context = db.AsCallContext(new TestRoleChecker(adminUser.Id));
         var botUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, expiredRegistrationDate, emailConfirmed: false, lastSeenUtcDate: DateTime.MinValue);
         var confirmedUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, expiredRegistrationDate, emailConfirmed: true, lastSeenUtcDate: DateTime.MinValue);
-        var previouslySeenUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, expiredRegistrationDate, emailConfirmed: false, lastSeenUtcDate: cutoffDate.AddDays(1));
+        var recentlySeenUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, expiredRegistrationDate, emailConfirmed: false, lastSeenUtcDate: cutoffDate.AddDays(1));
         var registeredAtCutoffUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, cutoffDate, emailConfirmed: false, lastSeenUtcDate: DateTime.MinValue);
         var missingRegistrationDateUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, DateTime.MinValue, emailConfirmed: false, lastSeenUtcDate: DateTime.MinValue);
 
-        var formerContributorUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, expiredRegistrationDate, emailConfirmed: false, lastSeenUtcDate: DateTime.MinValue);
+        var formerTagContributorUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, expiredRegistrationDate, emailConfirmed: false, lastSeenUtcDate: DateTime.MinValue);
         db.TagPreviousVersions.Add(new TagPreviousVersion
         {
             Tag = Guid.NewGuid(),
-            CreatingUser = formerContributorUser,
+            CreatingUser = formerTagContributorUser,
             Name = "Archived",
             Description = "Previous tag",
             VersionDescription = "Created",
@@ -75,7 +75,7 @@ public class DeleteUnconfirmedAccountsTests
         Assert.IsFalse(await verification.Decks.AnyAsync(d => d.Owner.Id == expiredUser.Id));
         Assert.IsFalse(await verification.UserTokens.AnyAsync(t => t.UserId == expiredUser.Id));
 
-        var retainedUsers = new[] { adminUser, botUser, confirmedUser, previouslySeenUser, registeredAtCutoffUser, missingRegistrationDateUser, formerContributorUser, customDeckUser };
+        var retainedUsers = new[] { adminUser, botUser, confirmedUser, recentlySeenUser, registeredAtCutoffUser, missingRegistrationDateUser, formerTagContributorUser, customDeckUser };
         foreach (var retainedUser in retainedUsers)
         {
             var storedUser = await verification.Users.SingleAsync(u => u.Id == retainedUser.Id);
