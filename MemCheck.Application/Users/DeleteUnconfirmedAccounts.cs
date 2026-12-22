@@ -8,10 +8,15 @@ using System.Threading.Tasks;
 
 namespace MemCheck.Application.Users;
 
+/// <summary>
+/// Permanently deletes unused accounts whose email has remained unconfirmed for more than <see cref="DayCountBeforeDeletion"/> days.
+/// Each run considers up to <see cref="MaxCountOfDeletionsPerRun"/> accounts, oldest first.
+/// Each account is rechecked and deleted together with its empty default deck, if present, in a separate transaction.
+/// </summary>
 public static class DeleteUnconfirmedAccounts
 {
-    public const int DayCountBeforeDeletion = 30;
-    public const int MaxCountOfDeletionsPerRun = 100;
+    public const int DayCountBeforeDeletion = 29;
+    public const int MaxCountOfDeletionsPerRun = 34;
 
     public sealed record Candidate(Guid Id, string? UserName, DateTime RegistrationUtcDate);
 
