@@ -1,4 +1,4 @@
-﻿import { dateTimeWithTime } from '../Common.js';
+﻿import { dateTime, dateTimeWithTime } from '../Common.js';
 import { tellAxiosError } from '../Common.js';
 
 const cardCompareApp = Vue.createApp({
