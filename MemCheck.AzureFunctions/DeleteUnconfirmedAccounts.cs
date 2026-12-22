@@ -33,6 +33,6 @@ public sealed class DeleteUnconfirmedAccounts : AbstractMemCheckAzureFunction
                 report.Append(CultureInfo.InvariantCulture, $"<tr><td>{WebUtility.HtmlEncode(account.UserName)}</td><td>{account.Id}</td><td>{account.RegistrationUtcDate:yyyy-MM-dd HH:mm:ss}</td></tr>");
             report.Append("</table>");
         }
-        return new RunResult(defaultMailSubject, report);
+        return new RunResult($"{defaultMailSubject} ({accounts.Count})", report);
     }
 }
