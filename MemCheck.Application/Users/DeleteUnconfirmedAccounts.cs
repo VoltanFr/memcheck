@@ -25,14 +25,19 @@ public static class DeleteUnconfirmedAccounts
         if (botId == Guid.Empty)
             throw new ArgumentException("The bot account must be configured before cleanup.", nameof(botId));
         var cutoffDate = nowUtc.AddDays(-DayCountBeforeDeletion);
-        var candidateAccounts = context.DbContext.Users.Where(u => !u.EmailConfirmed && u.DeletionDate == null
-            && u.RegistrationUtcDate > DateTime.MinValue && u.RegistrationUtcDate < cutoffDate
-            && u.LastSeenUtcDate == DateTime.MinValue && u.Id != botId
+        var candidateAccounts = context.DbContext.Users.Where(u => !u.EmailConfirmed
+            && u.DeletionDate == null
+            && u.RegistrationUtcDate > DateTime.MinValue
+            && u.RegistrationUtcDate < cutoffDate
+            && u.LastSeenUtcDate == DateTime.MinValue
+            && u.Id != botId
             && !context.DbContext.UserRoles.Any(r => r.UserId == u.Id)
             && !context.DbContext.UserLogins.Any(l => l.UserId == u.Id)
             && context.DbContext.Decks.Count(d => d.Owner.Id == u.Id) <= 1
             && !context.DbContext.Decks.Any(d => d.Owner.Id == u.Id && (d.Description != MemCheckUserManager.DefaultDeckName || d.HeapingAlgorithmId != HeapingAlgorithms.DefaultAlgoId || d.CardInDecks.Any()))
-            && !u.UserCardRating.Any() && !u.UsersWithView.Any() && !u.UsersWithViewOnPreviousVersion.Any()
+            && !u.UserCardRating.Any()
+            && !u.UsersWithView.Any()
+            && !u.UsersWithViewOnPreviousVersion.Any()
             && !context.DbContext.Cards.Any(c => c.VersionCreator.Id == u.Id)
             && !context.DbContext.CardPreviousVersions.Any(c => c.VersionCreator.Id == u.Id)
             && !context.DbContext.Images.Any(i => i.Owner.Id == u.Id)
