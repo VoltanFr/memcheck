@@ -10,6 +10,9 @@ namespace MemCheck.Application.Users;
 
 public static class UnconfirmedAccountCleanup
 {
+    public const int DayCountBeforeDeletion = 30;
+    public const int MaxCountOfDeletionsPerRun = 100;
+
     public sealed record Candidate(Guid Id, string? UserName, DateTime RegistrationUtcDate);
 
     public static async Task<IReadOnlyList<Candidate>> DeleteAsync(CallContext context, Guid botId, DateTime nowUtc)
@@ -18,7 +21,7 @@ public static class UnconfirmedAccountCleanup
         if (botId == Guid.Empty)
             throw new ArgumentException("The bot account must be configured before cleanup.", nameof(botId));
         var db = context.DbContext;
-        var cutoff = nowUtc.AddDays(-30);
+        var cutoff = nowUtc.AddDays(-DayCountBeforeDeletion);
         var candidates = db.Users.Where(u => !u.EmailConfirmed && u.DeletionDate == null
             && u.RegistrationUtcDate > DateTime.MinValue && u.RegistrationUtcDate < cutoff
             && u.LastSeenUtcDate == DateTime.MinValue && u.Id != botId
@@ -39,7 +42,7 @@ public static class UnconfirmedAccountCleanup
             && !db.CardNotifications.Any(n => n.UserId == u.Id)
             && !db.SearchSubscriptions.Any(s => s.UserId == u.Id));
 
-        var ids = await candidates.OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Select(u => u.Id).Take(100).ToListAsync();
+        var ids = await candidates.OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Select(u => u.Id).Take(MaxCountOfDeletionsPerRun).ToListAsync();
         var result = new List<Candidate>();
         foreach (var id in ids)
         {

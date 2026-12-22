@@ -18,13 +18,14 @@ public class UnconfirmedAccountCleanupTests
         var options = DbHelper.GetEmptyTestDB();
         using var db = new MemCheckDbContext(options);
         var now = DateTime.UtcNow;
+        var cutoff = now.AddDays(-UnconfirmedAccountCleanup.DayCountBeforeDeletion);
 
         async Task<MemCheckUser> RegisterAsync()
         {
             var id = await UserHelper.CreateInDbAsync(options);
             var user = await db.Users.SingleAsync(u => u.Id == id);
             user.EmailConfirmed = false;
-            user.RegistrationUtcDate = now.AddDays(-31);
+            user.RegistrationUtcDate = cutoff.AddDays(-1);
             return user;
         }
 
@@ -33,8 +34,8 @@ public class UnconfirmedAccountCleanupTests
         var context = db.AsCallContext(new TestRoleChecker(admin.Id));
         var bot = await RegisterAsync();
         (await RegisterAsync()).EmailConfirmed = true;
-        (await RegisterAsync()).LastSeenUtcDate = now.AddDays(-29);
-        (await RegisterAsync()).RegistrationUtcDate = now.AddDays(-30);
+        (await RegisterAsync()).LastSeenUtcDate = cutoff.AddDays(1);
+        (await RegisterAsync()).RegistrationUtcDate = cutoff;
         (await RegisterAsync()).RegistrationUtcDate = DateTime.MinValue;
         var formerContributor = await RegisterAsync();
         db.TagPreviousVersions.Add(new TagPreviousVersion
@@ -44,7 +45,7 @@ public class UnconfirmedAccountCleanupTests
             Name = "Archived",
             Description = "Previous tag",
             VersionDescription = "Created",
-            VersionUtcDate = now.AddDays(-30)
+            VersionUtcDate = cutoff
         });
         var active = await RegisterAsync();
         (await db.Decks.SingleAsync(d => d.Owner.Id == active.Id)).Description = "Custom";
@@ -74,18 +75,19 @@ public class UnconfirmedAccountCleanupTests
     }
 
     [TestMethod]
-    public async Task DeletesAtMostOneHundredOldestAccountsPerRun()
+    public async Task DeletesOldestAccountsUpToThePerRunLimit()
     {
         var options = DbHelper.GetEmptyTestDB();
         using var db = new MemCheckDbContext(options);
         var now = DateTime.UtcNow;
+        var cutoff = now.AddDays(-UnconfirmedAccountCleanup.DayCountBeforeDeletion);
         var newest = Guid.NewGuid();
-        for (var i = 0; i <= 100; i++)
+        for (var i = 0; i <= UnconfirmedAccountCleanup.MaxCountOfDeletionsPerRun; i++)
         {
             var user = UserHelper.Create();
             user.Id = i == 0 ? newest : Guid.NewGuid();
             user.EmailConfirmed = false;
-            user.RegistrationUtcDate = now.AddDays(-31 - i);
+            user.RegistrationUtcDate = cutoff.AddDays(-1 - i);
             db.Users.Add(user);
         }
         await db.SaveChangesAsync();
@@ -93,7 +95,7 @@ public class UnconfirmedAccountCleanupTests
         var context = db.AsCallContext();
         await Assert.ThrowsExactlyAsync<ArgumentException>(() => UnconfirmedAccountCleanup.DeleteAsync(context, Guid.Empty, now));
         var deleted = await UnconfirmedAccountCleanup.DeleteAsync(context, Guid.NewGuid(), now);
-        Assert.AreEqual(100, deleted.Count);
+        Assert.AreEqual(UnconfirmedAccountCleanup.MaxCountOfDeletionsPerRun, deleted.Count);
         Assert.AreEqual(newest, (await db.Users.SingleAsync()).Id);
     }
 }
