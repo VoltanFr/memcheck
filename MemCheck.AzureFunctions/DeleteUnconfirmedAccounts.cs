@@ -23,6 +23,8 @@ public sealed class DeleteUnconfirmedAccounts : AbstractMemCheckAzureFunction
     }
     protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
     {
+        // Cache recipients before deletion so a database outage cannot prevent reporting partial progress.
+        await AdminsAsync();
         var result = await Application.Users.DeleteUnconfirmedAccounts.DeleteAsync(NewCallContext(), BotUserId, StartTime);
         var report = new StringBuilder();
         if (result.ExceptionCaught != null)
