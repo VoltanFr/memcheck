@@ -4,8 +4,8 @@ using System.Collections.Generic;
 
 namespace MemCheck.Domain;
 
-//An account deletion will replace all the fields of the user with some information (eg UserName becomes <deleted user>, same for email, etc.)
-//But the user id always remains valid
+// Manual account deletion anonymizes the user and preserves the ID for existing references.
+// Scheduled cleanup permanently removes eligible unused accounts with unconfirmed email addresses.
 public sealed class MemCheckUser : IdentityUser<Guid>
 {
     public string? UILanguage { get; set; } //This is the value returned by MemCheckSupportedCultures.IdFromCulture for one of the MemCheckSupportedCultures.All

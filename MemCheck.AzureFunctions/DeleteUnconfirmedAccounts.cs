@@ -23,17 +23,25 @@ public sealed class DeleteUnconfirmedAccounts : AbstractMemCheckAzureFunction
     }
     protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
     {
-        var accounts = await UnconfirmedAccountCleanup.PreviewAsync(NewCallContext(), BotUserId, StartTime);
-        var report = new StringBuilder()
-            .Append("<p><strong>Dry run. No accounts were changed.</strong></p>")
-            .Append(CultureInfo.InvariantCulture, $"<p>Accounts that would be permanently deleted: {accounts.Count} (oldest first, daily limit 100, unconfirmed for more than 30 days).</p>");
-        if (accounts.Count > 0)
+        // Cache recipients before deletion so a database outage cannot prevent reporting partial progress.
+        await AdminsAsync();
+        var result = await Application.Users.DeleteUnconfirmedAccounts.DeleteAsync(NewCallContext(), BotUserId, StartTime);
+        var report = new StringBuilder();
+        if (result.ExceptionCaught != null)
+        {
+            defaultMailSubject = $"[Partial failure] {defaultMailSubject}";
+            report.Append("<p><strong>Cleanup stopped after an error. Only committed deletions are listed below.</strong></p>");
+        }
+        report.Append(CultureInfo.InvariantCulture, $"<p>Accounts permanently deleted: {result.DeletedUsers.Count} (oldest first, limit per run {Application.Users.DeleteUnconfirmedAccounts.MaxCountOfDeletionsPerRun}, unconfirmed for more than {Application.Users.DeleteUnconfirmedAccounts.DayCountBeforeDeletion} days).</p>");
+        if (result.DeletedUsers.Count > 0)
         {
             report.Append("<table><tr><th>Username</th><th>Account ID</th><th>Registered (UTC)</th></tr>");
-            foreach (var account in accounts)
+            foreach (var account in result.DeletedUsers)
                 report.Append(CultureInfo.InvariantCulture, $"<tr><td>{WebUtility.HtmlEncode(account.UserName)}</td><td>{account.Id}</td><td>{account.RegistrationUtcDate:yyyy-MM-dd HH:mm:ss}</td></tr>");
             report.Append("</table>");
         }
-        return new RunResult($"[Dry run] {defaultMailSubject}", report);
+        if (result.ExceptionCaught != null)
+            report.Append("<h2>Error</h2><pre>").Append(WebUtility.HtmlEncode(result.ExceptionCaught.ToString())).Append("</pre>");
+        return new RunResult($"{defaultMailSubject} ({result.DeletedUsers.Count})", report);
     }
 }

@@ -32,7 +32,7 @@ public sealed class MemCheckUserManager : UserManager<MemCheckUser>
     }
     public override Task<IdentityResult> DeleteAsync(MemCheckUser user)
     {
-        //In MemCheck, a user account is never deleted, but anonymized (with class DeleteUserAccount)
+        // Use DeleteUserAccount for manual anonymization. Only DeleteUnconfirmedAccounts may permanently remove eligible unused accounts with unconfirmed email addresses.
         throw new InvalidOperationException("This is not meant to be called");
     }
     public override async Task<IdentityResult> CreateAsync(MemCheckUser user)
