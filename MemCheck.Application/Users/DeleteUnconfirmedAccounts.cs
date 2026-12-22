@@ -20,7 +20,7 @@ public static class DeleteUnconfirmedAccounts
 
     public sealed record DeletedUser(Guid Id, string? UserName, DateTime RegistrationUtcDate);
 
-    public sealed record DeletionResult(IReadOnlyList<DeletedUser> DeletedUsers, Exception? Failure);
+    public sealed record DeletionResult(IReadOnlyList<DeletedUser> DeletedUsers, Exception? ExceptionCaught);
 
     public static async Task<DeletionResult> DeleteAsync(CallContext context, Guid botId, DateTime nowUtc)
     {

@@ -69,7 +69,7 @@ public class DeleteUnconfirmedAccountsTests
         var expectedDeletedUser = new DeleteUnconfirmedAccounts.DeletedUser(expiredUser.Id, expiredUser.UserName, expiredUser.RegistrationUtcDate);
         var userCountBeforeDeletion = await db.Users.CountAsync();
         var result = await DeleteUnconfirmedAccounts.DeleteAsync(context, botUser.Id, now);
-        Assert.IsNull(result.Failure);
+        Assert.IsNull(result.ExceptionCaught);
         var deletedUsers = result.DeletedUsers;
         Assert.AreEqual(1, deletedUsers.Count);
         Assert.AreEqual(expectedDeletedUser, deletedUsers[0]);
@@ -115,7 +115,7 @@ public class DeleteUnconfirmedAccountsTests
         var context = db.AsCallContext();
         await Assert.ThrowsExactlyAsync<ArgumentException>(() => DeleteUnconfirmedAccounts.DeleteAsync(context, Guid.Empty, now));
         var result = await DeleteUnconfirmedAccounts.DeleteAsync(context, Guid.NewGuid(), now);
-        Assert.IsNull(result.Failure);
+        Assert.IsNull(result.ExceptionCaught);
         Assert.AreEqual(DeleteUnconfirmedAccounts.MaxCountOfDeletionsPerRun, result.DeletedUsers.Count);
         Assert.AreEqual(newest, (await db.Users.SingleAsync()).Id);
     }
@@ -141,7 +141,7 @@ public class DeleteUnconfirmedAccountsTests
         await DeckHelper.AddNeverLearntCardAsync(options, defaultDeck.Id, cardId);
 
         var result = await DeleteUnconfirmedAccounts.DeleteAsync(db.AsCallContext(), Guid.NewGuid(), now);
-        Assert.IsNull(result.Failure);
+        Assert.IsNull(result.ExceptionCaught);
         Assert.AreEqual(0, result.DeletedUsers.Count);
         Assert.IsTrue(await db.Users.AnyAsync(u => u.Id == deckOwnerUser.Id));
         Assert.IsTrue(await db.CardsInDecks.AnyAsync(c => c.DeckId == defaultDeck.Id && c.CardId == cardId));
@@ -170,7 +170,7 @@ public class DeleteUnconfirmedAccountsTests
         db.ChangeTracker.Clear();
 
         var result = await DeleteUnconfirmedAccounts.DeleteAsync(db.AsCallContext(), Guid.NewGuid(), now);
-        Assert.IsNull(result.Failure);
+        Assert.IsNull(result.ExceptionCaught);
         Assert.AreEqual(0, result.DeletedUsers.Count);
         Assert.IsTrue(await db.UserRoles.AnyAsync(r => r.UserId == roleUser.Id && r.RoleId == role.Id));
         Assert.IsTrue(await db.UserLogins.AnyAsync(l => l.UserId == externalLoginUser.Id));
@@ -206,7 +206,7 @@ public class DeleteUnconfirmedAccountsTests
         var interceptedOptions = new DbContextOptionsBuilder<MemCheckDbContext>(options).AddInterceptors(new FailSecondUserDeletion()).Options;
         using var cleanup = new MemCheckDbContext(interceptedOptions);
         var result = await DeleteUnconfirmedAccounts.DeleteAsync(cleanup.AsCallContext(), Guid.NewGuid(), now);
-        Assert.IsInstanceOfType<DbUpdateConcurrencyException>(result.Failure);
+        Assert.IsInstanceOfType<DbUpdateConcurrencyException>(result.ExceptionCaught);
         Assert.AreEqual(1, result.DeletedUsers.Count);
         Assert.AreEqual(firstUser.Id, result.DeletedUsers[0].Id);
 
