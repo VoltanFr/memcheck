@@ -23,16 +23,16 @@ public sealed class DeleteUnconfirmedAccounts : AbstractMemCheckAzureFunction
     }
     protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
     {
-        var accounts = await Application.Users.DeleteUnconfirmedAccounts.DeleteAsync(NewCallContext(), BotUserId, StartTime);
+        var deletedAccounts = await Application.Users.DeleteUnconfirmedAccounts.DeleteAsync(NewCallContext(), BotUserId, StartTime);
         var report = new StringBuilder()
-            .Append(CultureInfo.InvariantCulture, $"<p>Accounts permanently deleted: {accounts.Count} (oldest first, limit per run {Application.Users.DeleteUnconfirmedAccounts.MaxCountOfDeletionsPerRun}, unconfirmed for more than {Application.Users.DeleteUnconfirmedAccounts.DayCountBeforeDeletion} days).</p>");
-        if (accounts.Count > 0)
+            .Append(CultureInfo.InvariantCulture, $"<p>Accounts permanently deleted: {deletedAccounts.Count} (oldest first, limit per run {Application.Users.DeleteUnconfirmedAccounts.MaxCountOfDeletionsPerRun}, unconfirmed for more than {Application.Users.DeleteUnconfirmedAccounts.DayCountBeforeDeletion} days).</p>");
+        if (deletedAccounts.Count > 0)
         {
             report.Append("<table><tr><th>Username</th><th>Account ID</th><th>Registered (UTC)</th></tr>");
-            foreach (var account in accounts)
+            foreach (var account in deletedAccounts)
                 report.Append(CultureInfo.InvariantCulture, $"<tr><td>{WebUtility.HtmlEncode(account.UserName)}</td><td>{account.Id}</td><td>{account.RegistrationUtcDate:yyyy-MM-dd HH:mm:ss}</td></tr>");
             report.Append("</table>");
         }
-        return new RunResult($"{defaultMailSubject} ({accounts.Count})", report);
+        return new RunResult($"{defaultMailSubject} ({deletedAccounts.Count})", report);
     }
 }
