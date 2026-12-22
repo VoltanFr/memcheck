@@ -12,12 +12,12 @@ namespace MemCheck.Application.Users;
 [TestClass]
 public class DeleteUnconfirmedAccountsTests
 {
-    private static async Task<MemCheckUser> CreateUnconfirmedExpiredUser(DbContextOptions<MemCheckDbContext> options, MemCheckDbContext db, DateTime cutoffDate)
+    private static async Task<MemCheckUser> CreateUnconfirmedNonexpiredUserAsync(DbContextOptions<MemCheckDbContext> options, MemCheckDbContext db, DateTime now)
     {
         var id = await UserHelper.CreateInDbAsync(options);
         var createdUser = await db.Users.SingleAsync(u => u.Id == id);
         createdUser.EmailConfirmed = false;
-        createdUser.RegistrationUtcDate = cutoffDate.AddDays(-1);
+        createdUser.RegistrationUtcDate = now;
         return createdUser;
     }
 
@@ -29,15 +29,33 @@ public class DeleteUnconfirmedAccountsTests
         var now = DateTime.UtcNow;
         var cutoffDate = now.AddDays(-DeleteUnconfirmedAccounts.DayCountBeforeDeletion);
 
-        var expiredUser = await CreateUnconfirmedExpiredUser(options, db, cutoffDate);
-        var adminUser = await CreateUnconfirmedExpiredUser(options, db, cutoffDate);
+        var expiredRegistrationDate = cutoffDate.AddDays(-1);
+        var expiredUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        expiredUser.RegistrationUtcDate = expiredRegistrationDate;
+
+        var adminUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        adminUser.RegistrationUtcDate = expiredRegistrationDate;
         var context = db.AsCallContext(new TestRoleChecker(adminUser.Id));
-        var botUser = await CreateUnconfirmedExpiredUser(options, db, cutoffDate);
-        (await CreateUnconfirmedExpiredUser(options, db, cutoffDate)).EmailConfirmed = true;
-        (await CreateUnconfirmedExpiredUser(options, db, cutoffDate)).LastSeenUtcDate = cutoffDate.AddDays(1);
-        (await CreateUnconfirmedExpiredUser(options, db, cutoffDate)).RegistrationUtcDate = cutoffDate;
-        (await CreateUnconfirmedExpiredUser(options, db, cutoffDate)).RegistrationUtcDate = DateTime.MinValue;
-        var formerContributorUser = await CreateUnconfirmedExpiredUser(options, db, cutoffDate);
+
+        var botUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        botUser.RegistrationUtcDate = expiredRegistrationDate;
+
+        var confirmedUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        confirmedUser.RegistrationUtcDate = expiredRegistrationDate;
+        confirmedUser.EmailConfirmed = true;
+
+        var previouslySeenUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        previouslySeenUser.RegistrationUtcDate = expiredRegistrationDate;
+        previouslySeenUser.LastSeenUtcDate = cutoffDate.AddDays(1);
+
+        var registeredAtCutoffUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        registeredAtCutoffUser.RegistrationUtcDate = cutoffDate;
+
+        var missingRegistrationDateUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        missingRegistrationDateUser.RegistrationUtcDate = DateTime.MinValue;
+
+        var formerContributorUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        formerContributorUser.RegistrationUtcDate = expiredRegistrationDate;
         db.TagPreviousVersions.Add(new TagPreviousVersion
         {
             Tag = Guid.NewGuid(),
@@ -47,8 +65,10 @@ public class DeleteUnconfirmedAccountsTests
             VersionDescription = "Created",
             VersionUtcDate = cutoffDate
         });
-        var activeUser = await CreateUnconfirmedExpiredUser(options, db, cutoffDate);
-        (await db.Decks.SingleAsync(d => d.Owner.Id == activeUser.Id)).Description = "Custom";
+
+        var customDeckUser = await CreateUnconfirmedNonexpiredUserAsync(options, db, now);
+        customDeckUser.RegistrationUtcDate = expiredRegistrationDate;
+        (await db.Decks.SingleAsync(d => d.Owner.Id == customDeckUser.Id)).Description = "Custom";
         db.UserTokens.Add(new Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>
         {
             UserId = expiredUser.Id,
@@ -71,7 +91,7 @@ public class DeleteUnconfirmedAccountsTests
         Assert.IsFalse(await verification.Users.AnyAsync(u => u.Id == expiredUser.Id));
         Assert.IsFalse(await verification.Decks.AnyAsync(d => d.Owner.Id == expiredUser.Id));
         Assert.IsFalse(await verification.UserTokens.AnyAsync(t => t.UserId == expiredUser.Id));
-        Assert.IsTrue(await verification.Decks.AnyAsync(d => d.Owner.Id == activeUser.Id));
+        Assert.IsTrue(await verification.Decks.AnyAsync(d => d.Owner.Id == customDeckUser.Id));
     }
 
     [TestMethod]
