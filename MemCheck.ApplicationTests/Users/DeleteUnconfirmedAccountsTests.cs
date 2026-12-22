@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace MemCheck.Application.Users;
 
 [TestClass]
-public class UnconfirmedAccountCleanupTests
+public class DeleteUnconfirmedAccountsTests
 {
     [TestMethod]
     public async Task PermanentlyDeletesOnlyEligibleAccountsAndTheirDefaultDecks()
@@ -18,7 +18,7 @@ public class UnconfirmedAccountCleanupTests
         var options = DbHelper.GetEmptyTestDB();
         using var db = new MemCheckDbContext(options);
         var now = DateTime.UtcNow;
-        var cutoff = now.AddDays(-UnconfirmedAccountCleanup.DayCountBeforeDeletion);
+        var cutoff = now.AddDays(-DeleteUnconfirmedAccounts.DayCountBeforeDeletion);
 
         async Task<MemCheckUser> RegisterAsync()
         {
@@ -59,12 +59,12 @@ public class UnconfirmedAccountCleanupTests
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
-        var expected = new UnconfirmedAccountCleanup.Candidate(expired.Id, expired.UserName, expired.RegistrationUtcDate);
+        var expected = new DeleteUnconfirmedAccounts.Candidate(expired.Id, expired.UserName, expired.RegistrationUtcDate);
         var before = await db.Users.CountAsync();
-        var deleted = await UnconfirmedAccountCleanup.DeleteAsync(context, bot.Id, now);
+        var deleted = await DeleteUnconfirmedAccounts.DeleteAsync(context, bot.Id, now);
         Assert.AreEqual(1, deleted.Count);
         Assert.AreEqual(expected, deleted[0]);
-        Assert.AreEqual(0, (await UnconfirmedAccountCleanup.DeleteAsync(context, bot.Id, now)).Count);
+        Assert.AreEqual(0, (await DeleteUnconfirmedAccounts.DeleteAsync(context, bot.Id, now)).Count);
 
         using var verification = new MemCheckDbContext(options);
         Assert.AreEqual(before - 1, await verification.Users.CountAsync());
@@ -80,9 +80,9 @@ public class UnconfirmedAccountCleanupTests
         var options = DbHelper.GetEmptyTestDB();
         using var db = new MemCheckDbContext(options);
         var now = DateTime.UtcNow;
-        var cutoff = now.AddDays(-UnconfirmedAccountCleanup.DayCountBeforeDeletion);
+        var cutoff = now.AddDays(-DeleteUnconfirmedAccounts.DayCountBeforeDeletion);
         var newest = Guid.NewGuid();
-        for (var i = 0; i <= UnconfirmedAccountCleanup.MaxCountOfDeletionsPerRun; i++)
+        for (var i = 0; i <= DeleteUnconfirmedAccounts.MaxCountOfDeletionsPerRun; i++)
         {
             var user = UserHelper.Create();
             user.Id = i == 0 ? newest : Guid.NewGuid();
@@ -93,9 +93,9 @@ public class UnconfirmedAccountCleanupTests
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var context = db.AsCallContext();
-        await Assert.ThrowsExactlyAsync<ArgumentException>(() => UnconfirmedAccountCleanup.DeleteAsync(context, Guid.Empty, now));
-        var deleted = await UnconfirmedAccountCleanup.DeleteAsync(context, Guid.NewGuid(), now);
-        Assert.AreEqual(UnconfirmedAccountCleanup.MaxCountOfDeletionsPerRun, deleted.Count);
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => DeleteUnconfirmedAccounts.DeleteAsync(context, Guid.Empty, now));
+        var deleted = await DeleteUnconfirmedAccounts.DeleteAsync(context, Guid.NewGuid(), now);
+        Assert.AreEqual(DeleteUnconfirmedAccounts.MaxCountOfDeletionsPerRun, deleted.Count);
         Assert.AreEqual(newest, (await db.Users.SingleAsync()).Id);
     }
 }

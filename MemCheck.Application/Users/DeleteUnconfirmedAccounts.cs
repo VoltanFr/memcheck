@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace MemCheck.Application.Users;
 
-public static class UnconfirmedAccountCleanup
+public static class DeleteUnconfirmedAccounts
 {
     public const int DayCountBeforeDeletion = 30;
     public const int MaxCountOfDeletionsPerRun = 100;
