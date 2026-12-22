@@ -18,9 +18,9 @@ public static class DeleteUnconfirmedAccounts
     public const int DayCountBeforeDeletion = 29;
     public const int MaxCountOfDeletionsPerRun = 34;
 
-    public sealed record Candidate(Guid Id, string? UserName, DateTime RegistrationUtcDate);
+    public sealed record DeletedUser(Guid Id, string? UserName, DateTime RegistrationUtcDate);
 
-    public static async Task<IReadOnlyList<Candidate>> DeleteAsync(CallContext context, Guid botId, DateTime nowUtc)
+    public static async Task<IReadOnlyList<DeletedUser>> DeleteAsync(CallContext context, Guid botId, DateTime nowUtc)
     {
         if (botId == Guid.Empty)
             throw new ArgumentException("The bot account must be configured before cleanup.", nameof(botId));
@@ -50,7 +50,7 @@ public static class DeleteUnconfirmedAccounts
             && !context.DbContext.CardNotifications.Any(n => n.UserId == u.Id)
             && !context.DbContext.SearchSubscriptions.Any(s => s.UserId == u.Id));
 
-        var deletedAccounts = new List<Candidate>();
+        var deletedAccounts = new List<DeletedUser>();
         foreach (var id in await candidateAccounts.OrderBy(u => u.RegistrationUtcDate).ThenBy(u => u.Id).Select(u => u.Id).Take(MaxCountOfDeletionsPerRun).ToListAsync())
         {
             // Keep the eligibility check and both deletes atomic, including the absence of cards in the default deck.
@@ -65,7 +65,7 @@ public static class DeleteUnconfirmedAccounts
                     throw new DbUpdateConcurrencyException($"Expected to delete 1 unconfirmed account, but ExecuteDeleteAsync returned {deletedCount}.");
 
                 await transaction.CommitAsync();
-                deletedAccounts.Add(new Candidate(user.Id, user.UserName, user.RegistrationUtcDate));
+                deletedAccounts.Add(new DeletedUser(user.Id, user.UserName, user.RegistrationUtcDate));
             }
         }
         return deletedAccounts;
