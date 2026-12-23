@@ -1,0 +1,6 @@
+/*
+ * MemCheck.WebUI/Styles/tailwind-site.css is the CSS source file, the one to edit.
+ * MemCheck.WebUI/wwwroot/css/tailwind-site.css is generated with this command: 'npm run build:css'.
+ */
+@tailwind base;
+@tailwind utilities;

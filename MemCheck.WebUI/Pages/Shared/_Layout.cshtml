@@ -1,4 +1,14 @@
-﻿@using Microsoft.AspNetCore.Mvc.Localization
+﻿@*
+    This is the default layout for the application.
+    It defines the common HTML structure, navigation bar, stylesheets and scripts.
+    It also provides localization support and authentication-related navigation.
+
+    Individual pages customize this layout through three Razor methods:
+    - @RenderSection("head", required: false) injects page-specific head content.
+    - @RenderBody() renders the main content of the page.
+    - @RenderSection("Scripts", required: false) injects page-specific scripts.
+*@
+@using Microsoft.AspNetCore.Mvc.Localization
 @using Microsoft.AspNetCore.Identity
 @using MemCheck.Domain
 @using MemCheck.Application.QueryValidation;
@@ -38,6 +48,7 @@
     </environment>
 
     <link rel="stylesheet" href="~/css/site.css" type="text/css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tailwind-site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/layout.css" type="text/css" asp-append-version="true" />
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">

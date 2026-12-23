@@ -6,12 +6,14 @@
         "eslint": "^10.8.0",
         "globals": "^17.8.0",
         "jest": "^30.4.2",
-        "jest-environment-jsdom": "^30.5.2"
+        "jest-environment-jsdom": "^30.5.2",
+        "tailwindcss": "^3.4.17"
     },
     "scripts": {
         "lint": "eslint MemCheck.WebUI/wwwroot/js",
         "unit-tests": "jest",
-        "test": "npm run lint & npm run unit-tests"
+        "test": "npm run lint & npm run unit-tests",
+        "build:css": "tailwindcss -i MemCheck.WebUI/Styles/tailwind-site.css -o MemCheck.WebUI/wwwroot/css/tailwind-site.css --minify"
     },
     "overrides": {
         "minimatch": "~11.0.1",

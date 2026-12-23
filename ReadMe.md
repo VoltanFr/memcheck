@@ -27,6 +27,10 @@ MemCheck is developed with a push-to-deploy strategy (aka continuous delivery), 
 - [Entity Framework .NET CLI](https://docs.microsoft.com/en-us/ef/core/cli/dotnet): install by running this command: `dotnet tool install --global dotnet-ef --version 10.0.16`. If you use the local tool manifest instead, run `dotnet tool restore` from `MemCheck.WebUI`.
 - To run the web site, you will need to trust the local issued certificate. For that, run this command: `dotnet dev-certs https --trust`. Again, **Visual Studio will deal with that on the first launch of the web site project**. This is the command to use as a fix if you get the error message `Failed to authenticate HTTPS connection` at debug time.
 
+### Tailwind styles
+
+Run `npm ci` and then `npm run build:css` from the repository root after changing `MemCheck.WebUI/Styles/tailwind-site.css` or Tailwind classes in Razor views. Commit the generated `MemCheck.WebUI/wwwroot/css/tailwind-site.css` with the source changes so the .NET build works without Node. Utilities use the `tw-` prefix and Bootstrap supplies the reset.
+
 ### Tests
 
 - To restore Node packages, run `npm install`.
