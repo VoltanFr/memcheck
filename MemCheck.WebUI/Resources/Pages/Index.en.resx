@@ -246,4 +246,82 @@
   <data name="BeforeAllCardsListLink" xml:space="preserve">
     <value>You can also get a sneak peek of </value>
   </data>
+  <data name="StudySpace" xml:space="preserve">
+    <value>Your study space</value>
+  </data>
+  <data name="Review" xml:space="preserve">
+    <value>Review due cards</value>
+  </data>
+  <data name="Discover" xml:space="preserve">
+    <value>Learn new cards</value>
+  </data>
+  <data name="FirstDeck" xml:space="preserve">
+    <value>Create your first deck</value>
+  </data>
+  <data name="FindCards" xml:space="preserve">
+    <value>Find cards</value>
+  </data>
+  <data name="NewCard" xml:space="preserve">
+    <value>Create a card</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>cards</value>
+  </data>
+  <data name="Guide" xml:space="preserve">
+    <value>Read the guide</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Spaced repetition</value>
+  </data>
+  <data name="Headline" xml:space="preserve">
+    <value>Learn once.</value>
+  </data>
+  <data name="Accent" xml:space="preserve">
+    <value>Remember longer.</value>
+  </data>
+  <data name="Pitch" xml:space="preserve">
+    <value>Create flashcards and review them just before you forget. Mnesios schedules each review for you.</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Astronomy" xml:space="preserve">
+    <value>Astronomy</value>
+  </data>
+  <data name="PlanetAlt" xml:space="preserve">
+    <value>A planet with broad, flat rings</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Which planet is this?</value>
+  </data>
+  <data name="Answer" xml:space="preserve">
+    <value>Saturn</value>
+  </data>
+  <data name="Return" xml:space="preserve">
+    <value>Show question</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Flip the card</value>
+  </data>
+  <data name="Try" xml:space="preserve">
+    <value>Try a topic</value>
+  </data>
+  <data name="Catalog" xml:space="preserve">
+    <value>All public cards</value>
+  </data>
+  <data name="MyDecks" xml:space="preserve">
+    <value>My decks</value>
+  </data>
+  <data name="CaughtUp" xml:space="preserve">
+    <value>You’re all caught up.</value>
+  </data>
+  <data name="LoadError" xml:space="preserve">
+    <value>We couldn’t load your study space.</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
 </root>

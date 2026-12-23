@@ -5,47 +5,89 @@
     ViewData["Title"] = @Localizer["PageTitle"];
     ViewData["HelpPage"] = "/";
 }
-@section head {
-    <link href="@Url.Content("~/css/homepage.css")" rel="stylesheet" type="text/css" asp-append-version="true" />
-}
 
-<div id="HomeDiv" class="page-responsive-padding" v-cloak>
-    <div id="WaitingForData" v-if="!allData" class="wait-div">
+<div id="HomeDiv" class="tw-mx-auto tw-max-w-7xl tw-px-5 md:tw-px-10 tw-pb-16" v-cloak>
+    <div v-if="loadFailed" class="tw-py-16 tw-text-center" role="alert">
+        <p>@Localizer["LoadError"]</p>
+        <button class="study-action" type="button" v-on:click="getAll">@Localizer["Retry"]</button>
+    </div>
+    <div v-else-if="!allData" class="wait-div" role="status">
         <i class="mnesios-logo-big"></i>
         <p class="wait-message">@Localizer["PleaseWaitForMount"]</p>
     </div>
-    <div id="DataLoaded" v-else>
-        <div id="UserLoggedIn" v-if="allData.userName">
-            <p>@Localizer["Welcome"] <a href="/Identity/Account/Manage">{{allData.userName}}</a></p>
-            <div id="User has decks" v-if="allData.userDecks.length > 0">
-                <div v-for="deck in allData.userDecks">
-                    <p v-html="deck.headLine" />
-                    <ul>
-                        <li v-for="line in deck.lines"><span v-html="line" /></li>
-                        <li v-if="isValidDateTime(deck.nextExpiryUTCDate)">@Localizer["NextExpiry"] {{dateTime(deck.nextExpiryUTCDate)}}</li>
+    <template v-else-if="allData.userName">
+        <section class="study-hero tw-py-12 md:tw-py-20">
+            <a class="eyebrow" href="/Identity/Account/Manage"><i class="far fa-user"></i> {{allData.userName}}</a>
+            <h1 class="tw-mt-5 tw-mb-6">@Localizer["StudySpace"]</h1>
+            <p v-if="allData.totalCardCountInDecksOfUser && !allData.anythingToLearn" class="tw-text-lg">@Localizer["CaughtUp"]</p>
+            <div class="tw-flex tw-flex-wrap tw-gap-3">
+                <template v-if="allData.anythingToLearn">
+                    <a class="study-action" href="/Learn/Index?LearnMode=Expired"><i class="fas fa-repeat"></i>@Localizer["Review"]</a>
+                    <a class="study-action secondary" href="/Learn/Index?LearnMode=Unknown">@Localizer["Discover"]</a>
+                </template>
+                <a v-else-if="allData.userDecks.length" class="study-action" href="/Search/Index">@Localizer["FindCards"]</a>
+                <a v-else class="study-action" asp-page="/Decks/Create"><i class="fas fa-plus"></i>@Localizer["FirstDeck"]</a>
+                <a v-if="allData.userDecks.length" class="study-action secondary" href="/Authoring/Index"><i class="fas fa-plus"></i>@Localizer["NewCard"]</a>
+            </div>
+        </section>
+        <section v-if="allData.userDecks.length" class="study-section">
+            <div class="section-heading">
+                <h2>@Localizer["MyDecks"] ({{allData.userDecks.length}})</h2>
+                <a href="/Decks/Index">{{allData.totalCardCountInDecksOfUser}} @Localizer["Cards"] <i class="fas fa-arrow-up-right-from-square"></i></a>
+            </div>
+            <div class="tw-grid tw-gap-5 md:tw-grid-cols-2">
+                <article v-for="deck in allData.userDecks" class="deck-summary">
+                    <h3 class="tw-text-xl tw-font-semibold" v-html="safeSummary(deck.headLine)"></h3>
+                    <ul class="tw-pl-5 tw-leading-8">
+                        <li v-for="line in deck.lines" v-html="safeSummary(line)"></li>
                     </ul>
+                    <small v-if="isValidDateTime(deck.nextExpiryUTCDate)"><i class="far fa-clock"></i> @Localizer["NextExpiry"] {{dateTime(deck.nextExpiryUTCDate)}}</small>
+                </article>
+            </div>
+        </section>
+        <footer class="tw-flex tw-flex-wrap tw-justify-between tw-gap-4 tw-mt-8 tw-text-sm">
+            <span>@Localizer["DataTime"] {{dateTime(allData.dataUTCDate)}}</span>
+            <a href="https://userdoc.mnesios.com/">@Localizer["Guide"] <i class="fas fa-arrow-up-right-from-square"></i></a>
+        </footer>
+    </template>
+    <template v-else>
+        <section class="study-hero tw-grid lg:tw-grid-cols-2 tw-items-center tw-gap-12 tw-py-12 lg:tw-py-24">
+            <div>
+                <div class="eyebrow"><span class="status-dot"></span>@Localizer["Method"]</div>
+                <h1 class="tw-my-6">@Localizer["Headline"]<br /><em>@Localizer["Accent"]</em></h1>
+                <p class="tw-text-lg tw-max-w-md tw-mb-8">@Localizer["Pitch"]</p>
+                <div class="tw-flex tw-flex-wrap tw-gap-3">
+                    <a class="study-action" asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="/">@Localizer["Start"] <i class="fas fa-arrow-right"></i></a>
+                    <a class="study-action secondary" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/">@Localizer["SignIn"]</a>
                 </div>
             </div>
-            <div id="No deck" v-else>
-                <p>@Localizer["YouDontHaveADeckYet"]. @Localizer["YouCanCreateOneOn"] <a asp-page="/Decks/Create">@Localizer["TheDecksPage"]</a>.</p>
-                <p>@Localizer["YouMayAlsoWantToRead"] <a href="/Doc">@Localizer["TheDoc"]</a>.</p>
+            <div class="specimen">
+                <button type="button" class="sample-card" v-on:click="answerVisible = !answerVisible" v-bind:aria-pressed="answerVisible">
+                    <span class="eyebrow tw-flex tw-justify-between tw-w-full"><span>@Localizer["Astronomy"]</span><span>01 / 01</span></span>
+                    <img src="~/img/orbit.svg" asp-append-version="true" alt="@Localizer["PlanetAlt"]" width="270" height="152" />
+                    <span class="tw-text-xl tw-font-semibold" aria-live="polite">
+                        <span v-if="answerVisible">@Localizer["Answer"]</span>
+                        <span v-else>@Localizer["Question"]</span>
+                    </span>
+                    <span class="tw-text-sm tw-mt-4"><i class="fas fa-rotate"></i> <span v-if="answerVisible">@Localizer["Return"]</span><span v-else>@Localizer["Flip"]</span></span>
+                </button>
             </div>
-            <footer id="Data time" style="padding-top:50px">
-                <p><small class="form-text text-muted">@Localizer["DataTime"]: {{dateTime(allData.dataUTCDate)}}.<br />
-                    @Localizer["BeforeDocLink"]<a href="https://userdoc.mnesios.com/" target="_blank">@Localizer["TheDoc"]</a>@Localizer["AfterDocLink"]</small></p>
-            </footer>
-        </div>
-        <div id="User not loggedin" v-else>
-            <p>@Localizer["Welcome"] !</p>
-            <p>@Localizer["YouNeedTo"] <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/">@Localizer["LogIn"]</a> @Localizer["ToUseMemCheck"] (<a asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="/">@Localizer["Register"]</a> @Localizer["IfYouDontHaveAnAccount"]).</p>
-            <p>@Localizer["WantADemo"]</p>
-            <ul>
-                <li v-for="tag in allData.recommendedTagsForDemo"><a v-bind:href="'/Learn/Index?LearnMode=Demo&TagId='+tag.tagId">{{tag.tagName}}</a></li>
-            </ul>
-            <p>@Localizer["BeforeDocLink"]<a href="https://userdoc.mnesios.com/" target="_blank">@Localizer["TheDoc"]</a>@Localizer["AfterDocLink"]</p>
-            <p>@Localizer["BeforeAllCardsListLink"]<a href="/Search/AllCardsList">@Localizer["AllCardsListLink"]</a>@Localizer["AfterAllCardsListLink"]</p>
-        </div>
-    </div>
+        </section>
+        <section class="study-section">
+            <div class="section-heading">
+                <h2 v-if="allData.recommendedTagsForDemo.length">@Localizer["Try"]</h2>
+                <a href="/Search/AllCardsList">@Localizer["Catalog"] <i class="fas fa-arrow-up-right-from-square"></i></a>
+            </div>
+            <div class="tw-grid sm:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-4">
+                <a class="topic" v-for="(tag, index) in allData.recommendedTagsForDemo" v-bind:key="tag.tagId" v-bind:href="'/Learn/Index?LearnMode=Demo&TagId='+tag.tagId">
+                    <span class="eyebrow">{{String(index + 1).padStart(2, '0')}}</span>
+                    <span class="tw-grow">{{tag.tagName}}</span>
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <a class="tw-inline-block tw-mt-8" href="https://userdoc.mnesios.com/">@Localizer["Guide"] <i class="fas fa-arrow-up-right-from-square"></i></a>
+        </section>
+    </template>
     <div id="DebugInfo" class="debug-info-div" v-if="showDebugInfo()">
         <p>window.innerWidth: {{window.innerWidth}}</p>
         <p>screen.width: {{screen.width}}</p>

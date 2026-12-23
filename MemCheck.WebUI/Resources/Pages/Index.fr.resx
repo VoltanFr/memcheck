@@ -246,4 +246,82 @@
   <data name="BeforeAllCardsListLink" xml:space="preserve">
     <value>Vous pouvez aussi avoir un apperçu de </value>
   </data>
+  <data name="StudySpace" xml:space="preserve">
+    <value>Votre espace de révision</value>
+  </data>
+  <data name="Review" xml:space="preserve">
+    <value>Réviser les cartes expirées</value>
+  </data>
+  <data name="Discover" xml:space="preserve">
+    <value>Apprendre de nouvelles cartes</value>
+  </data>
+  <data name="FirstDeck" xml:space="preserve">
+    <value>Créer mon premier paquet</value>
+  </data>
+  <data name="FindCards" xml:space="preserve">
+    <value>Trouver des cartes</value>
+  </data>
+  <data name="NewCard" xml:space="preserve">
+    <value>Créer une carte</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>cartes</value>
+  </data>
+  <data name="Guide" xml:space="preserve">
+    <value>Consulter le guide</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Répétition espacée</value>
+  </data>
+  <data name="Headline" xml:space="preserve">
+    <value>Apprendre.</value>
+  </data>
+  <data name="Accent" xml:space="preserve">
+    <value>Retenir longtemps.</value>
+  </data>
+  <data name="Pitch" xml:space="preserve">
+    <value>Créez vos cartes et révisez-les juste avant de les oublier. Mnesios planifie chaque révision pour vous.</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Créer un compte</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Se connecter</value>
+  </data>
+  <data name="Astronomy" xml:space="preserve">
+    <value>Astronomie</value>
+  </data>
+  <data name="PlanetAlt" xml:space="preserve">
+    <value>Une planète entourée de larges anneaux plats</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Quelle est cette planète ?</value>
+  </data>
+  <data name="Answer" xml:space="preserve">
+    <value>Saturne</value>
+  </data>
+  <data name="Return" xml:space="preserve">
+    <value>Revoir la question</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>Retourner la carte</value>
+  </data>
+  <data name="Try" xml:space="preserve">
+    <value>Essayer un thème</value>
+  </data>
+  <data name="Catalog" xml:space="preserve">
+    <value>Toutes les cartes publiques</value>
+  </data>
+  <data name="MyDecks" xml:space="preserve">
+    <value>Mes paquets</value>
+  </data>
+  <data name="CaughtUp" xml:space="preserve">
+    <value>Vos révisions sont à jour.</value>
+  </data>
+  <data name="LoadError" xml:space="preserve">
+    <value>Impossible de charger votre espace de révision.</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
 </root>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 152" fill="none" stroke="#154c38" stroke-width="1.6">
+  <defs>
+    <clipPath id="disc"><circle cx="135" cy="76" r="55"/></clipPath>
+    <pattern id="lines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 1h4" stroke-width=".8"/>
+    </pattern>
+    <path id="star" d="M0-10Q1 0 9 0Q1 1 0 10Q-1 1-9 0Q-1 0 0-10Z" fill="#64d689"/>
+  </defs>
+  <use href="#star" x="49" y="46"/><use href="#star" x="217" y="111"/>
+  <path d="M75 26h8m-4-4v8m105 104h8m-4-4v8M21 83h6m-3-3v6m214-12h6m-3-3v6"/>
+  <circle cx="65" cy="138" r="2"/><circle cx="206" cy="17" r="2"/>
+  <g transform="rotate(-21 135 76)">
+    <ellipse cx="135" cy="76" rx="120" ry="22" fill="#b9f4c8"/>
+    <ellipse cx="135" cy="76" rx="102" ry="15" fill="white"/>
+    <circle cx="135" cy="76" r="55" fill="#98eab4"/>
+    <g clip-path="url(#disc)">
+      <path d="M70 27q65 23 130 0v9q-65 24-130 1zM70 57q65 22 130 0v5q-65 24-130 2zM70 98q65 21 130 0v40H70Z" fill="#43bd80" stroke="none"/>
+      <path d="M69 43q65 23 132 0M69 49q65 23 132 0M69 54q65 23 132 0M69 74q65 22 132 0M69 102q65 20 132 0M69 110q65 19 132 0" stroke-width="1"/>
+      <path d="M147 16a60 60 0 0 1-57 96l49 32 63-19V23Z" fill="url(#lines)" stroke="none"/>
+    </g>
+    <path d="M15 76a120 22 0 0 0 240 0h-18a102 15 0 0 1-204 0" fill="#b9f4c8"/>
+    <ellipse cx="135" cy="76" rx="120" ry="22" stroke-dasharray="247 300"/>
+    <path d="M21 76a114 20 0 0 0 228 0M26 76a109 17 0 0 0 218 0" stroke-width=".8"/>
+  </g>
+</svg>
