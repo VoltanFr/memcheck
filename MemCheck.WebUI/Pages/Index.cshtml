@@ -16,22 +16,10 @@
         <p class="wait-message">@Localizer["PleaseWaitForMount"]</p>
     </div>
     <template v-else-if="allData.userName">
-        <section class="study-hero tw-py-12 md:tw-py-20">
-            <a class="eyebrow" href="/Identity/Account/Manage"><i class="far fa-user"></i> {{allData.userName}}</a>
-            <h1 class="tw-mt-5 tw-mb-6">@Localizer["StudySpace"]</h1>
+        <header class="tw-my-8 tw-break-words">
+            <h1 class="tw-text-3xl tw-font-semibold tw-tracking-tight">@Localizer["Welcome"], <a href="/Identity/Account/Manage">{{allData.userName}}</a></h1>
             <p v-if="allData.totalCardCountInDecksOfUser && !allData.anythingToLearn" class="tw-text-lg">@Localizer["CaughtUp"]</p>
-            <div class="tw-flex tw-flex-wrap tw-gap-3">
-                <template v-if="allData.anythingToLearn">
-                    <a v-if="studyLinks.review" class="study-action" v-bind:href="studyLinks.review"><i class="fas fa-repeat"></i>@Localizer["Review"]</a>
-                    <button v-else class="study-action" type="button" disabled><i class="fas fa-repeat"></i>@Localizer["Review"]</button>
-                    <a v-if="studyLinks.discover" class="study-action secondary" v-bind:href="studyLinks.discover">@Localizer["Discover"]</a>
-                    <button v-else class="study-action secondary" type="button" disabled>@Localizer["Discover"]</button>
-                </template>
-                <a v-else-if="allData.userDecks.length" class="study-action" href="/Search/Index">@Localizer["FindCards"]</a>
-                <a v-else class="study-action" asp-page="/Decks/Create"><i class="fas fa-plus"></i>@Localizer["FirstDeck"]</a>
-                <a v-if="allData.userDecks.length" class="study-action secondary" href="/Authoring/Index"><i class="fas fa-plus"></i>@Localizer["NewCard"]</a>
-            </div>
-        </section>
+        </header>
         <section v-if="allData.userDecks.length" class="study-section">
             <div class="tw-grid tw-gap-5 md:tw-grid-cols-2">
                 <article v-for="deck in allData.userDecks" class="deck-summary">
@@ -43,6 +31,17 @@
                 </article>
             </div>
         </section>
+        <div class="tw-mt-8 tw-flex tw-flex-wrap tw-gap-3">
+            <template v-if="allData.anythingToLearn">
+                <a v-if="studyLinks.review" class="study-action" v-bind:href="studyLinks.review"><i class="fas fa-repeat"></i>@Localizer["Review"]</a>
+                <button v-else class="study-action" type="button" disabled><i class="fas fa-repeat"></i>@Localizer["Review"]</button>
+                <a v-if="studyLinks.discover" class="study-action secondary" v-bind:href="studyLinks.discover">@Localizer["Discover"]</a>
+                <button v-else class="study-action secondary" type="button" disabled>@Localizer["Discover"]</button>
+            </template>
+            <a v-else-if="allData.userDecks.length" class="study-action" href="/Search/Index">@Localizer["FindCards"]</a>
+            <a v-else class="study-action" asp-page="/Decks/Create"><i class="fas fa-plus"></i>@Localizer["FirstDeck"]</a>
+            <a v-if="allData.userDecks.length" class="study-action secondary" href="/Authoring/Index"><i class="fas fa-plus"></i>@Localizer["NewCard"]</a>
+        </div>
         <footer class="tw-mt-8 tw-text-sm">@Localizer["DataTime"] {{dateTime(allData.dataUTCDate)}}</footer>
     </template>
     <template v-else>
