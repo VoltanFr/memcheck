@@ -38,7 +38,8 @@
     color: white;
 }
 #HomeDiv .study-action.secondary { color: var(--ink); background: white; border-color: var(--rule); }
-#HomeDiv .study-action:hover { background: var(--ink); color: white; }
+#HomeDiv .study-action:hover:not(:disabled) { background: var(--ink); color: white; }
+#HomeDiv .study-action:disabled { background: #edf1ec; border-color: var(--rule); color: #58665c; cursor: not-allowed; }
 
 #HomeDiv .specimen {
     @apply tw-grid tw-place-items-center tw-relative;

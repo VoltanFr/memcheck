@@ -20,6 +20,15 @@ const app = Vue.createApp({
         this.dateTime = dateTime;
         this.isValidDateTime = isValidDateTime;
     },
+    computed: {
+        studyLinks() {
+            // Home/GetAll only includes a link in the deck summaries when that mode has cards.
+            const lines = this.allData.userDecks.flatMap(deck => deck.lines).join('');
+            const summary = DOMPurify.sanitize(lines, { ALLOWED_TAGS: ['a'], ALLOWED_ATTR: ['href'], RETURN_DOM_FRAGMENT: true });
+            const linkFor = mode => summary.querySelector(`a[href="/Learn/Index?LearnMode=${mode}"]`)?.getAttribute('href');
+            return { review: linkFor('Expired'), discover: linkFor('Unknown') };
+        },
+    },
     methods: {
         safeSummary(html) {
             return DOMPurify.sanitize(html, { ALLOWED_TAGS: ['a'], ALLOWED_ATTR: ['href'] });
