@@ -64,11 +64,6 @@
 }
 
 @media (max-width: 1199.98px) {
-    .close-navbar-toggler:not(.collapsed) {
-        position: fixed;
-        inset: 0;
-    }
-
     .layout-header .navbar-collapse {
         padding-bottom: 1rem;
     }

@@ -3,6 +3,12 @@ import { getCookie } from './Common.js';
 import { setCookie } from './Common.js';
 import { tellAxiosError } from './Common.js';
 
+const navigation = document.getElementById('Collapsable');
+document.addEventListener('click', event => {
+    if (navigation.classList.contains('show') && !event.target.closest('.layout-header'))
+        bootstrap.Collapse.getInstance(navigation)?.hide();
+});
+
 const layoutApp = Vue.createApp({
     data() {
         return {
