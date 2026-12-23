@@ -51,13 +51,16 @@ jobs:
       run: dotnet clean --configuration ${{env.COMPIL_CONFIG}}
 
     - name: "Install JavaScript modules"
-      run: yarn
+      run: npm ci
+
+    - name: "Verify generated Tailwind CSS"
+      run: npm run build:css && git diff --exit-code -- MemCheck.WebUI/wwwroot/css/tailwind-site.css
 
     - name: "Run JavaScript lint with ESLint"
-      run: yarn lint
+      run: npm run lint
 
     - name: "Run JavaScript unit-tests with jest"
-      run: yarn unit-tests
+      run: npm run unit-tests
 
     - name: "Restore NuGet packages"
       run: dotnet restore
