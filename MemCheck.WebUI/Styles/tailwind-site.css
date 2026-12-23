@@ -1,2 +1,5 @@
-/*! Generated from Styles/tailwind-site.css by npm run build:css. Do not edit the generated file directly. */
+/*!
+ * MemCheck.WebUI/Styles/tailwind-site.css is the CSS source file, the one to edit.
+ * MemCheck.WebUI/wwwroot/css/tailwind-site.css is generated with this command: 'npm run build:css'.
+ */
 @tailwind utilities;
