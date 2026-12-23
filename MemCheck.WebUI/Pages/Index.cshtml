@@ -31,13 +31,9 @@
             </div>
         </section>
         <section v-if="allData.userDecks.length" class="study-section">
-            <div class="section-heading">
-                <h2>@Localizer["MyDecks"] ({{allData.userDecks.length}})</h2>
-                <a href="/Decks/Index">{{allData.totalCardCountInDecksOfUser}} @Localizer["Cards"] <i class="fas fa-arrow-up-right-from-square"></i></a>
-            </div>
             <div class="tw-grid tw-gap-5 md:tw-grid-cols-2">
                 <article v-for="deck in allData.userDecks" class="deck-summary">
-                    <h3 class="tw-text-xl tw-font-semibold" v-html="safeSummary(deck.headLine)"></h3>
+                    <h2 class="tw-text-xl tw-font-semibold" v-html="safeSummary(deck.headLine)"></h2>
                     <ul class="tw-pl-5 tw-leading-8">
                         <li v-for="line in deck.lines" v-html="safeSummary(line)"></li>
                     </ul>

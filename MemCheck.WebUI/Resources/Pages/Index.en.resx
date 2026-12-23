@@ -264,9 +264,6 @@
   <data name="NewCard" xml:space="preserve">
     <value>Create a card</value>
   </data>
-  <data name="Cards" xml:space="preserve">
-    <value>cards</value>
-  </data>
   <data name="Guide" xml:space="preserve">
     <value>Read the guide</value>
   </data>
@@ -311,9 +308,6 @@
   </data>
   <data name="Catalog" xml:space="preserve">
     <value>All public cards</value>
-  </data>
-  <data name="MyDecks" xml:space="preserve">
-    <value>My decks</value>
   </data>
   <data name="CaughtUp" xml:space="preserve">
     <value>You’re all caught up.</value>
