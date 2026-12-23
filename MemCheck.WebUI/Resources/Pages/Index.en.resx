@@ -246,9 +246,6 @@
   <data name="BeforeAllCardsListLink" xml:space="preserve">
     <value>You can also get a sneak peek of </value>
   </data>
-  <data name="StudySpace" xml:space="preserve">
-    <value>Your study space</value>
-  </data>
   <data name="Review" xml:space="preserve">
     <value>Review due cards</value>
   </data>

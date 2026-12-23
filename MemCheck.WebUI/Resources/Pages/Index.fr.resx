@@ -246,9 +246,6 @@
   <data name="BeforeAllCardsListLink" xml:space="preserve">
     <value>Vous pouvez aussi avoir un apperçu de </value>
   </data>
-  <data name="StudySpace" xml:space="preserve">
-    <value>Votre espace de révision</value>
-  </data>
   <data name="Review" xml:space="preserve">
     <value>Réviser les cartes expirées</value>
   </data>
