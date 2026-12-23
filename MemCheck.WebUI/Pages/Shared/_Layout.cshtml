@@ -132,7 +132,7 @@
                                     @if (User.IsInRole(IRoleChecker.AdminRoleName))
                                     {
                                         <a class="dropdown-item" asp-page="/Admin/Index">@Localizer["Admin"]</a>
-                                        <button class="dropdown-item" type="button" data-bs-toggle="collapse" data-bs-target="#DebugInfo" aria-controls="DebugInfo" aria-expanded="false" aria-label="Toggle navigation">
+                                        <button class="dropdown-item" type="button" data-bs-toggle="collapse" data-bs-target="#DebugInfo" aria-controls="DebugInfo" aria-expanded="false" aria-label="@Localizer["ToggleDebugInfo"]">
                                             <i class="fas fa-bug debug-toggler"></i>
                                         </button>
                                     }

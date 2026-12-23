@@ -204,4 +204,7 @@
   <data name="ToggleNavigation" xml:space="preserve">
     <value>Toggle navigation</value>
   </data>
+  <data name="ToggleDebugInfo" xml:space="preserve">
+    <value>Show or hide debug information</value>
+  </data>
 </root>
