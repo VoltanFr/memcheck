@@ -3,115 +3,81 @@
 }
 
 .layout-header {
-    border-bottom: solid;
-    border-bottom-width: 1px;
-    border-bottom-color: var(--header-color);
-    padding: 0px;
-    display: block;
-    background-color: snow;
+    --nav-ink: #152e25;
+    --nav-border: #ccd7cc;
+    position: relative;
     z-index: var(--z-index-menu);
-}
-
-.close-navbar-toggler {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: 100%;
-}
-
-    .close-navbar-toggler.collapsed {
-        display: none;
-    }
-
-.debug-toggler {
-    color: red;
-    border: 1px solid transparent;
-    border-radius: 5px;
+    background: #fafbf6;
+    border-bottom: 1px dashed #afbcaf;
 }
 
 .layout-header-navbar {
-    padding: 0px;
-    height: 100%;
-    width: 100%;
-    background-color: var(--header-color);
+    min-height: 60px;
 }
 
-    .layout-header-navbar ul {
-        background-color: var(--header-color);
-        padding: 0px;
-        vertical-align: middle;
-        width: 100%;
-        height: 100%;
-        z-index: var(--z-index-menu);
+.layout-header .navbar-brand {
+    color: var(--nav-ink);
+    font-size: 1.5rem;
+    margin-right: 1rem;
+}
+
+.layout-header .navbar-nav .nav-link {
+    padding: .65rem;
+    color: var(--nav-ink);
+    font-size: .925rem;
+    font-weight: 500;
+    border-radius: .4rem;
+}
+
+.layout-header .nav-link:hover,
+.layout-header .dropdown-item:hover {
+    background: #e6f7e9;
+    color: var(--nav-ink);
+}
+
+.layout-header .dropdown-menu {
+    border-color: var(--nav-border);
+    box-shadow: 0 10px 24px #152e2512;
+}
+
+.layout-header .dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.layout-header select {
+    padding: .35rem;
+    border: 1px solid #acbbaf;
+    border-radius: .4rem;
+    color: var(--nav-ink);
+    background: transparent;
+}
+
+.layout-header .navbar-toggler {
+    border: 0;
+}
+
+@media (min-width: 576px) {
+    .layout-header-navbar {
+        min-height: 74px;
+    }
+}
+
+@media (max-width: 1199.98px) {
+    .layout-header .navbar-collapse {
+        padding-bottom: 1rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .layout-header .navbar-brand {
+        margin-right: 2rem;
     }
 
-    .layout-header-navbar a:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-    .layout-header-navbar button {
-        height: 28px;
-        padding: 2px;
-        align-content: center;
-        vertical-align: middle;
+    .right-part-ul {
         align-items: center;
-        display: flex;
-        background-color: var(--header-color);
-        z-index: var(--z-index-menu);
+        gap: .5rem;
     }
-
-        .layout-header-navbar button:hover {
-            background-color: var(--menu-hover-color);
-        }
-
-    .layout-header-navbar select:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-    .layout-header-navbar option:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-.layout-footer {
-    margin-top: auto;
-}
-
-.layout-footer-navbar {
-    padding-top: 0px;
-    margin-top: 0px;
-}
-
-    .layout-footer-navbar a {
-        color: rgba(0, 0, 0, 0.55);
-    }
-
-        .layout-footer-navbar a:hover {
-            background-color: var(--menu-hover-color);
-        }
-
-.navbar-memcheck-link {
-    z-index: var(--z-index-menu);
-    padding: 0px;
-    margin: 0 10px 0 0;
-}
-
-    .navbar-memcheck-link:hover {
-        background-color: var(--menu-hover-color);
-    }
-
-.hamburger-menu-text {
-    padding-top: 0px;
-    padding-bottom: 0px;
-    font-size: 25px;
-    font-weight: bold;
-    z-index: var(--z-index-menu);
-}
-
-.navbar-part {
-    height: 100%;
-    background-color: var(--header-color);
-    z-index: var(--z-index-menu);
 }
 
 .site-body {
@@ -133,25 +99,6 @@
 
     .layout-header {
         margin-bottom: 5px;
-        height: 45px;
-        align-items: start;
-    }
-
-    .layout-header-navbar {
-        padding: 0px;
-        width: 100%;
-    }
-
-    .navbar-container {
-        width: 200px;
-        align-content: start;
-        align-items: start;
-    }
-
-    .layout-header-navbar ul {
-        border-style: solid;
-        border-color: lightgray;
-        border-width: 1px;
     }
 }
 
@@ -166,11 +113,6 @@
 
     .layout-header {
         margin-bottom: 20px;
-        height: 50px;
-    }
-
-    .right-part-ul {
-        align-items: center;
     }
 }
 
@@ -185,10 +127,5 @@
 
     .layout-header {
         margin-bottom: 30px;
-        height: 55px;
-    }
-
-    .right-part-ul {
-        align-items: center;
     }
 }

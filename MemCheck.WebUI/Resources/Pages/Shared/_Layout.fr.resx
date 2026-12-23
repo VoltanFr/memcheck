@@ -184,7 +184,7 @@
     <value>Démarrage</value>
   </data>
   <data name="Documentation" xml:space="preserve">
-    <value>❓</value>
+    <value>Documentation</value>
   </data>
   <data name="AboutCookies" xml:space="preserve">
     <value>À propos des cookies</value>
@@ -197,5 +197,14 @@
   </data>
   <data name="Media" xml:space="preserve">
     <value>Médias</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>Compte</value>
+  </data>
+  <data name="ToggleNavigation" xml:space="preserve">
+    <value>Afficher ou masquer la navigation</value>
+  </data>
+  <data name="ToggleDebugInfo" xml:space="preserve">
+    <value>Afficher ou masquer les informations de débogage</value>
   </data>
 </root>
