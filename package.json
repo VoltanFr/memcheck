@@ -13,7 +13,7 @@
         "lint": "eslint MemCheck.WebUI/wwwroot/js",
         "unit-tests": "jest",
         "test": "npm run lint & npm run unit-tests",
-        "build:css": "tailwindcss -i MemCheck.WebUI/Styles/study.css -o MemCheck.WebUI/wwwroot/css/study.css --minify"
+        "build:css": "tailwindcss -i MemCheck.WebUI/Styles/tailwind-site.css -o MemCheck.WebUI/wwwroot/css/tailwind-site.css --minify"
     },
     "overrides": {
         "minimatch": "~11.0.1",
