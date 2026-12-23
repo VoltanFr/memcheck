@@ -63,15 +63,20 @@
 </head>
 <body class="site-body">
     <header class="layout-header">
-        <a class="close-navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="Toggle navigation"></a>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light layout-header-navbar">
-            <div class="container navbar-container">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="Toggle navigation">
+        <a class="close-navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-hidden="true"></a>
+        <nav class="navbar navbar-expand-xl navbar-light layout-header-navbar">
+            <div class="container-fluid tw-max-w-7xl tw-mx-auto xl:tw-px-8">
+                <a class="navbar-brand tw-inline-flex tw-items-center tw-gap-2 tw-font-bold tw-tracking-tight" asp-page="/Index">
+                    <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+                        <path d="M2 12 18 3l16 9-16 9zM2 18l16 9 16-9M2 24l16 9 16-9" fill="#9be5ad" stroke="#104b38" stroke-width="2.5" stroke-linejoin="round"/>
+                    </svg>
+                    Mnesios
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#Collapsable" aria-controls="Collapsable" aria-expanded="false" aria-label="@Localizer["ToggleNavigation"]">
                     <i class="fas fa-bars"></i>
                 </button>
-                <a class="navbar-brand navbar-memcheck-link" asp-page="/Index"><i class="mnesios-logo-tiny"></i>Mnesios</a>
-                <div id="Collapsable" class="collapse navbar-collapse navbar-part">
-                    <ul class="navbar-nav mr-auto">
+                <div id="Collapsable" class="collapse navbar-collapse">
+                    <ul class="navbar-nav me-auto">
                         <li id="Learn" class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="LearnDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-graduation-cap"></i>&nbsp;@Localizer["Learn"]</a>
                             <div class="dropdown-menu" aria-labelledby="LearnDropdown">
@@ -96,8 +101,8 @@
                             </div>
                         </li>
                         <li id="Media" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="CardDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-image"></i>&nbsp;@Localizer["Media"]</a>
-                            <div class="dropdown-menu" aria-labelledby="CardDropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="MediaDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-image"></i>&nbsp;@Localizer["Media"]</a>
+                            <div class="dropdown-menu" aria-labelledby="MediaDropdown">
                                 <a class="dropdown-item" href="/Media/Index"><i class="fas fa-search"></i>&nbsp;@Localizer["BrowseImages"]</a>
                                 <a class="dropdown-item" href="/Media/Upload"><i class="fas fa-plus"></i>&nbsp;@Localizer["CreateImage"]</a>
                             </div>
@@ -110,21 +115,19 @@
                             </div>
                         </li>
                     </ul>
-                </div>
-                <div id="Collapsable" class="navbar-collapse collapse navbar-part">
                     <ul class="navbar-nav ms-auto right-part-ul">
                         <li id="User" class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle " href="#" id="UserDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <a class="nav-link dropdown-toggle" href="#" aria-label="@Localizer["Account"]" id="UserDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 @if (SignInManager.IsSignedIn(User))
                                 {
                                     <i class="fas fa-user"></i>
                                 }
                                 else
                                 {
-                                    <i class="fas fa-user-times"></i>
+                                    <i class="far fa-user"></i>
                                 }
                             </a>
-                            <div class="dropdown-menu my-2 my-lg-0" aria-labelledby="UserDropdown">
+                            <div class="dropdown-menu dropdown-menu-xl-end" aria-labelledby="UserDropdown">
                                 @if (SignInManager.IsSignedIn(User) && User.Identity != null)
                                 {
                                     <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">@User.Identity.Name</a>
@@ -150,7 +153,7 @@
                         </li>
                         <li id="Language" class="nav-item">
                             <div id="SelectLanguageDiv">
-                                <select class="nav-item" v-model="activeLanguage" style="border-radius: 10px;width:auto">
+                                <select class="nav-item" v-model="activeLanguage" aria-label="@Localizer["Languages"]">
                                     <option v-for="language in availableLanguages">
                                         {{language}}
                                     </option>

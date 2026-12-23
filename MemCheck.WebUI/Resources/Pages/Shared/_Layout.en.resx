@@ -184,7 +184,7 @@
     <value>Home</value>
   </data>
   <data name="Documentation" xml:space="preserve">
-    <value>❓</value>
+    <value>Guide</value>
   </data>
   <data name="AboutCookies" xml:space="preserve">
     <value>About cookies</value>
@@ -197,5 +197,11 @@
   </data>
   <data name="Media" xml:space="preserve">
     <value>Media</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="ToggleNavigation" xml:space="preserve">
+    <value>Toggle navigation</value>
   </data>
 </root>
