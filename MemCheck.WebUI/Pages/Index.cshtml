@@ -43,10 +43,7 @@
                 </article>
             </div>
         </section>
-        <footer class="tw-flex tw-flex-wrap tw-justify-between tw-gap-4 tw-mt-8 tw-text-sm">
-            <span>@Localizer["DataTime"] {{dateTime(allData.dataUTCDate)}}</span>
-            <a href="https://userdoc.mnesios.com/">@Localizer["Guide"] <i class="fas fa-arrow-up-right-from-square"></i></a>
-        </footer>
+        <footer class="tw-mt-8 tw-text-sm">@Localizer["DataTime"] {{dateTime(allData.dataUTCDate)}}</footer>
     </template>
     <template v-else>
         <section class="study-hero tw-grid lg:tw-grid-cols-2 tw-items-center tw-gap-12 tw-py-12 lg:tw-py-24">
@@ -83,7 +80,7 @@
                     <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
-            <a class="tw-inline-block tw-mt-8" href="https://userdoc.mnesios.com/">@Localizer["Guide"] <i class="fas fa-arrow-up-right-from-square"></i></a>
+            <a class="tw-inline-block tw-mt-8" href="https://userdoc.mnesios.com/">@Localizer["ReadDocumentation"] <i class="fas fa-arrow-up-right-from-square"></i></a>
         </section>
     </template>
     <div id="DebugInfo" class="debug-info-div" v-if="showDebugInfo()">

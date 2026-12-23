@@ -264,8 +264,8 @@
   <data name="NewCard" xml:space="preserve">
     <value>Create a card</value>
   </data>
-  <data name="Guide" xml:space="preserve">
-    <value>Read the guide</value>
+  <data name="ReadDocumentation" xml:space="preserve">
+    <value>Read the documentation</value>
   </data>
   <data name="Method" xml:space="preserve">
     <value>Spaced repetition</value>
