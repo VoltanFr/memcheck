@@ -115,10 +115,11 @@
     overflow-wrap: anywhere;
 }
 
-#LearnMainDiv {
-    max-width: 1100px;
-    margin-inline: auto;
-    padding: clamp(.75rem, 3vw, 3rem);
+#LearnMainDiv a.toolbar-button-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
 }
 #LearnMainDiv .toolbar-button { background: #eff6ef; color: var(--pine); border: 1px solid var(--rule); }
 #LearnMainDiv .toolbar-button:hover { background: var(--mint); }

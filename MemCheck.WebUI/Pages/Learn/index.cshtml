@@ -31,7 +31,7 @@
 <input type="text" asp-for="LearnMode" id="LearnModeInput" hidden="hidden" />
 <input type="text" asp-for="TagId" id="TagIdInput" hidden="hidden" />
 
-<div id="LearnMainDiv" class="page-responsive-padding" v-cloak>
+<div id="LearnMainDiv" v-cloak>
     <div id="WaitingForData" v-if="!mountFinished || loading" class="wait-div">
         <i class="mnesios-logo-big"></i>
         <p class="wait-message">@Localizer["PleaseWaitForMount"]</p>
@@ -64,7 +64,7 @@
                 <div id="Small buttons" class="small-buttons-div">
                     <ul class="small-buttons-ul">
                         <li id="Edit button" style="padding-right:5px" v-if="showEditButton()">
-                            <a v-bind:href="editUrl()" class="toolbar-button-circle toolbar-button"><i class="fas fa-pen toolbar-button-content"></i></a>
+                            <a v-bind:href="editUrl()" class="toolbar-button-circle toolbar-button"><i class="fas fa-pen"></i></a>
                         </li>
                         <li id="Remove button" style="padding-right:5px" v-if="showRemoveButton()">
                             <van-button class="toolbar-button-circle toolbar-button" title=@Localizer["RemoveFromDeck"] v-on:click="removeCard"><i class="fas fa-trash-alt"></i></van-button>
