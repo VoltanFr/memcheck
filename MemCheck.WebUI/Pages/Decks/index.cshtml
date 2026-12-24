@@ -54,7 +54,7 @@
         </div>
 
         <div id="Heaps" class="table-responsive" v-if="activeDeck">
-            <table class="table-responsive deck-table">
+            <table class="table deck-table tw-tabular-nums">
                 <tbody>
                     <tr id="Headers for column size">
                         <th class="deck-table-cell">@Localizer["Heap"]</th>
@@ -62,9 +62,14 @@
                         <th class="deck-table-cell">@Localizer["ExpiredCardCount"]</th>
                         <th class="deck-table-cell">@Localizer["NextExpiry"]</th>
                     </tr>
-                    <tr id="Row for a heap" v-for="heap in activeDeck.heaps">
+                    <tr v-for="heap in activeDeck.heaps" v-bind:key="heap.id">
                         <td class="deck-table-cell"><a v-bind:href="'/Search/Index?DeckId='+activeDeck.deckId+'&HeapId='+heap.id">{{heap.name}}</a></td>
-                        <td class="deck-table-cell">{{heap.totalCardCount}}</td>
+                        <td class="deck-table-cell">
+                            <div class="tw-flex tw-items-center tw-justify-center tw-gap-3">
+                                <progress v-if="activeDeck.cardCount" class="tw-w-20 tw-accent-emerald-700" aria-hidden="true" v-bind:value="heap.totalCardCount" v-bind:max="activeDeck.cardCount"></progress>
+                                <span>{{heap.totalCardCount}}</span>
+                            </div>
+                        </td>
                         <td class="deck-table-cell" v-if="heap.id!=0">{{heap.expiredCardCount}}</td>
                         <td class="deck-table-cell" v-else></td>
                         <td class="deck-table-cell" v-if="heap.id!=0">{{dt(heap.nextExpiryUtcDate)}}</td>

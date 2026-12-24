@@ -5,15 +5,39 @@
 @tailwind base;
 @tailwind utilities;
 
-.site-body:has(#HomeDiv, #LearnMainDiv) { background: #fafbf6; }
-
-#HomeDiv, #LearnMainDiv {
+:root {
     --ink: #152e25;
     --pine: #086542;
     --mint: #a4efb8;
+    --paper: #fafbf6;
     --rule: #ccd7cc;
+    --menu-hover-color: #e6f7e9;
+    --input-area-background-color: white;
+    --input-area-border-color: var(--rule);
+    --input-field-border-color: #acbbaf;
+    --table-dark-row: #edf3ec;
+}
+
+.site-body {
+    color: var(--ink);
+    background: var(--paper);
+    --bs-link-color: var(--pine);
+    --bs-link-hover-color: var(--ink);
+    --bs-primary-rgb: 8, 101, 66;
+}
+
+.site-main select, .form-control {
+    border: 1px solid var(--input-field-border-color);
+    border-radius: .4rem;
     color: var(--ink);
 }
+#cookieConsent {
+    @apply tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2 tw-p-3 tw-text-sm tw-rounded-none tw-mb-0;
+    background: #e4f4e4;
+    border: none;
+    color: var(--ink);
+}
+#cookieConsent button { background: var(--ink); color: white; border: 0; padding: .4rem .8rem; border-radius: .35rem; }
 
 #HomeDiv .study-hero { overflow-wrap: anywhere; }
 #HomeDiv .study-hero h1 {
@@ -93,6 +117,67 @@
     #HomeDiv .study-action { padding: .7rem .8rem; font-size: .9rem; }
     #HomeDiv .study-hero { padding-block: 2rem; gap: 1.25rem; }
 }
+
+.site-main .mnesios-in-page-button {
+    @apply tw-inline-flex tw-items-center tw-justify-center tw-gap-3 tw-rounded-md tw-font-semibold;
+    padding: .75rem 1.25rem;
+    text-decoration: none;
+}
+.site-main .btn-success, .site-main .btn-primary {
+    background: var(--pine);
+    border: 1px solid var(--pine);
+    color: white;
+}
+.site-main :is(.btn-success,.btn-primary):enabled:hover { background: var(--ink); color: white; }
+
+.site-main .table-responsive:not(table) {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: .75rem;
+    padding: clamp(.85rem, 2vw, 1.5rem);
+    overflow-wrap: anywhere;
+}
+
+/* Shared workspace and review controls */
+.site-main .page-responsive-padding {
+    max-width: 1440px;
+    margin-inline: auto;
+    padding: clamp(.75rem, 3vw, 3rem);
+}
+.site-main h1.title { @apply tw-font-semibold tw-tracking-tight tw-mb-6; }
+.site-main .toolbar-button { background: #eff6ef; color: var(--pine); border: 1px solid var(--rule); }
+.site-main .toolbar-button:hover { background: var(--mint); }
+.site-main .table-responsive:not(table) { margin-bottom: 1rem; overflow-wrap: normal; }
+.site-main .table { margin-bottom: 0; color: var(--ink); vertical-align: middle; }
+.site-main .table th { background: #eff6ef; font-weight: 600; }
+.site-main .memcheck-input-div { border-width: 1px; border-radius: .5rem; }
+.site-main .memcheck-input-div-header, .site-main .memcheck-input-div-container-header {
+    background: #e5f1e7;
+    color: var(--pine);
+    font-weight: 600;
+}
+.site-main .deck-table { border-top: 0; }
+.deck-table tbody tr:hover { background: var(--menu-hover-color); }
+.deck-table .deck-table-cell { padding: .8rem; }
+@media (max-width: 575px) {
+    .site-main .mnesios-in-page-button { padding: .7rem .8rem; font-size: .9rem; }
+}
+
+.account-panel {
+    @apply tw-my-8 tw-bg-white tw-rounded-xl tw-p-5 sm:tw-p-10;
+    border: 1px solid var(--rule);
+    overflow-wrap: anywhere;
+}
+.account-panel .form-group { margin-block: 1rem; border: 0; }
+.account-panel label { @apply tw-text-sm tw-font-medium tw-mb-2; }
+.account-panel .form-control { padding: .7rem; }
+.account-panel .btn-primary { @apply tw-w-full tw-font-semibold tw-py-3; }
+.account-panel a, .search-page-table a, .deck-table a, #cookieConsent a { color: var(--pine); }
+.account-panel .cf-turnstile { overflow-x: auto; }
+#SearchRootDiv { padding: clamp(.25rem, 2vw, 2rem); background: white; }
+.search-page-table .search-page-tag, .site-main .tag { background: var(--pine); }
+.site-main .btn-nav-pages { background: white; border-color: var(--rule); color: var(--pine); }
+.site-main .btn-nav-pages:is(:hover, :disabled) { background: var(--pine); color: white; }
 
 /* Learn */
 #LearnMainDiv .mnesios-in-page-button {
