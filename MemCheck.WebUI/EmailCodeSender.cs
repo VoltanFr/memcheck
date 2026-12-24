@@ -9,6 +9,13 @@ using System.Threading.Tasks;
 
 namespace MemCheck.WebUI;
 
+public enum EmailCodeSendResult
+{
+    Failed,
+    Sent,
+    RateLimited
+}
+
 public sealed class EmailCodeSender : IDisposable
 {
     private readonly AzureMailSender sender;
@@ -27,26 +34,26 @@ public sealed class EmailCodeSender : IDisposable
         this.localizer = localizer;
     }
 
-    public async Task<bool> SendAsync(UserManager<MemCheckUser> manager, MemCheckUser user, bool setup)
+    public async Task<EmailCodeSendResult> SendAsync(UserManager<MemCheckUser> manager, MemCheckUser user, bool setup)
     {
         if (!user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email) || user.TwoFactorEnabled == setup)
-            return false;
+            return EmailCodeSendResult.Failed;
 
         using var lease = limiter.AttemptAcquire((user.Id, setup));
         if (!lease.IsAcquired)
-            return false;
+            return EmailCodeSendResult.RateLimited;
 
         var code = setup
             ? await manager.GenerateUserTokenAsync(user, EmailCodeProvider.ProviderName, EmailCodeProvider.SetupPurpose)
             : await manager.GenerateTwoFactorTokenAsync(user, EmailCodeProvider.ProviderName);
         if (string.IsNullOrEmpty(code))
-            return false;
+            return EmailCodeSendResult.Failed;
 
         var text = localizer[setup ? "Setup" : "Login", code].Value;
         try
         {
             await sender.SendAuthenticationAsync(user.GetEmail(), localizer["Subject"].Value, text);
-            return true;
+            return EmailCodeSendResult.Sent;
         }
         catch (RequestFailedException)
         {
@@ -58,7 +65,7 @@ public sealed class EmailCodeSender : IDisposable
         }
 
         await manager.RemoveAuthenticationTokenAsync(user, EmailCodeProvider.ProviderName, EmailCodeProvider.ChallengeName);
-        return false;
+        return EmailCodeSendResult.Failed;
     }
 
     public void Dispose() => limiter.Dispose();

@@ -66,11 +66,12 @@ public class LoginModel : PageModel
             {
                 var codes = HttpContext.RequestServices.GetRequiredService<EmailCodeSender>();
                 var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
-                if (user != null && await codes.SendAsync(_signInManager.UserManager, user, setup: false))
+                var delivery = user == null ? EmailCodeSendResult.Failed : await codes.SendAsync(_signInManager.UserManager, user, setup: false);
+                if (delivery == EmailCodeSendResult.Sent)
                     return RedirectToPage("./LoginWith2fa", new { Input.RememberMe });
 
                 await HttpContext.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme);
-                ModelState.AddModelError(string.Empty, localizer["CodeUnavailable"].Value);
+                ModelState.AddModelError(string.Empty, localizer[delivery == EmailCodeSendResult.RateLimited ? "CodeRateLimited" : "CodeUnavailable"].Value);
                 return Page();
             }
 

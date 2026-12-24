@@ -69,7 +69,11 @@ public sealed class IndexModel : PageModel
         if (string.IsNullOrEmpty(password) || !(await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)).Succeeded)
             return RenderPage("Password verification failed. Check your password or try again later.");
 
-        CodeSent = await codes.SendAsync(Users, user, setup: true);
+        var delivery = await codes.SendAsync(Users, user, setup: true);
+        if (delivery == EmailCodeSendResult.RateLimited)
+            return RenderPage("You already requested a code. Wait 30 seconds between requests.");
+
+        CodeSent = delivery == EmailCodeSendResult.Sent;
         return RenderPage(CodeSent ? null : "Could not send the code. Wait 30 seconds before trying again.");
     }
 
