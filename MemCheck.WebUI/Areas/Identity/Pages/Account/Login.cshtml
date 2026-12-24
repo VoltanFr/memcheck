@@ -12,17 +12,17 @@
     ViewData["HelpPage"] = "/account";
 }
 
-<div class="login-maindiv">
+<div class="login-maindiv account-panel tw-max-w-lg tw-mx-auto">
     <form id="account" method="post">
-        <h1>@Localizer["Title"]</h1>
+        <h1 class="tw-text-3xl tw-font-semibold tw-tracking-tight tw-mb-6">@Localizer["Title"]</h1>
         <div asp-validation-summary="All" class="text-danger"></div>
         <div class="form-group memcheck-input-div">
-            <label>@Localizer["UserName"]</label>
+            <label asp-for="Input.UserName">@Localizer["UserName"]</label>
             <input asp-for="Input.UserName" class="form-control" />
             <span asp-validation-for="Input.UserName" class="text-danger"></span>
         </div>
         <div class="form-group memcheck-input-div">
-            <label>@Localizer["Password"]</label>
+            <label asp-for="Input.Password">@Localizer["Password"]</label>
             <input asp-for="Input.Password" class="form-control" />
             <span asp-validation-for="Input.Password" class="text-danger"></span>
         </div>
