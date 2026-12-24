@@ -55,13 +55,16 @@
                 </table>
             </div>
             <div id="The card" class="card learning-card" v-if="currentCard">
-                <div id="Lesson info" class="mnesios-page-title">
+                <div id="Lesson info" class="mnesios-page-title tw-flex tw-flex-wrap tw-items-center tw-gap-2">
                     <span v-if="learningUnknowns()"><i class="fa-solid fa-chalkboard-user"></i>&nbsp;@Localizer["Learning"]</span>
                     <span v-if="rehearsing()"><i class="fas fa-repeat"></i>&nbsp;@Localizer["Rehearsing"]</span>
                     <span v-if="demoMode()"><i class="fa-solid fa-eye"></i>&nbsp;@Localizer["Demo"]</span>
                     <span class="mnesios-page-title-suffix">&nbsp;(@Localizer["BeforeInQueueCount"]{{remainingCardsInLesson}} <span v-if="remainingCardsInLesson > 1">@Localizer["AfterInQueueCountMoreThanOne"]</span><span v-else>@Localizer["AfterInQueueCountOne"]</span>)</span>
+                    <button class="focus-switch tw-ml-auto" type="button" v-bind:aria-pressed="focusMode" v-on:click="focusMode = !focusMode">
+                        <i class="fas fa-crosshairs"></i> @Localizer["FocusMode"]
+                    </button>
                 </div>
-                <div id="Small buttons" class="small-buttons-div">
+                <div id="Small buttons" class="small-buttons-div" v-show="!focusMode">
                     <ul class="small-buttons-ul">
                         <li id="Edit button" style="padding-right:5px" v-if="showEditButton()">
                             <a v-bind:href="editUrl()" class="toolbar-button-circle toolbar-button"><i class="fas fa-pen toolbar-button-content"></i></a>
@@ -139,7 +142,7 @@
                         <span v-html="currentCardFrontSide()"></span>
                     </div>
                     <div v-if="!backSideVisible" class="learning-card-footer">
-                        <button class="btn-success mnesios-in-page-button" v-on:click="showBackSide">@Localizer["ShowBack"]</button>
+                        <button class="btn-success mnesios-in-page-button" v-on:click="showBackSide"><i class="fas fa-rotate"></i> @Localizer["ShowBack"]</button>
                     </div>
                 </div>
                 <div id="Back side" v-if="currentCard && backSideVisible" class="memcheck-input-div">
@@ -151,7 +154,7 @@
                     </div>
                 </div>
                 <div id="Knew Forgot" v-if="backSideVisible">
-                    <ul class="nav small">
+                    <ul class="nav small tw-gap-2">
                         <li><button class="btn-success mnesios-in-page-button" v-on:click="knew">@Localizer["Knew"]</button></li>
                         <li class="ms-auto"><button class="btn-danger mnesios-in-page-button" v-on:click="forgot"><span v-if="learnMode == 2">@Localizer["DidNotKnow"]</span><span v-else>@Localizer["Forgot"]</span></button></li>
                     </ul>
@@ -172,7 +175,7 @@
                         </div>
                     </details>
                 </div>
-                <div id="Tags" v-if="currentCard.tags.length > 0" class="learning-card-tags">
+                <div id="Tags" v-if="currentCard.tags.length > 0" class="learning-card-tags" v-show="!focusMode">
                     <tag-button v-for="tag in currentCard.tags" v-bind:name="tag"></tag-button>
                 </div>
             </div>

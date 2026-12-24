@@ -32,6 +32,7 @@ const learnApp = Vue.createApp({
     },
     data() {
         return {
+            focusMode: false,
             showInfoPopover: false,
             showVisibilityPopover: false,
             heapInfoPopover: false,
