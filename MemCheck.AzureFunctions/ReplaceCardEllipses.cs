@@ -10,6 +10,20 @@ using Microsoft.Extensions.Logging;
 
 namespace MemCheck.AzureFunctions;
 
+/// <summary>
+/// Periodically replaces three consecutive periods (...) with a single ellipsis (…, U+2026) in cards visible to the bot.
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item><term>Typography</term><description>Unicode provides a dedicated character for the horizontal ellipsis.</description></item>
+/// <item><term>Appearance</term><description>Type designers can adjust the spacing, size and position of the three dots for a more balanced result.</description></item>
+/// <item><term>Line wrapping</term><description>The dots stay together even when CSS allows line breaks between individual characters.</description></item>
+/// <item><term>Editing</term><description>Users can move the cursor past the ellipsis in one step, delete it with one keystroke or select it as a single unit.</description></item>
+/// <item><term>Meaning</term><description>The character explicitly marks an ellipsis, removing the ambiguity of three independent punctuation marks.</description></item>
+/// <item><term>Text processing</term><description>Regular expressions and other automated tools can identify an ellipsis unambiguously by matching a single character.</description></item>
+/// <item><term>Length limits</term><description>An ellipsis occupies one UTF-16 code unit compared with three for consecutive periods, saving space in length-limited fields.</description></item>
+/// </list>
+/// </remarks>
 public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
 {
     public ReplaceCardEllipses(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<ReplaceCardEllipses> logger)
