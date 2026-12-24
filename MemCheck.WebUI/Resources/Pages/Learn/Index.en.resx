@@ -408,7 +408,4 @@
   <data name="RatingSaved" xml:space="preserve">
     <value>Rating saved</value>
   </data>
-  <data name="FocusMode" xml:space="preserve">
-    <value>Focus mode</value>
-  </data>
 </root>

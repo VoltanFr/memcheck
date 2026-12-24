@@ -138,17 +138,6 @@
 #LearnMainDiv .learning-card .learning-card-footer { text-align: center; padding: 1rem; }
 #LearnMainDiv .learning-card .learning-card-tags { height: auto; }
 
-#LearnMainDiv .focus-switch {
-    @apply tw-rounded-full tw-px-4 tw-py-2 tw-text-sm tw-font-medium;
-    border: 1px solid var(--rule);
-    background: white;
-    color: var(--pine);
-}
-#LearnMainDiv .focus-switch[aria-pressed=true] { background: var(--ink); color: white; }
-#LearnMainDiv .learning-card:has(.focus-switch[aria-pressed=true]) .markdown-body {
-    font-size: 1.2rem;
-    padding-block: 2rem;
-}
 #LearnMainDiv .learning-card .mnesios-in-page-button { margin-inline: 0; }
 @media (max-width: 575px) {
     #LearnMainDiv .mnesios-in-page-button { padding: .7rem .8rem; font-size: .9rem; }

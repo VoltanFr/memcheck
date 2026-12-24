@@ -60,11 +60,8 @@
                     <span v-if="rehearsing()"><i class="fas fa-repeat"></i>&nbsp;@Localizer["Rehearsing"]</span>
                     <span v-if="demoMode()"><i class="fa-solid fa-eye"></i>&nbsp;@Localizer["Demo"]</span>
                     <span class="mnesios-page-title-suffix">&nbsp;(@Localizer["BeforeInQueueCount"]{{remainingCardsInLesson}} <span v-if="remainingCardsInLesson > 1">@Localizer["AfterInQueueCountMoreThanOne"]</span><span v-else>@Localizer["AfterInQueueCountOne"]</span>)</span>
-                    <button class="focus-switch tw-ml-auto" type="button" v-bind:aria-pressed="focusMode" v-on:click="focusMode = !focusMode">
-                        <i class="fas fa-crosshairs"></i> @Localizer["FocusMode"]
-                    </button>
                 </div>
-                <div id="Small buttons" class="small-buttons-div" v-show="!focusMode">
+                <div id="Small buttons" class="small-buttons-div">
                     <ul class="small-buttons-ul">
                         <li id="Edit button" style="padding-right:5px" v-if="showEditButton()">
                             <a v-bind:href="editUrl()" class="toolbar-button-circle toolbar-button"><i class="fas fa-pen toolbar-button-content"></i></a>
@@ -175,7 +172,7 @@
                         </div>
                     </details>
                 </div>
-                <div id="Tags" v-if="currentCard.tags.length > 0" class="learning-card-tags" v-show="!focusMode">
+                <div id="Tags" v-if="currentCard.tags.length > 0" class="learning-card-tags">
                     <tag-button v-for="tag in currentCard.tags" v-bind:name="tag"></tag-button>
                 </div>
             </div>
