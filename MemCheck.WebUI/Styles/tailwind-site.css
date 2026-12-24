@@ -5,9 +5,9 @@
 @tailwind base;
 @tailwind utilities;
 
-.site-body:has(#HomeDiv) { background: #fafbf6; }
+.site-body:has(#HomeDiv, #LearnMainDiv) { background: #fafbf6; }
 
-#HomeDiv {
+#HomeDiv, #LearnMainDiv {
     --ink: #152e25;
     --pine: #086542;
     --mint: #a4efb8;
@@ -92,4 +92,53 @@
 @media (max-width: 575px) {
     #HomeDiv .study-action { padding: .7rem .8rem; font-size: .9rem; }
     #HomeDiv .study-hero { padding-block: 2rem; gap: 1.25rem; }
+}
+
+/* Learn */
+#LearnMainDiv .mnesios-in-page-button {
+    @apply tw-inline-flex tw-items-center tw-justify-center tw-gap-3 tw-rounded-md tw-font-semibold;
+    padding: .75rem 1.25rem;
+    text-decoration: none;
+}
+#LearnMainDiv .btn-success {
+    background: var(--pine);
+    border: 1px solid var(--pine);
+    color: white;
+}
+#LearnMainDiv .btn-success:enabled:hover { background: var(--ink); color: white; }
+
+#LearnMainDiv .table-responsive:not(table), #LearnMainDiv .learning-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: .75rem;
+    padding: clamp(.85rem, 2vw, 1.5rem);
+    overflow-wrap: anywhere;
+}
+
+#LearnMainDiv {
+    max-width: 1100px;
+    margin-inline: auto;
+    padding: clamp(.75rem, 3vw, 3rem);
+}
+#LearnMainDiv .toolbar-button { background: #eff6ef; color: var(--pine); border: 1px solid var(--rule); }
+#LearnMainDiv .toolbar-button:hover { background: var(--mint); }
+#LearnMainDiv .table-responsive:not(table) { margin-bottom: 1rem; overflow-wrap: normal; }
+#LearnMainDiv .table { margin-bottom: 0; color: var(--ink); vertical-align: middle; }
+#LearnMainDiv .table th { background: #eff6ef; font-weight: 600; }
+#LearnMainDiv .memcheck-input-div { border-width: 1px; border-radius: .5rem; }
+#LearnMainDiv .memcheck-input-div-header {
+    background: #e5f1e7;
+    color: var(--pine);
+    font-weight: 600;
+}
+#LearnMainDiv .learning-card .mnesios-page-title, #LearnMainDiv .learning-card .small-buttons-div { background: transparent; }
+#LearnMainDiv .learning-card .small-buttons-ul { flex-wrap: wrap; list-style: none; gap: .35rem; padding-block: .75rem; }
+#LearnMainDiv .learning-card .memcheck-input-div { margin-block: .5rem; }
+#LearnMainDiv .learning-card .markdown-body { padding: 1rem; }
+#LearnMainDiv .learning-card .learning-card-footer { text-align: center; padding: 1rem; }
+#LearnMainDiv .learning-card .learning-card-tags { height: auto; }
+
+#LearnMainDiv .learning-card .mnesios-in-page-button { margin-inline: 0; }
+@media (max-width: 575px) {
+    #LearnMainDiv .mnesios-in-page-button { padding: .7rem .8rem; font-size: .9rem; }
 }
