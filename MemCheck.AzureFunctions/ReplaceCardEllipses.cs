@@ -10,6 +10,10 @@ using Microsoft.Extensions.Logging;
 
 namespace MemCheck.AzureFunctions;
 
+/// <summary>
+/// Periodically replaces three consecutive periods (...) with a single ellipsis (…, U+2026) in cards visible to the bot.
+/// This keeps punctuation consistent across cards and prevents line breaks between the dots.
+/// </summary>
 public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
 {
     public ReplaceCardEllipses(TelemetryClient telemetryClient, MemCheckDbContext memCheckDbContext, MemCheckUserManager userManager, ILogger<ReplaceCardEllipses> logger)
