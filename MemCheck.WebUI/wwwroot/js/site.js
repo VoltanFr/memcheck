@@ -5,8 +5,9 @@ import { tellAxiosError } from './Common.js';
 
 for (const form of document.querySelectorAll('form[data-submit-once]')) {
     const button = form.querySelector('button[type="submit"]');
-    form.addEventListener('submit', event => {
-        if (event.defaultPrevented)
+    // Let form-level validators cancel invalid submissions before locking the button.
+    document.addEventListener('submit', event => {
+        if (event.target !== form || event.defaultPrevented)
             return;
         if (button.disabled)
             event.preventDefault();
