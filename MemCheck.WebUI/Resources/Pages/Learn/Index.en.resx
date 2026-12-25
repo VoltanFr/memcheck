@@ -408,4 +408,7 @@
   <data name="RatingSaved" xml:space="preserve">
     <value>Rating saved</value>
   </data>
+  <data name="ChangeTextSize" xml:space="preserve">
+    <value>Change card text size</value>
+  </data>
 </root>
