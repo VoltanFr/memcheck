@@ -31,12 +31,12 @@
                 </article>
             </div>
         </section>
-        <div class="study-actions tw-mt-8 tw-flex tw-gap-1 sm:tw-gap-3">
+        <div class="study-actions tw-mt-8 tw-flex tw-justify-between tw-gap-1 sm:tw-gap-3">
             <template v-if="allData.anythingToLearn">
                 <a v-if="studyLinks.review" class="study-action" v-bind:href="studyLinks.review"><i class="fas fa-repeat"></i>@Localizer["Review"]</a>
                 <button v-else class="study-action" type="button" disabled><i class="fas fa-repeat"></i>@Localizer["Review"]</button>
-                <a v-if="studyLinks.discover" class="study-action" v-bind:href="studyLinks.discover">@Localizer["Discover"]</a>
-                <button v-else class="study-action" type="button" disabled>@Localizer["Discover"]</button>
+                <a v-if="studyLinks.discover" class="study-action" v-bind:href="studyLinks.discover"><i class="fa-solid fa-chalkboard-user"></i>@Localizer["Discover"]</a>
+                <button v-else class="study-action" type="button" disabled><i class="fa-solid fa-chalkboard-user"></i>@Localizer["Discover"]</button>
             </template>
             <a v-else-if="allData.userDecks.length" class="study-action" href="/Search/Index">@Localizer["FindCards"]</a>
             <a v-else class="study-action" asp-page="/Decks/Create"><i class="fas fa-plus"></i>@Localizer["FirstDeck"]</a>
