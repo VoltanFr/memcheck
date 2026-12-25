@@ -2,6 +2,21 @@
     border: none;
 }
 
+#learnTextSize {
+    color: var(--nav-ink);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+#learnTextSize small {
+    font-size: .65em;
+}
+
+#learnTextSize:hover {
+    background: #e6f7e9;
+}
+
 .learning-card-footer {
     border: none;
     line-height: 1;

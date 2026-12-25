@@ -11,6 +11,11 @@
     <link href="@Url.Content("~/css/markdownrendering.css")" rel="stylesheet" type="text/css" asp-append-version="true" />
     <link href="@Url.Content("~/css/imageincard.css")" rel="stylesheet" type="text/css" asp-append-version="true" />
 }
+@section NavbarActions {
+    <button id="learnTextSize" type="button" class="btn ms-auto me-1 order-xl-last" aria-label="@Localizer["ChangeTextSize"]" title="@Localizer["ChangeTextSize"]">
+        <span aria-hidden="true"><small>A</small>A</span>
+    </button>
+}
 @section scripts {
     <script type="module" src="~/js/CardRating.js" asp-append-version="true"></script>
     <script type="module" src="~/js/big-size-image.js" asp-append-version="true"></script>

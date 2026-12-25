@@ -1,4 +1,5 @@
 ﻿import { BigSizeImage } from '../big-size-image.js';
+import { setupCardTextSize } from './CardTextSize.js';
 import { TagButton } from '../TagButton.js';
 import { CardRating } from '../CardRating.js';
 import { isValidDateTime } from '../Common.js';
@@ -630,5 +631,6 @@ const learnApp = Vue.createApp({
     },
 });
 
+setupCardTextSize(document.getElementById('learnTextSize'), document.getElementById('LearnMainDiv'));
 const learnAppInstance = learnApp.mount('#LearnMainDiv');
 document.getElementById('LearnMainDiv').addEventListener('click', learnAppInstance.showImageFull); // Register one single listener for all images
