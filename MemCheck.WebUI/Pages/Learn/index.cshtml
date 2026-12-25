@@ -138,9 +138,9 @@
                     <div class="markdown-render markdown-body">
                         <span v-html="currentCardFrontSide()"></span>
                     </div>
-                    <div v-if="!backSideVisible" class="learning-card-footer">
-                        <button class="btn-success mnesios-in-page-button" v-on:click="showBackSide"><i class="fas fa-rotate"></i> @Localizer["ShowBack"]</button>
-                    </div>
+                </div>
+                <div v-if="!backSideVisible" class="learning-card-footer">
+                    <button class="btn-success mnesios-in-page-button" v-on:click="showBackSide"><i class="fas fa-rotate"></i> @Localizer["ShowBack"]</button>
                 </div>
                 <div id="Back side" v-if="currentCard && backSideVisible" class="memcheck-input-div">
                     <div class="memcheck-input-div-header">

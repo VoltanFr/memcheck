@@ -141,7 +141,7 @@
 }
 #LearnMainDiv .memcheck-input-div-header p { margin: 0; }
 #LearnMainDiv .learning-card .mnesios-page-title, #LearnMainDiv .learning-card .small-buttons-div { background: transparent; }
-#LearnMainDiv .learning-card .small-buttons-ul { flex-wrap: wrap; list-style: none; gap: .35rem; padding-block: .75rem; }
+#LearnMainDiv .learning-card .small-buttons-ul { flex-wrap: wrap; list-style: none; gap: .35rem; padding-block: .5rem; }
 #LearnMainDiv .learning-card .memcheck-input-div { margin-block: .5rem; }
 #LearnMainDiv .learning-card .markdown-body { padding: 1rem; font-size: 1.0625rem; }
 #LearnMainDiv .learning-card .learning-card-footer { text-align: center; padding: 1rem; }
