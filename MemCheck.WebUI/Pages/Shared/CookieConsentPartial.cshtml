@@ -23,6 +23,7 @@
                 document.cookie = button.dataset.cookieString;
                 var cookieContainer = document.querySelector("#cookieConsent");
                 cookieContainer.remove();
+                cookieContainer.dispatchEvent(new Event("cookieConsentGranted"));
             }, false);
         })();
     </script>
