@@ -3,6 +3,23 @@ import { getCookie } from './Common.js';
 import { setCookie } from './Common.js';
 import { tellAxiosError } from './Common.js';
 
+for (const form of document.querySelectorAll('form[data-submit-once]')) {
+    const button = form.querySelector('button[type="submit"]');
+    // Let form-level validators cancel invalid submissions before locking the button.
+    document.addEventListener('submit', event => {
+        if (event.target !== form || event.defaultPrevented)
+            return;
+        if (button.disabled)
+            event.preventDefault();
+        else
+            button.disabled = true;
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted)
+            button.disabled = false;
+    });
+}
+
 const navigation = document.getElementById('Collapsable');
 document.addEventListener('click', event => {
     if (navigation.classList.contains('show') && !event.target.closest('.layout-header'))

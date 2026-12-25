@@ -19,7 +19,7 @@ public sealed class AzureMailSenderTests
     private readonly MemCheckEmailAddress user = new("user@example.org", "User");
     private const string Shared = "shared@example.org";
 
-    private AzureMailSender CreateSender(EmailSendStatus status, bool timeoutOnNotice = false)
+    private AzureMailSender CreateSender(EmailSendStatus status, bool timeoutOnNotice = false, Task? noticeDelay = null)
     {
         var operation = new Mock<EmailSendOperation>();
         operation.SetupGet(o => o.HasValue).Returns(true);
@@ -32,7 +32,12 @@ public sealed class AzureMailSenderTests
                 if (timeoutOnNotice && messages.Count == 2)
                     throw new OperationCanceledException();
             })
-            .ReturnsAsync(operation.Object);
+            .Returns(async () =>
+            {
+                if (messages.Count == 2 && noticeDelay != null)
+                    await noticeDelay;
+                return operation.Object;
+            });
         return new AzureMailSender(client.Object, Shared);
     }
 
@@ -68,6 +73,23 @@ public sealed class AzureMailSenderTests
         var sender = CreateSender(EmailSendStatus.Failed);
         await Assert.ThrowsExactlyAsync<RequestFailedException>(() => sender.SendAuthenticationAsync(user, "subject", "link"));
         Assert.HasCount(1, messages);
+    }
+
+    [TestMethod]
+    public async Task AuthenticationCompletesWhileNoticeIsPending()
+    {
+        var delay = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sender = CreateSender(EmailSendStatus.Succeeded, noticeDelay: delay.Task);
+        try
+        {
+            await sender.SendAuthenticationAsync(user, "code", "123456").WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.HasCount(2, messages);
+            Assert.IsFalse(delay.Task.IsCompleted);
+        }
+        finally
+        {
+            delay.SetResult();
+        }
     }
 
     [TestMethod]

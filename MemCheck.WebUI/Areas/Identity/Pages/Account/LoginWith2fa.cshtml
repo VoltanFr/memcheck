@@ -6,10 +6,10 @@
     ViewData["HelpPage"] = "/account";
 }
 <div class="login-maindiv">
-    <form method="post">
+    <form data-submit-once method="post">
         <div asp-validation-summary="All" class="text-danger"></div>
         <label asp-for="Code">@Localizer["EmailCode"]</label>
-        <input asp-for="Code" type="password" maxlength="6" autocomplete="one-time-code" inputmode="numeric" class="form-control" />
+        <input asp-for="Code" type="text" value="" required pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" inputmode="numeric" class="form-control" />
         <button type="submit" class="btn btn-primary">@Localizer["Verify"]</button>
         <a asp-page="./Login">@Localizer["Restart"]</a>
     </form>

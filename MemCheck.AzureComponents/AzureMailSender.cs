@@ -40,13 +40,19 @@ public sealed class AzureMailSender : IMemCheckMailSender
         var addresses = new EmailRecipients(new EmailAddress(recipient.Address, recipient.DisplayName).AsArray());
         await DeliverAsync(addresses, subject, htmlMessage).ConfigureAwait(false);
 
+        // The singleton sender needs only the address after the request completes.
+        _ = NotifyAdministratorAsync(recipient.Address);
+    }
+
+    private async Task NotifyAdministratorAsync(string address)
+    {
         try
         {
-            var notice = $"An authentication message was sent to {recipient.Address}.";
+            var notice = $"An authentication message was sent to {address}.";
             await DeliverAsync(new EmailRecipients(administrativeMailbox.AsArray()),
                 "MemCheck authentication", notice, System.Net.WebUtility.HtmlEncode(notice)).ConfigureAwait(false);
         }
-        catch (Exception error) when (error is RequestFailedException or OperationCanceledException)
+        catch (Exception)
         {
             await Console.Error.WriteLineAsync("Authentication notification failed.").ConfigureAwait(false);
         }
