@@ -37,6 +37,11 @@
     border: 1px solid var(--pine);
     color: white;
 }
+#HomeDiv .study-actions .study-action { text-align: center; text-wrap: balance; }
+@media (max-width: 639px) {
+    #HomeDiv .study-actions .study-action { padding-inline: .35rem; }
+    #HomeDiv .study-actions i { display: none; }
+}
 #HomeDiv .study-action.secondary { color: var(--ink); background: white; border-color: var(--rule); }
 #HomeDiv .study-action:hover:not(:disabled) { background: var(--ink); color: white; }
 #HomeDiv .study-action:disabled { background: #edf1ec; border-color: var(--rule); color: #58665c; cursor: not-allowed; }

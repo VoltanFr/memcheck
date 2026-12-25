@@ -247,10 +247,10 @@
     <value>Vous pouvez aussi avoir un apperçu de </value>
   </data>
   <data name="Review" xml:space="preserve">
-    <value>Réviser les cartes expirées</value>
+    <value>Réviser les expirées</value>
   </data>
   <data name="Discover" xml:space="preserve">
-    <value>Apprendre de nouvelles cartes</value>
+    <value>Apprendre les nouvelles</value>
   </data>
   <data name="FirstDeck" xml:space="preserve">
     <value>Créer mon premier paquet</value>
@@ -259,7 +259,7 @@
     <value>Trouver des cartes</value>
   </data>
   <data name="NewCard" xml:space="preserve">
-    <value>Créer une carte</value>
+    <value>Créer</value>
   </data>
   <data name="ReadDocumentation" xml:space="preserve">
     <value>Consulter la documentation</value>
