@@ -16,6 +16,8 @@ public sealed class GetRecommendedTagsForDemo : RequestRunner<GetRecommendedTags
         var resultTags = DbContext.Tags
             .AsNoTracking()
             .Where(tag => tag.CountOfPublicCards >= request.RequiredCountOfPublicCards && tag.AverageRatingOfPublicCards >= request.RequiredAverageRatingOfPublicCards)
+            .OrderByDescending(tag => tag.AverageRatingOfPublicCards)
+            .ThenBy(tag => tag.Name)
             .Select(tag => new ResultTag(tag.Id, tag.Name))
             .ToImmutableArray();
 
