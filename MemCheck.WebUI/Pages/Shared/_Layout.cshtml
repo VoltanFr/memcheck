@@ -28,7 +28,7 @@
     @{
         var imports = new System.Collections.Generic.Dictionary<string, string>();
         // Version imported modules by content so browser caches cannot keep serving outdated JavaScript after deployment.
-        var modules = new System.Collections.Generic.List<string> { "~/js/Common.js" };
+        var modules = new System.Collections.Generic.List<string> { "~/js/Common.js", "~/js/MarkdownConversion.js" };
         if (ViewData["VersionedModules"] is string[] pageModules)
             modules.AddRange(pageModules);
 

@@ -19,6 +19,8 @@
     @{
     ViewData["Title"] = @Localizer["PageTitle"];
     ViewData["HelpPage"] = "/allcardslist";
+    // See the corresponding code in _Layout.cshtml.
+    ViewData["VersionedModules"] = new[] { "~/js/CardRating.js", "~/js/TagButton.js" };
 }
 
 <div id="AllCardsListRootDiv" v-cloak>
