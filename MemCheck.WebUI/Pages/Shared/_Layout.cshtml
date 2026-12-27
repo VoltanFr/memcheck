@@ -27,7 +27,12 @@
     @* Bypass the ASP.NET Core import map Tag Helper so it preserves the type attribute on this custom map. *@
     @{
         var imports = new System.Collections.Generic.Dictionary<string, string>();
-        foreach (var module in new[] { "~/js/Common.js", "~/js/Learn/CardTextSize.js" })
+        // Version imported modules by content so browser caches cannot keep serving outdated JavaScript after deployment.
+        var modules = new System.Collections.Generic.List<string> { "~/js/Common.js" };
+        if (ViewData["VersionedModules"] is string[] pageModules)
+            modules.AddRange(pageModules);
+
+        foreach (var module in modules)
         {
             var path = Url.Content(module)!;
             imports[path] = FileVersions.AddFileVersionToPath(Context.Request.PathBase, path);
