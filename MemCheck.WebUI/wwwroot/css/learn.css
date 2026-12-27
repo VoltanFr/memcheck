@@ -5,7 +5,7 @@
 #learnTextSize {
     color: var(--nav-ink);
     font-size: 1.375rem;
-    font-weight: 600;
+    font-weight: normal;
     line-height: 1.3;
 }
 
@@ -23,10 +23,17 @@
     gap: 2px;
 }
 
+#learnTextSize > span > span {
+    width: .8em;
+    text-align: center;
+}
+
+#learnTextSize > span > span:not(.is-current) {
+    color: #a3a3a3;
+}
+
 #learnTextSize .is-current {
-    color: #086542;
-    text-decoration: underline 3px;
-    text-underline-offset: 3px;
+    font-weight: bold;
 }
 
 #learnTextSize:hover {
