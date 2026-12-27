@@ -9,8 +9,12 @@
     line-height: 1.3;
 }
 
-#learnTextSize small {
-    font-size: .65em;
+#learnTextSize > span > span:first-child {
+    font-size: .64em;
+}
+
+#learnTextSize > span > span:nth-child(2) {
+    font-size: .82em;
 }
 
 #learnTextSize:hover {
