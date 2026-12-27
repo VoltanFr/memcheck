@@ -26,11 +26,20 @@
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     @* Bypass the ASP.NET Core import map Tag Helper so it preserves the type attribute on this custom map. *@
     @{
-        var commonModule = Url.Content("~/js/Common.js")!;
-        var versionedCommonModule = FileVersions.AddFileVersionToPath(Context.Request.PathBase, commonModule);
+        var imports = new System.Collections.Generic.Dictionary<string, string>();
+        // Each module URL includes a hash of the file contents. When the file changes, the new URL prevents browsers from reusing a stale cached copy.
+        var modules = new System.Collections.Generic.List<string> { "~/js/Common.js", "~/js/MarkdownConversion.js" };
+        if (ViewData["VersionedModules"] is string[] pageModules)
+            modules.AddRange(pageModules);
+
+        foreach (var module in modules)
+        {
+            var path = Url.Content(module)!;
+            imports[path] = FileVersions.AddFileVersionToPath(Context.Request.PathBase, path);
+        }
     }
     <!script type="importmap">
-        @Json.Serialize(new { imports = new System.Collections.Generic.Dictionary<string, string> { [commonModule] = versionedCommonModule } })
+        @Json.Serialize(new { imports })
     </!script>
     <title>Mnesios - @ViewData["Title"]</title>
 

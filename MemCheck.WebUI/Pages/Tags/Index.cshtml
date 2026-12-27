@@ -14,6 +14,8 @@
     @{
     ViewData["Title"] = @Localizer["PageTitle"];
     ViewData["HelpPage"] = "/tags";
+    // See the corresponding code in _Layout.cshtml.
+    ViewData["VersionedModules"] = new[] { "~/js/CardRating.js" };
 }
 
 <div id="TagsMainDiv" class="page-responsive-padding" v-cloak>

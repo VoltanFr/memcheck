@@ -24,6 +24,8 @@
     @{
     ViewData["Title"] = @Localizer["PageTitle"];
     ViewData["HelpPage"] = "/search";
+    // See the corresponding code in _Layout.cshtml.
+    ViewData["VersionedModules"] = new[] { "~/js/CardRating.js", "~/js/TagButton.js" };
 }
 
 <input type="text" asp-for="DeckId" id="DeckIdInput" hidden="hidden" />

@@ -14,6 +14,8 @@
 @{
     ViewData["Title"] = @Localizer["PageTitle"];
     ViewData["HelpPage"] = "/media";
+    // See the corresponding code in _Layout.cshtml.
+    ViewData["VersionedModules"] = new[] { "~/js/MarkdownEditor.js", "~/js/ImageDownloading.js" };
 }
 
 <input type="text" asp-for="ImageId" id="ImageIdInput" hidden="hidden" />
