@@ -17,6 +17,18 @@
     font-size: .82em;
 }
 
+#learnTextSize > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+}
+
+#learnTextSize .is-current {
+    color: #086542;
+    text-decoration: underline 3px;
+    text-underline-offset: 3px;
+}
+
 #learnTextSize:hover {
     background: #e6f7e9;
 }
