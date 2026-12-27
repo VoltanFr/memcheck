@@ -9,8 +9,24 @@
     line-height: 1.3;
 }
 
-#learnTextSize small {
-    font-size: .65em;
+#learnTextSize > span > span:first-child {
+    font-size: .64em;
+}
+
+#learnTextSize > span > span:nth-child(2) {
+    font-size: .82em;
+}
+
+#learnTextSize > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+}
+
+#learnTextSize .is-current {
+    color: #086542;
+    text-decoration: underline 3px;
+    text-underline-offset: 3px;
 }
 
 #learnTextSize:hover {

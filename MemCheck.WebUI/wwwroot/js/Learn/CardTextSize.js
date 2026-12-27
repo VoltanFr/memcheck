@@ -11,10 +11,12 @@ export function setupCardTextSize(button, container) {
     let canPersist = !consentBanner;
     let index = canPersist ? Math.max(0, scales.indexOf(Number(getCookie(cookieName)))) : 0;
     let changed = false;
+    const letters = button.querySelectorAll('span > span');
     const label = button.getAttribute('aria-label');
 
     function applySize() {
         container.style.setProperty('--card-text-scale', scales[index]);
+        letters.forEach((letter, position) => letter.classList.toggle('is-current', position === index));
         button.title = `${label} (${scales[index] * 100}%)`;
         button.setAttribute('aria-label', button.title);
     }

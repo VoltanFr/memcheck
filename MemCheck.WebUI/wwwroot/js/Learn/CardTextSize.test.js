@@ -2,7 +2,7 @@
 import { setupCardTextSize } from './CardTextSize.js';
 
 function openPage(showBanner = false) {
-    document.body.innerHTML = '<button aria-label="Change card text size"></button><div></div>';
+    document.body.innerHTML = '<button aria-label="Change card text size"><span aria-hidden="true"><span>A</span><span>A</span><span>A</span></span></button><div></div>';
     const button = document.querySelector('button');
     const container = document.querySelector('div');
     if (showBanner)
@@ -56,4 +56,20 @@ test('ignore a previous preference while awaiting consent and leave it untouched
     expect(page.scale()).toBe('1');
     acceptCookies();
     expect(document.cookie).toContain('learnCardTextScale=1.4');
+});
+
+test('highlight only the current letter on load, on each click and after reopening', () => {
+    const page = openPage();
+    function highlighted(button) {
+        return Array.from(button.querySelectorAll('span > span'), letter => letter.classList.contains('is-current'));
+    }
+    expect(highlighted(page.button)).toEqual([true, false, false]);
+    page.button.click();
+    expect(highlighted(page.button)).toEqual([false, true, false]);
+    page.button.click();
+    expect(highlighted(page.button)).toEqual([false, false, true]);
+    const reopened = openPage();
+    expect(highlighted(reopened.button)).toEqual([false, false, true]);
+    reopened.button.click();
+    expect(highlighted(reopened.button)).toEqual([true, false, false]);
 });
