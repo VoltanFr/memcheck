@@ -65,21 +65,14 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
     #region Request and result classes
-    public record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
+    public abstract record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
     {
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        internal virtual string Replace(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
-        internal virtual IQueryable<Card> FilterMatches(IQueryable<Card> cards)
-        {
-            return cards.Where(card =>
-                EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
-                || EF.Functions.Like(card.BackSide, $"%{TextToReplace}%")
-                || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
-                || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
-        }
-        protected virtual IQueryable<Card> FilterValidFronts(IQueryable<Card> matches) => matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
+        internal abstract string Replace(string text);
+        internal abstract IQueryable<Card> FilterMatches(IQueryable<Card> cards);
+        protected abstract IQueryable<Card> FilterValidFronts(IQueryable<Card> matches);
         /// <summary>
         /// Excludes cards whose front would be too short after replacement, then limits the batch
         /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
@@ -106,6 +99,19 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             if (VersionDescription.Length is < CardInputValidator.MinVersionDescriptionLength or > CardInputValidator.MaxVersionDescriptionLength)
                 throw new RequestInputException($"{ExceptionMesgPrefix_InvalidVersionDescriptionLength} {VersionDescription.Length} (must be between {CardInputValidator.MinVersionDescriptionLength} and {CardInputValidator.MaxVersionDescriptionLength}");
         }
+    }
+    public sealed record GeneralPurposeRequest(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : Request(UserId, TextToReplace, ReplacementText, VersionDescription, MaxModifiedCardCount)
+    {
+        internal override string Replace(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
+        internal override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
+        {
+            return cards.Where(card =>
+                EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.BackSide, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
+        }
+        protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches) => matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
     }
     public sealed record EllipsesReplacementRequest : Request
     {

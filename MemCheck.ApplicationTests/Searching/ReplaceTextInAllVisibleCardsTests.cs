@@ -16,6 +16,12 @@ namespace MemCheck.Application.Searching;
 public class ReplaceTextInAllVisibleCardsTests
 {
     [TestMethod()]
+    public void GeneralPurposeReplacementAlsoMatchesInlineDots()
+    {
+        ReplaceTextInAllVisibleCards.Request request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), "...", "…", "Replace all triples", MaxModifiedCardCount: 100);
+        Assert.AreEqual("Wait… here…", request.Replace("Wait... here..."));
+    }
+    [TestMethod()]
     public void EllipsisReplacementPreservesOtherDotsAndLineEndings()
     {
         var request = new ReplaceTextInAllVisibleCards.EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
@@ -43,7 +49,7 @@ public class ReplaceTextInAllVisibleCardsTests
     [TestMethod()]
     public void UnlimitedReplacementAlsoExcludesShortFronts()
     {
-        var request = new ReplaceTextInAllVisibleCards.Request(Guid.NewGuid(), "prefix", "", "Remove prefix", MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), "prefix", "", "Remove prefix", MaxModifiedCardCount: int.MaxValue);
         var matches = Enumerable.Range(1, 101)
             .Select(i => new Card { FrontSide = $"prefix abc{i}" })
             .Append(new Card { FrontSide = "prefix ab" })
@@ -156,7 +162,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(Guid.Empty, RandomHelper.String(), RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.Empty, RandomHelper.String(), RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<NonexistentUserException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         Assert.AreEqual(QueryValidationHelper.ExceptionMesg_UserDoesNotExist, exception.Message);
     }
@@ -168,7 +174,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(Guid.NewGuid(), RandomHelper.String(), RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), RandomHelper.String(), RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<NonexistentUserException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         Assert.AreEqual(QueryValidationHelper.ExceptionMesg_UserDoesNotExist, exception.Message);
     }
@@ -180,7 +186,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(userId, RandomHelper.String(ReplaceTextInAllVisibleCards.Request.MinTextToReplaceLength - 1), RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(userId, RandomHelper.String(ReplaceTextInAllVisibleCards.Request.MinTextToReplaceLength - 1), RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<RequestInputException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         StringAssert.StartsWith(exception.Message, ReplaceTextInAllVisibleCards.Request.ExceptionMesgPrefix_TextToReplaceTooShort);
     }
@@ -192,7 +198,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(userId, RandomHelper.String(), RandomHelper.String(), RandomHelper.String(CardInputValidator.MinVersionDescriptionLength - 1), MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(userId, RandomHelper.String(), RandomHelper.String(), RandomHelper.String(CardInputValidator.MinVersionDescriptionLength - 1), MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<RequestInputException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         StringAssert.StartsWith(exception.Message, ReplaceTextInAllVisibleCards.Request.ExceptionMesgPrefix_InvalidVersionDescriptionLength);
     }
@@ -204,7 +210,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(userId, RandomHelper.String(), RandomHelper.String(), RandomHelper.String(CardInputValidator.MaxVersionDescriptionLength + 1), MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(userId, RandomHelper.String(), RandomHelper.String(), RandomHelper.String(CardInputValidator.MaxVersionDescriptionLength + 1), MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<RequestInputException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         StringAssert.StartsWith(exception.Message, ReplaceTextInAllVisibleCards.Request.ExceptionMesgPrefix_InvalidVersionDescriptionLength);
     }
@@ -216,7 +222,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(userId, RandomHelper.String(), RandomHelper.String(), " " + RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(userId, RandomHelper.String(), RandomHelper.String(), " " + RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         StringAssert.StartsWith(exception.Message, CardInputValidator.ExceptionMesg_VersionDescriptionNotTrimmed);
     }
@@ -228,7 +234,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, userId);
 
         using var dbContext = new MemCheckDbContext(db);
-        var request = new ReplaceTextInAllVisibleCards.Request(userId, RandomHelper.String(), RandomHelper.String(), RandomHelper.String() + '\t', MaxModifiedCardCount: int.MaxValue);
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(userId, RandomHelper.String(), RandomHelper.String(), RandomHelper.String() + '\t', MaxModifiedCardCount: int.MaxValue);
         var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () => await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request));
         StringAssert.StartsWith(exception.Message, CardInputValidator.ExceptionMesg_VersionDescriptionNotTrimmed);
     }
@@ -260,7 +266,7 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using (var dbContext = new MemCheckDbContext(db))
         {
-            var request = new ReplaceTextInAllVisibleCards.Request(modifyingUserId, textToReplace, RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+            var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(modifyingUserId, textToReplace, RandomHelper.String(), RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
             await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request);
         }
 
@@ -308,7 +314,7 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using (var dbContext = new MemCheckDbContext(db))
         {
-            var request = new ReplaceTextInAllVisibleCards.Request(cardOwner.Id, textToReplace, replacementText, newVersionDescription, MaxModifiedCardCount: int.MaxValue);
+            var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(cardOwner.Id, textToReplace, replacementText, newVersionDescription, MaxModifiedCardCount: int.MaxValue);
             await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext(), newVersionDate).RunAsync(request);
         }
 
@@ -348,7 +354,7 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using (var dbContext = new MemCheckDbContext(db))
         {
-            var request = new ReplaceTextInAllVisibleCards.Request(modifyingUserId, textToReplace, replacementText, RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+            var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(modifyingUserId, textToReplace, replacementText, RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
             await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request);
         }
 
@@ -377,7 +383,7 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using (var dbContext = new MemCheckDbContext(db))
         {
-            var request = new ReplaceTextInAllVisibleCards.Request(modifyingUserId, textToReplace, replacementText, RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+            var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(modifyingUserId, textToReplace, replacementText, RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
             await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request);
         }
 
@@ -411,7 +417,7 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using (var dbContext = new MemCheckDbContext(db))
         {
-            var request = new ReplaceTextInAllVisibleCards.Request(modifyingUserId, textToReplace, "", RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+            var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(modifyingUserId, textToReplace, "", RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
             await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request);
         }
 
@@ -474,7 +480,7 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using (var dbContext = new MemCheckDbContext(db))
         {
-            var request = new ReplaceTextInAllVisibleCards.Request(modifyingUser, textToReplace, replacementText, RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
+            var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(modifyingUser, textToReplace, replacementText, RandomHelper.String(), MaxModifiedCardCount: int.MaxValue);
             await new ReplaceTextInAllVisibleCards(dbContext.AsCallContext()).RunAsync(request);
         }
 
