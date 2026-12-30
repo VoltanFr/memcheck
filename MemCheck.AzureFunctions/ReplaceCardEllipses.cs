@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace MemCheck.AzureFunctions;
 
 /// <summary>
-/// Periodically replaces three consecutive periods (...) with a single ellipsis (…, U+2026) in cards visible to the bot.
+/// Periodically replaces exactly three periods (...) at the end of a line or field with a single ellipsis (…, U+2026) in cards visible to the bot.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

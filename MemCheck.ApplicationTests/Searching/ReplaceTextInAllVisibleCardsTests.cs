@@ -16,6 +16,15 @@ namespace MemCheck.Application.Searching;
 public class ReplaceTextInAllVisibleCardsTests
 {
     [TestMethod()]
+    public void EllipsisReplacementPreservesOtherDotsAndLineEndings()
+    {
+        var request = ReplaceTextInAllVisibleCards.Request.ForEllipses(Guid.NewGuid(), maxModifiedCardCount: 100);
+        const string input = "...\r\nfn(...args)\nWait... \n...\n....\n......\n[title](https://example.com/...)\nEnd...";
+        const string expected = "…\r\nfn(...args)\nWait... \n…\n....\n......\n[title](https://example.com/...)\nEnd…";
+        Assert.AreEqual(expected, request.Replace(input));
+        Assert.AreEqual(expected, request.Replace(expected));
+    }
+    [TestMethod()]
     public void EllipsisBatchTakesTheOldestHundredEligibleCards()
     {
         var request = ReplaceTextInAllVisibleCards.Request.ForEllipses(Guid.NewGuid(), maxModifiedCardCount: 100);
@@ -73,9 +82,9 @@ public class ReplaceTextInAllVisibleCardsTests
         }
 
         var card = await CardHelper.GetCardFromDbWithAllfieldsAsync(db, cardId);
-        Assert.AreEqual("…Front…", card.FrontSide);
+        Assert.AreEqual("...Front…", card.FrontSide);
         Assert.AreEqual("Back…", card.BackSide);
-        Assert.AreEqual("Info… …", card.AdditionalInfo);
+        Assert.AreEqual("Info... …", card.AdditionalInfo);
         Assert.AreEqual("Ref. 1..2…", card.References);
         Assert.AreEqual(bot, card.VersionCreator.Id);
         await CardHelper.AssertCardHasFrontSide(db, hiddenId, "Private...");
@@ -84,6 +93,25 @@ public class ReplaceTextInAllVisibleCardsTests
         using var secondContext = new MemCheckDbContext(db);
         var secondResult = await new ReplaceTextInAllVisibleCards(secondContext.AsCallContext()).RunAsync(request);
         Assert.IsTrue(secondResult.ChangedCardGuids.IsEmpty);
+    }
+    [TestMethod()]
+    public async Task OnlyLineEndEllipsesConsumeBatchSlots()
+    {
+        var db = DbHelper.GetEmptyTestDB();
+        var owner = await UserHelper.CreateInDbAsync(db);
+        var bot = await UserHelper.CreateInDbAsync(db);
+        await CardHelper.CreateIdAsync(db, owner, versionDate: DateTime.UnixEpoch, frontSide: "fn(...args)", backSide: "[title](https://example.com/...)", additionalInfo: "Wait... \nNext", references: "......");
+        await CardHelper.CreateIdAsync(db, owner, frontSide: "X...");
+        var id = await CardHelper.CreateIdAsync(db, owner, frontSide: "....", backSide: "...\r\nfn(...args)\nWait...\nDone....");
+        var request = ReplaceTextInAllVisibleCards.Request.ForEllipses(bot, maxModifiedCardCount: 1);
+
+        using var context = new MemCheckDbContext(db);
+        var result = await new ReplaceTextInAllVisibleCards(context.AsCallContext()).RunAsync(request);
+        Assert.AreEqual(id, result.ChangedCardGuids.Single());
+        var card = await CardHelper.GetCardFromDbWithAllfieldsAsync(db, id);
+        Assert.AreEqual("....", card.FrontSide);
+        Assert.AreEqual("…\r\nfn(...args)\nWait…\nDone....", card.BackSide);
+        Assert.AreEqual(1, context.CardPreviousVersions.Count());
     }
     [TestMethod()]
     public async Task CardEditedAfterSelectionIsDeferredUntilNextRun()
