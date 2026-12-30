@@ -16,6 +16,27 @@ namespace MemCheck.Application.Searching;
 public class ReplaceTextInAllVisibleCardsTests
 {
     [TestMethod()]
+    public async Task UnchangedSqlMatchDoesNotConsumeTheOnlyBatchSlot()
+    {
+        var db = DbHelper.GetEmptyTestDB();
+        var owner = await UserHelper.CreateInDbAsync(db);
+        // SQL LIKE treats the underscore as a wildcard, while the replacement treats it literally.
+        var skippedId = await CardHelper.CreateIdAsync(db, owner, versionDate: DateTime.UnixEpoch, frontSide: "alphaXbeta", backSide: "Back", additionalInfo: "", references: "");
+        var changedId = await CardHelper.CreateIdAsync(db, owner, frontSide: "Question", backSide: "alpha_beta");
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(owner, "alpha_beta", "Answer", "Replace literal text", MaxModifiedCardCount: 1);
+
+        using var context = new MemCheckDbContext(db);
+        var replacer = new ReplaceTextInAllVisibleCards(context.AsCallContext());
+        var result = await replacer.RunAsync(request);
+        Assert.AreEqual(changedId, result.ChangedCardGuids.Single());
+        await CardHelper.AssertCardHasFrontSide(db, skippedId, "alphaXbeta");
+        Assert.AreEqual("Answer", (await CardHelper.GetCardFromDbWithAllfieldsAsync(db, changedId)).BackSide);
+
+        var secondResult = await replacer.RunAsync(request);
+        Assert.IsTrue(secondResult.ChangedCardGuids.IsEmpty);
+        Assert.AreEqual(changedId, (await context.CardPreviousVersions.SingleAsync()).Card);
+    }
+    [TestMethod()]
     public void GeneralPurposeReplacementAlsoMatchesInlineDots()
     {
         ReplaceTextInAllVisibleCards.Request request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), "...", "…", "Replace all triples", MaxModifiedCardCount: 100);
