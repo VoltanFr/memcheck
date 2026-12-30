@@ -58,6 +58,8 @@ public sealed record EllipsesReplacementRequest : ReplaceTextInAllVisibleCards.R
     public EllipsesReplacementRequest(Guid userId, int maxModifiedCardCount) : base(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount)
     {
     }
+    // \.{3} matches three literal dots. The negative lookbehind (?<!\.) excludes the last three dots of a longer run.
+    // The lookahead (?=\r?\n|\z) requires an immediate LF, CRLF or end of input without consuming the line break.
     public override string ReplaceInCardSide(string text) => Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText);
     public override IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards)
     {
