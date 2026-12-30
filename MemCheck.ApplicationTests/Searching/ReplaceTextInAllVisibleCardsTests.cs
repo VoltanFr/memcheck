@@ -24,7 +24,7 @@ public class ReplaceTextInAllVisibleCardsTests
     [TestMethod()]
     public void EllipsisReplacementPreservesOtherDotsAndLineEndings()
     {
-        var request = new ReplaceTextInAllVisibleCards.EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
+        var request = new EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
         const string input = "...\r\nfn(...args)\nWait... \n...\n....\n......\n[title](https://example.com/...)\nEnd...";
         const string expected = "…\r\nfn(...args)\nWait... \n…\n....\n......\n[title](https://example.com/...)\nEnd…";
         Assert.AreEqual(expected, request.Replace(input));
@@ -33,7 +33,7 @@ public class ReplaceTextInAllVisibleCardsTests
     [TestMethod()]
     public void EllipsisBatchTakesTheOldestHundredEligibleCards()
     {
-        var request = new ReplaceTextInAllVisibleCards.EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
+        var request = new EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
         var matches = Enumerable.Range(1, 101)
             .Select(i => new Card { FrontSide = "Front...", VersionUtcDate = DateTime.UnixEpoch.AddDays(i) })
             .Reverse()
@@ -79,7 +79,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var cardId = await CardHelper.CreateIdAsync(db, owner, frontSide: "...Front...", backSide: "Back...", additionalInfo: "Info... …", references: "Ref. 1..2...");
         var hiddenId = await CardHelper.CreateIdAsync(db, owner, userWithViewIds: owner.AsArray(), frontSide: "Private...");
         var shortId = await CardHelper.CreateIdAsync(db, owner, frontSide: "...");
-        var request = new ReplaceTextInAllVisibleCards.EllipsesReplacementRequest(bot, maxModifiedCardCount: 100);
+        var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 100);
 
         using (var context = new MemCheckDbContext(db))
         {
@@ -113,7 +113,7 @@ public class ReplaceTextInAllVisibleCardsTests
         await CardHelper.CreateIdAsync(db, owner, frontSide: "X...");
         // Replace only the two runs of three dots immediately before line breaks on the back. The four-dot front and the inline code must stay intact.
         var id = await CardHelper.CreateIdAsync(db, owner, frontSide: "....", backSide: "...\r\nfn(...args)\nWait...\nDone....");
-        var request = new ReplaceTextInAllVisibleCards.EllipsesReplacementRequest(bot, maxModifiedCardCount: 1);
+        var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 1);
 
         using var context = new MemCheckDbContext(db);
         var result = await new ReplaceTextInAllVisibleCards(context.AsCallContext()).RunAsync(request);
@@ -131,7 +131,7 @@ public class ReplaceTextInAllVisibleCardsTests
         var bot = await UserHelper.CreateInDbAsync(db);
         await CardHelper.CreateIdAsync(db, owner, frontSide: "First...");
         await CardHelper.CreateIdAsync(db, owner, frontSide: "Second...");
-        var request = new ReplaceTextInAllVisibleCards.EllipsesReplacementRequest(bot, maxModifiedCardCount: 100);
+        var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 100);
 
         using (var context = new MemCheckDbContext(db))
         {
