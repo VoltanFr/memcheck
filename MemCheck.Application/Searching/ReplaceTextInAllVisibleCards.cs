@@ -3,6 +3,7 @@ using MemCheck.Application.QueryValidation;
 using MemCheck.Domain;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,21 +21,14 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     protected override async Task<ResultWithMetrologyProperties<Result>> DoRunAsync(Request request)
     {
-        var matches = DbContext.Cards
+        var visibleCards = DbContext.Cards
             .AsNoTracking()
-            .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId))
-            .Where(card =>
-                EF.Functions.Like(card.FrontSide, $"%{request.TextToReplace}%")
-                || EF.Functions.Like(card.BackSide, $"%{request.TextToReplace}%")
-                || EF.Functions.Like(card.AdditionalInfo, $"%{request.TextToReplace}%")
-                || EF.Functions.Like(card.References, $"%{request.TextToReplace}%")
-            );
-        var candidates = request.ApplyBatchLimit(matches)
-            .Select(card => new { card.Id, card.VersionUtcDate })
-            .ToImmutableArray();
+            .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
+        var matchingCards = request.SelectMatchingCards(visibleCards);
+        var matchingCardsWithMinimizedFootprint = matchingCards.Select(card => new Card { Id = card.Id, VersionUtcDate = card.VersionUtcDate, FrontSide = card.FrontSide });
+        var candidates = request.Filter(matchingCardsWithMinimizedFootprint).ToImmutableArray();
 
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
-
         foreach (var candidate in candidates)
         {
             // Leave cards edited since selection for the next run.
@@ -50,14 +44,18 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             var updateRequest = new UpdateCard.Request(
                 card.Id,
                 request.UserId,
-                card.FrontSide.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
-                card.BackSide.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
-                card.AdditionalInfo.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
-                card.References.Replace(request.TextToReplace, request.ReplacementText, StringComparison.OrdinalIgnoreCase),
+                request.ReplaceInCardSide(card.FrontSide),
+                request.ReplaceInCardSide(card.BackSide),
+                request.ReplaceInCardSide(card.AdditionalInfo),
+                request.ReplaceInCardSide(card.References),
                 card.CardLanguage.Id,
                 card.TagsInCards.Select(t => t.TagId),
                 card.UsersWithView.Select(uwv => uwv.UserId),
                 request.VersionDescription);
+
+            // SQL can match text that the replacement leaves unchanged. Compare the normalized values before creating a version.
+            if (updateRequest.FrontSide == card.FrontSide && updateRequest.BackSide == card.BackSide && updateRequest.AdditionalInfo == card.AdditionalInfo && updateRequest.References == card.References)
+                continue;
 
             await new UpdateCard(CallContext, newVersionUtcDate).RunAsync(updateRequest);
             changedCardIds.Add(card.Id);
@@ -71,29 +69,26 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
     #region Request and result classes
-    public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
+    public abstract record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
     {
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        /// <summary>
-        /// Excludes cards whose front would be too short after replacement, then limits the batch
-        /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
-        /// </summary>
-        internal IQueryable<Card> ApplyBatchLimit(IQueryable<Card> matches)
+        public abstract string ReplaceInCardSide(string text);
+        public abstract IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards);
+        private IEnumerable<Card> FilterValidFronts(IEnumerable<Card> matches)
         {
-            var eligible = matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
-            if (MaxModifiedCardCount == int.MaxValue)
-                return eligible;
-
-            return eligible
-                .OrderBy(card => card.VersionUtcDate)
-                .ThenBy(card => card.Id)
-                .Take(MaxModifiedCardCount);
+            return matches.Where(card => ReplaceInCardSide(card.FrontSide).Trim().Length >= CardInputValidator.MinFrontSideLength);
         }
-        public static Request ForEllipses(Guid userId, int maxModifiedCardCount)
+        /// <summary>
+        /// Returns the original cards unchanged, oldest version first, with ties ordered by card ID.
+        /// Excludes cards whose front would be too short after replacement before applying the batch limit.
+        /// </summary>
+        public IEnumerable<Card> Filter(IQueryable<Card> matches)
         {
-            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount);
+            var ordered = matches.OrderBy(card => card.VersionUtcDate).ThenBy(card => card.Id);
+            var validCards = FilterValidFronts(ordered);
+            return validCards.Take(MaxModifiedCardCount);
         }
         public async Task CheckValidityAsync(CallContext callContext)
         {
@@ -105,6 +100,18 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 throw new InvalidOperationException(CardInputValidator.ExceptionMesg_VersionDescriptionNotTrimmed);
             if (VersionDescription.Length is < CardInputValidator.MinVersionDescriptionLength or > CardInputValidator.MaxVersionDescriptionLength)
                 throw new RequestInputException($"{ExceptionMesgPrefix_InvalidVersionDescriptionLength} {VersionDescription.Length} (must be between {CardInputValidator.MinVersionDescriptionLength} and {CardInputValidator.MaxVersionDescriptionLength}");
+        }
+    }
+    public sealed record GeneralPurposeRequest(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : Request(UserId, TextToReplace, ReplacementText, VersionDescription, MaxModifiedCardCount)
+    {
+        public override string ReplaceInCardSide(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
+        public override IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards)
+        {
+            return cards.Where(card =>
+                EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.BackSide, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
         }
     }
     public sealed record Result(ImmutableArray<Guid> ChangedCardGuids);

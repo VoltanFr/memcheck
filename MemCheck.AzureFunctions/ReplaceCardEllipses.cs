@@ -1,17 +1,22 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using MemCheck.Application.Searching;
 using MemCheck.Application.Users;
 using MemCheck.Database;
+using MemCheck.Domain;
 using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace MemCheck.AzureFunctions;
 
 /// <summary>
-/// Periodically replaces three consecutive periods (...) with a single ellipsis (…, U+2026) in cards visible to the bot.
+/// Periodically replaces exactly three periods (...) at the end of a line or field with a single ellipsis (…, U+2026) in cards visible to the bot.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
@@ -38,12 +43,32 @@ public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
     protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
     {
         var replacer = new ReplaceTextInAllVisibleCards(NewCallContext());
-        var result = await replacer.RunAsync(ReplaceTextInAllVisibleCards.Request.ForEllipses(BotUserId, maxModifiedCardCount: 100));
+        var result = await replacer.RunAsync(new EllipsesReplacementRequest(BotUserId, maxModifiedCardCount: 100));
         var count = result.ChangedCardGuids.Length;
         var report = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"<p>Cards updated with typographic ellipses: {count}</p>");
 
         report.AppendChangedCardLinks(result.ChangedCardGuids);
         return new RunResult($"{defaultMailSubject} ({count})", report);
+    }
+}
+
+public sealed record EllipsesReplacementRequest : ReplaceTextInAllVisibleCards.Request
+{
+    public EllipsesReplacementRequest(Guid userId, int maxModifiedCardCount) : base(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount)
+    {
+    }
+    // \.{3} matches three literal dots. The negative lookbehind (?<!\.) excludes the last three dots of a longer run.
+    // The lookahead (?=\r?\n|\z) requires an immediate LF, CRLF or end of input without consuming the line break.
+    public override string ReplaceInCardSide(string text) => Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText);
+    public override IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards)
+    {
+        // Pad both boundaries and normalize CRLF only for SQL selection. [^.] excludes longer runs.
+        const string pattern = "%[^.]...\n%";
+        return cards.Where(card =>
+            EF.Functions.Like(" " + card.FrontSide.Replace("\r\n", "\n") + "\n", pattern)
+            || EF.Functions.Like(" " + card.BackSide.Replace("\r\n", "\n") + "\n", pattern)
+            || EF.Functions.Like(" " + card.AdditionalInfo.Replace("\r\n", "\n") + "\n", pattern)
+            || EF.Functions.Like(" " + card.References.Replace("\r\n", "\n") + "\n", pattern));
     }
 }
