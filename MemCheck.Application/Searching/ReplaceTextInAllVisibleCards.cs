@@ -24,7 +24,7 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         var visibleCards = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
-        var matchingCards = request.SelectMatchingCards(visibleCards);
+        var matchingCards = request.SelectMatchingCards(visibleCards).Select(card => new Card { Id = card.Id, VersionUtcDate = card.VersionUtcDate, FrontSide = card.FrontSide });
         var candidates = request.Filter(matchingCards).ToImmutableArray();
 
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
