@@ -43,7 +43,7 @@ public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
     protected override async Task<RunResult> RunAndCreateReportMailMainPartAsync(string defaultMailSubject)
     {
         var replacer = new ReplaceTextInAllVisibleCards(NewCallContext());
-        var result = await replacer.RunAsync(new EllipsesReplacementRequest(BotUserId, maxModifiedCardCount: 1800));
+        var result = await replacer.RunAsync(new EllipsesReplacementRequest(BotUserId, maxModifiedCardCount: 100));
         var count = result.ChangedCardGuids.Length;
         var report = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"<p>Cards updated with typographic ellipses: {count}</p>");
