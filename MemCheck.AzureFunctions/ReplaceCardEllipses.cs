@@ -1,11 +1,16 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using MemCheck.Application.Searching;
 using MemCheck.Application.Users;
 using MemCheck.Database;
+using MemCheck.Domain;
 using Microsoft.ApplicationInsights;
 using Microsoft.Azure.Functions.Worker;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace MemCheck.AzureFunctions;
@@ -45,5 +50,28 @@ public sealed class ReplaceCardEllipses : AbstractMemCheckAzureFunction
 
         report.AppendChangedCardLinks(result.ChangedCardGuids);
         return new RunResult($"{defaultMailSubject} ({count})", report);
+    }
+}
+
+public sealed record EllipsesReplacementRequest : ReplaceTextInAllVisibleCards.Request
+{
+    public EllipsesReplacementRequest(Guid userId, int maxModifiedCardCount) : base(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount)
+    {
+    }
+    protected override string Replace(string text) => Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText);
+    protected override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
+    {
+        // Pad both boundaries and normalize CRLF only for SQL selection. [^.] excludes longer runs.
+        const string pattern = "%[^.]...\n%";
+        return cards.Where(card =>
+            EF.Functions.Like(" " + card.FrontSide.Replace("\r\n", "\n") + "\n", pattern)
+            || EF.Functions.Like(" " + card.BackSide.Replace("\r\n", "\n") + "\n", pattern)
+            || EF.Functions.Like(" " + card.AdditionalInfo.Replace("\r\n", "\n") + "\n", pattern)
+            || EF.Functions.Like(" " + card.References.Replace("\r\n", "\n") + "\n", pattern));
+    }
+    protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches, int minFrontSideLength)
+    {
+        // With a three-character minimum, only "..." and a single non-dot followed by "..." can become too short.
+        return matches.Where(card => card.FrontSide.Length >= minFrontSideLength + 2 || !card.FrontSide.EndsWith("...") || card.FrontSide.EndsWith("...."));
     }
 }

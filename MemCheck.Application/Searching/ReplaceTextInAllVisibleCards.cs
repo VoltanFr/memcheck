@@ -69,16 +69,16 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        internal abstract string Replace(string text);
-        internal abstract IQueryable<Card> FilterMatches(IQueryable<Card> cards);
-        protected abstract IQueryable<Card> FilterValidFronts(IQueryable<Card> matches);
+        protected internal abstract string Replace(string text);
+        protected internal abstract IQueryable<Card> FilterMatches(IQueryable<Card> cards);
+        protected abstract IQueryable<Card> FilterValidFronts(IQueryable<Card> matches, int minFrontSideLength);
         /// <summary>
         /// Excludes cards whose front would be too short after replacement, then limits the batch
         /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
         /// </summary>
         internal IQueryable<Card> ApplyBatchLimit(IQueryable<Card> matches)
         {
-            var eligible = FilterValidFronts(matches);
+            var eligible = FilterValidFronts(matches, CardInputValidator.MinFrontSideLength);
             if (MaxModifiedCardCount == int.MaxValue)
                 return eligible;
 
@@ -101,8 +101,8 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     public sealed record GeneralPurposeRequest(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : Request(UserId, TextToReplace, ReplacementText, VersionDescription, MaxModifiedCardCount)
     {
-        internal override string Replace(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
-        internal override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
+        protected internal override string Replace(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
+        protected internal override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
         {
             return cards.Where(card =>
                 EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
@@ -110,7 +110,7 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
                 || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
         }
-        protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches) => matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
+        protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches, int minFrontSideLength) => matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= minFrontSideLength);
     }
     public sealed record Result(ImmutableArray<Guid> ChangedCardGuids);
     #endregion
