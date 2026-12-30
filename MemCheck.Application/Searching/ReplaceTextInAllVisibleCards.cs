@@ -26,9 +26,9 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
         var matchingCards = request.SelectMatchingCards(visibleCards);
         var matchingCardsWithMinimizedFootprint = matchingCards.Select(card => new Card { Id = card.Id, VersionUtcDate = card.VersionUtcDate, FrontSide = card.FrontSide });
-        var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
+        var candidates = request.Filter(matchingCardsWithMinimizedFootprint).ToImmutableArray();
 
-        var candidates = EnumerateCandidates(request, matchingCardsWithMinimizedFootprint);
+        var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
         foreach (var candidate in candidates)
         {
             // Leave cards edited since selection for the next run.
@@ -59,8 +59,6 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
 
             await new UpdateCard(CallContext, newVersionUtcDate).RunAsync(updateRequest);
             changedCardIds.Add(card.Id);
-            if (changedCardIds.Count == request.MaxModifiedCardCount)
-                break;
         }
 
         var result = new Result(changedCardIds.ToImmutable());
@@ -69,25 +67,6 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             ("ReplacementText", request.ReplacementText),
             ("VersionDescription", request.VersionDescription),
             IntMetric("ModifiedCardCount", changedCardIds.Count));
-    }
-    /// <summary>
-    /// Yields eligible cards in batches, oldest first. If the caller skips cards and still needs more
-    /// after a full batch, the next query excludes every card already examined in this run.
-    /// </summary>
-    private static IEnumerable<Card> EnumerateCandidates(Request request, IQueryable<Card> matchingCards)
-    {
-        var candidates = request.Filter(matchingCards).ToImmutableArray();
-        var visited = new HashSet<Guid>();
-        while (!candidates.IsEmpty)
-        {
-            foreach (var candidate in candidates)
-                yield return candidate;
-
-            if (candidates.Length < request.MaxModifiedCardCount)
-                yield break;
-            visited.UnionWith(candidates.Select(card => card.Id));
-            candidates = request.Filter(matchingCards.Where(card => !visited.Contains(card.Id))).ToImmutableArray();
-        }
     }
     #region Request and result classes
     public abstract record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest

@@ -16,7 +16,7 @@ namespace MemCheck.Application.Searching;
 public class ReplaceTextInAllVisibleCardsTests
 {
     [TestMethod()]
-    public async Task UnchangedSqlMatchDoesNotConsumeTheOnlyBatchSlot()
+    public async Task UnchangedSqlMatchIsSkippedWithoutRefillingTheBatch()
     {
         var db = DbHelper.GetEmptyTestDB();
         var owner = await UserHelper.CreateInDbAsync(db);
@@ -27,13 +27,17 @@ public class ReplaceTextInAllVisibleCardsTests
 
         using var context = new MemCheckDbContext(db);
         var replacer = new ReplaceTextInAllVisibleCards(context.AsCallContext());
-        var result = await replacer.RunAsync(request);
-        Assert.AreEqual(changedId, result.ChangedCardGuids.Single());
+        // The oldest match occupies the only slot. No additional cards are fetched to fill it.
+        var firstResult = await replacer.RunAsync(request);
+        Assert.IsTrue(firstResult.ChangedCardGuids.IsEmpty);
+        Assert.IsFalse(await context.CardPreviousVersions.AnyAsync());
+
+        // With both cards in the same batch, processing continues past the unchanged card.
+        var secondResult = await replacer.RunAsync(request with { MaxModifiedCardCount = 2 });
+        Assert.AreEqual(changedId, secondResult.ChangedCardGuids.Single());
         await CardHelper.AssertCardHasFrontSide(db, skippedId, "alphaXbeta");
         Assert.AreEqual("Answer", (await CardHelper.GetCardFromDbWithAllfieldsAsync(db, changedId)).BackSide);
 
-        var secondResult = await replacer.RunAsync(request);
-        Assert.IsTrue(secondResult.ChangedCardGuids.IsEmpty);
         Assert.AreEqual(changedId, (await context.CardPreviousVersions.SingleAsync()).Card);
     }
     [TestMethod()]
