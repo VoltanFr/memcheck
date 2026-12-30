@@ -23,12 +23,14 @@ public sealed class MemCheckUserManager : UserManager<MemCheckUser>
     #endregion
     public const string DefaultDeckName = "Auto";
 
-    public MemCheckUserManager(IUserStore<MemCheckUser> store, IOptions<IdentityOptions> optionsAccessor, IPasswordHasher<MemCheckUser> passwordHasher,
-        IEnumerable<IPasswordValidator<MemCheckUser>> passwordValidators, ILookupNormalizer keyNormalizer,
-        IdentityErrorDescriber errors, IServiceProvider services, ILogger<UserManager<MemCheckUser>> logger, TelemetryClient telemetryClient, MemCheckDbContext dbContext)
+    public MemCheckUserManager(IUserStore<MemCheckUser> store, IOptions<IdentityOptions> optionsAccessor, IPasswordHasher<MemCheckUser> passwordHasher, IEnumerable<IPasswordValidator<MemCheckUser>> passwordValidators, ILookupNormalizer keyNormalizer, IdentityErrorDescriber errors, IServiceProvider services, ILogger<UserManager<MemCheckUser>> logger, TelemetryClient telemetryClient, MemCheckDbContext dbContext)
+        : this(store, optionsAccessor, passwordHasher, passwordValidators, keyNormalizer, errors, services, logger, new MemCheckTelemetryClient(telemetryClient), dbContext)
+    {
+    }
+    internal MemCheckUserManager(IUserStore<MemCheckUser> store, IOptions<IdentityOptions> optionsAccessor, IPasswordHasher<MemCheckUser> passwordHasher, IEnumerable<IPasswordValidator<MemCheckUser>> passwordValidators, ILookupNormalizer keyNormalizer, IdentityErrorDescriber errors, IServiceProvider services, ILogger<UserManager<MemCheckUser>> logger, IMemCheckTelemetryClient telemetryClient, MemCheckDbContext dbContext)
         : base(store, optionsAccessor, passwordHasher, new MemCheckUserValidator().AsArray(), passwordValidators, keyNormalizer, errors, services, logger)
     {
-        callContext = new CallContext(dbContext, new MemCheckTelemetryClient(telemetryClient), new FakeStringLocalizer(), new ProdRoleChecker(this));
+        callContext = new CallContext(dbContext, telemetryClient, new FakeStringLocalizer(), new ProdRoleChecker(this));
     }
     public override Task<IdentityResult> DeleteAsync(MemCheckUser user)
     {

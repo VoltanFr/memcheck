@@ -2,8 +2,6 @@
 using MemCheck.Basics;
 using MemCheck.Database;
 using MemCheck.Domain;
-using Microsoft.ApplicationInsights;
-using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +31,7 @@ public sealed class UserHelper
         var services = new ServiceCollection();
         var logger = new LoggerFactory().CreateLogger<UserManager<MemCheckUser>>();
         var serviceProvider = services.BuildServiceProvider();
-        var telemetryClient = new TelemetryClient(new TelemetryConfiguration());
+        var telemetryClient = new FakeMemCheckTelemetryClient();
         return new MemCheckUserManager(userStore, optionsAccessor, passwordHasher, passwordValidators, keyNormalizer, errors, serviceProvider, logger, telemetryClient, dbContext);
 #pragma warning restore CA2000 // Dispose objects before losing scope
     }
