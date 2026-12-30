@@ -24,10 +24,12 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         var visibleCards = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
-        var matchingCards = request.SelectMatchingCards(visibleCards).Select(card => new Card { Id = card.Id, VersionUtcDate = card.VersionUtcDate, FrontSide = card.FrontSide });
+        var matchingCards = request.SelectMatchingCards(visibleCards);
+        var matchingCardsWithMinimizedFootprint = matchingCards.Select(card => new Card { Id = card.Id, VersionUtcDate = card.VersionUtcDate, FrontSide = card.FrontSide });
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
-        foreach (var candidate in EnumerateCandidates(request, matchingCards))
+        var candidates = EnumerateCandidates(request, matchingCardsWithMinimizedFootprint);
+        foreach (var candidate in candidates)
         {
             // Leave cards edited since selection for the next run.
             var card = await DbContext.Cards
@@ -68,6 +70,10 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             ("VersionDescription", request.VersionDescription),
             IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
+    /// <summary>
+    /// Yields eligible cards in batches, oldest first. If the caller skips cards and still needs more
+    /// after a full batch, the next query excludes every card already examined in this run.
+    /// </summary>
     private static IEnumerable<Card> EnumerateCandidates(Request request, IQueryable<Card> matchingCards)
     {
         var candidates = request.Filter(matchingCards).ToImmutableArray();
@@ -77,7 +83,6 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             foreach (var candidate in candidates)
                 yield return candidate;
 
-            // A full batch can contain unchanged or concurrently edited cards. Never retry them in the same run.
             if (candidates.Length < request.MaxModifiedCardCount)
                 yield break;
             visited.UnionWith(candidates.Select(card => card.Id));
