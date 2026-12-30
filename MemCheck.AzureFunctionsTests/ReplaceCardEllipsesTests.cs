@@ -37,8 +37,9 @@ public class ReplaceCardEllipsesTests
         var batch = request.Filter(matches.AsQueryable()).ToArray();
         Assert.AreEqual(100, batch.Length);
         Assert.AreEqual(DateTime.UnixEpoch.AddDays(1), batch[0].VersionUtcDate);
-        Assert.AreEqual("Front…", batch[0].FrontSide);
-        var remaining = matches.ExceptBy(batch.Select(card => card.Id), card => card.Id).AsQueryable();
+        Assert.AreSame(matches[^1], batch[0]);
+        Assert.AreEqual("Front...", batch[0].FrontSide);
+        var remaining = matches.Except(batch).AsQueryable();
         Assert.AreEqual(DateTime.UnixEpoch.AddDays(101), request.Filter(remaining).Single().VersionUtcDate);
     }
     [TestMethod()]

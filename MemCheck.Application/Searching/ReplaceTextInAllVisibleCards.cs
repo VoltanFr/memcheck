@@ -44,7 +44,7 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             var updateRequest = new UpdateCard.Request(
                 card.Id,
                 request.UserId,
-                candidate.FrontSide,
+                request.ReplaceInCardSide(card.FrontSide),
                 request.ReplaceInCardSide(card.BackSide),
                 request.ReplaceInCardSide(card.AdditionalInfo),
                 request.ReplaceInCardSide(card.References),
@@ -72,23 +72,19 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
         public abstract string ReplaceInCardSide(string text);
         public abstract IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards);
-        private IEnumerable<Candidate> FilterValidFronts(IEnumerable<Candidate> matches)
+        private IEnumerable<Card> FilterValidFronts(IEnumerable<Card> matches)
         {
-            foreach (var card in matches)
-            {
-                var front = ReplaceInCardSide(card.FrontSide).Trim();
-                if (front.Length >= CardInputValidator.MinFrontSideLength)
-                    yield return card with { FrontSide = front };
-            }
+            return matches.Where(card => ReplaceInCardSide(card.FrontSide).Trim().Length >= CardInputValidator.MinFrontSideLength);
         }
-        public IEnumerable<Candidate> Filter(IQueryable<Card> matches)
+        /// <summary>
+        /// Returns the original cards unchanged, oldest version first, with ties ordered by card ID.
+        /// Excludes cards whose front would be too short after replacement before applying the batch limit.
+        /// </summary>
+        public IEnumerable<Card> Filter(IQueryable<Card> matches)
         {
-            if (MaxModifiedCardCount != int.MaxValue)
-                matches = matches.OrderBy(card => card.VersionUtcDate).ThenBy(card => card.Id);
-
-            // Stream only the fields needed for validation. Apply the limit after the actual replacement so short fronts never consume a slot.
-            var candidates = matches.Select(card => new Candidate(card.Id, card.VersionUtcDate, card.FrontSide));
-            return FilterValidFronts(candidates).Take(MaxModifiedCardCount);
+            var ordered = matches.OrderBy(card => card.VersionUtcDate).ThenBy(card => card.Id);
+            var validCards = FilterValidFronts(ordered);
+            return validCards.Take(MaxModifiedCardCount);
         }
         public async Task CheckValidityAsync(CallContext callContext)
         {
@@ -114,7 +110,6 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
         }
     }
-    public sealed record Candidate(Guid Id, DateTime VersionUtcDate, string FrontSide);
     public sealed record Result(ImmutableArray<Guid> ChangedCardGuids);
     #endregion
 }

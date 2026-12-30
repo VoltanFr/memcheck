@@ -22,16 +22,20 @@ public class ReplaceTextInAllVisibleCardsTests
         Assert.AreEqual("Wait… here…", request.ReplaceInCardSide("Wait... here..."));
     }
     [TestMethod()]
-    public void UnlimitedReplacementAlsoExcludesShortFronts()
+    public void UnlimitedReplacementOrdersCardsAndExcludesShortFronts()
     {
         var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), "prefix", "", "Remove prefix", MaxModifiedCardCount: int.MaxValue);
         var matches = Enumerable.Range(1, 101)
-            .Select(i => new Card { FrontSide = $"prefix abc{i}" })
+            .Select(i => new Card { FrontSide = $"prefix abc{i}", VersionUtcDate = DateTime.UnixEpoch.AddDays(i) })
+            .Reverse()
             .Append(new Card { FrontSide = "prefix ab" })
             .Append(new Card { FrontSide = "PREFIX ab" })
             .AsQueryable();
 
-        Assert.AreEqual(101, request.Filter(matches).Count());
+        var cards = request.Filter(matches).ToArray();
+        Assert.AreEqual(101, cards.Length);
+        Assert.AreEqual("prefix abc1", cards[0].FrontSide);
+        Assert.AreEqual("prefix abc101", cards[^1].FrontSide);
     }
     [TestMethod()]
     public void CardRequestsPreserveDotsUntilScheduledReplacement()
