@@ -21,14 +21,15 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     protected override async Task<ResultWithMetrologyProperties<Result>> DoRunAsync(Request request)
     {
-        var candidates = DbContext.Cards
+        var visibleCards = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
-        candidates = request.SelectMatchingCards(candidates);
+        var matchingCards = request.SelectMatchingCards(visibleCards);
+        var candidates = request.Filter(matchingCards).ToImmutableArray();
 
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
-        foreach (var candidate in request.Filter(candidates).ToImmutableArray())
+        foreach (var candidate in candidates)
         {
             // Leave cards edited since selection for the next run.
             var card = await DbContext.Cards
