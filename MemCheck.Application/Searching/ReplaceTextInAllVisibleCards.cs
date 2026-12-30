@@ -21,16 +21,15 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     protected override async Task<ResultWithMetrologyProperties<Result>> DoRunAsync(Request request)
     {
-        var matches = DbContext.Cards
+        var candidates = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
-        var candidates = request.ApplyBatchLimit(request.FilterMatches(matches))
-            .Select(card => new { card.Id, card.VersionUtcDate })
-            .ToImmutableArray();
+        candidates = request.FilterMatches(candidates);
+        candidates = request.ApplyBatchLimit(candidates);
 
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
-        foreach (var candidate in candidates)
+        foreach (var candidate in candidates.Select(card => new { card.Id, card.VersionUtcDate }).ToImmutableArray())
         {
             // Leave cards edited since selection for the next run.
             var card = await DbContext.Cards
@@ -66,45 +65,28 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             IntMetric("ModifiedCardCount", changedCardIds.Count));
     }
     #region Request and result classes
-    public sealed record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
+    public record Request(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : IRequest
     {
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        private bool LineEndEllipsesOnly { get; init; }
-        internal string Replace(string text)
+        internal virtual string Replace(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
+        internal virtual IQueryable<Card> FilterMatches(IQueryable<Card> cards)
         {
-            return LineEndEllipsesOnly
-                ? Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText)
-                : text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
-        }
-        internal IQueryable<Card> FilterMatches(IQueryable<Card> cards)
-        {
-            if (!LineEndEllipsesOnly)
-                return cards.Where(card =>
-                    EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
-                    || EF.Functions.Like(card.BackSide, $"%{TextToReplace}%")
-                    || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
-                    || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
-
-            // Pad both boundaries and normalize CRLF only for SQL selection. [^.] excludes longer runs.
-            const string pattern = "%[^.]...\n%";
             return cards.Where(card =>
-                EF.Functions.Like(" " + card.FrontSide.Replace("\r\n", "\n") + "\n", pattern)
-                || EF.Functions.Like(" " + card.BackSide.Replace("\r\n", "\n") + "\n", pattern)
-                || EF.Functions.Like(" " + card.AdditionalInfo.Replace("\r\n", "\n") + "\n", pattern)
-                || EF.Functions.Like(" " + card.References.Replace("\r\n", "\n") + "\n", pattern));
+                EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.BackSide, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
+                || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
         }
+        protected virtual IQueryable<Card> FilterValidFronts(IQueryable<Card> matches) => matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
         /// <summary>
         /// Excludes cards whose front would be too short after replacement, then limits the batch
         /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
         /// </summary>
         internal IQueryable<Card> ApplyBatchLimit(IQueryable<Card> matches)
         {
-            // With a three-character minimum, only "..." and a single non-dot followed by "..." can become too short.
-            var eligible = LineEndEllipsesOnly
-                ? matches.Where(card => card.FrontSide.Length >= CardInputValidator.MinFrontSideLength + 2 || !card.FrontSide.EndsWith("...") || card.FrontSide.EndsWith("...."))
-                : matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= CardInputValidator.MinFrontSideLength);
+            var eligible = FilterValidFronts(matches);
             if (MaxModifiedCardCount == int.MaxValue)
                 return eligible;
 
@@ -112,10 +94,6 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 .OrderBy(card => card.VersionUtcDate)
                 .ThenBy(card => card.Id)
                 .Take(MaxModifiedCardCount);
-        }
-        public static Request ForEllipses(Guid userId, int maxModifiedCardCount)
-        {
-            return new Request(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount) { LineEndEllipsesOnly = true };
         }
         public async Task CheckValidityAsync(CallContext callContext)
         {
@@ -127,6 +105,28 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 throw new InvalidOperationException(CardInputValidator.ExceptionMesg_VersionDescriptionNotTrimmed);
             if (VersionDescription.Length is < CardInputValidator.MinVersionDescriptionLength or > CardInputValidator.MaxVersionDescriptionLength)
                 throw new RequestInputException($"{ExceptionMesgPrefix_InvalidVersionDescriptionLength} {VersionDescription.Length} (must be between {CardInputValidator.MinVersionDescriptionLength} and {CardInputValidator.MaxVersionDescriptionLength}");
+        }
+    }
+    public sealed record EllipsesReplacementRequest : Request
+    {
+        public EllipsesReplacementRequest(Guid userId, int maxModifiedCardCount) : base(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount)
+        {
+        }
+        internal override string Replace(string text) => Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText);
+        internal override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
+        {
+            // Pad both boundaries and normalize CRLF only for SQL selection. [^.] excludes longer runs.
+            const string pattern = "%[^.]...\n%";
+            return cards.Where(card =>
+                EF.Functions.Like(" " + card.FrontSide.Replace("\r\n", "\n") + "\n", pattern)
+                || EF.Functions.Like(" " + card.BackSide.Replace("\r\n", "\n") + "\n", pattern)
+                || EF.Functions.Like(" " + card.AdditionalInfo.Replace("\r\n", "\n") + "\n", pattern)
+                || EF.Functions.Like(" " + card.References.Replace("\r\n", "\n") + "\n", pattern));
+        }
+        protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches)
+        {
+            // With a three-character minimum, only "..." and a single non-dot followed by "..." can become too short.
+            return matches.Where(card => card.FrontSide.Length >= CardInputValidator.MinFrontSideLength + 2 || !card.FrontSide.EndsWith("...") || card.FrontSide.EndsWith("...."));
         }
     }
     public sealed record Result(ImmutableArray<Guid> ChangedCardGuids);
