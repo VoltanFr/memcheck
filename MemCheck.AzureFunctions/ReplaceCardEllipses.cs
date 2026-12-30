@@ -58,8 +58,8 @@ public sealed record EllipsesReplacementRequest : ReplaceTextInAllVisibleCards.R
     public EllipsesReplacementRequest(Guid userId, int maxModifiedCardCount) : base(userId, "...", "…", "Replace three consecutive dots with an ellipsis", maxModifiedCardCount)
     {
     }
-    protected override string Replace(string text) => Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText);
-    protected override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
+    public override string ReplaceInCardSide(string text) => Regex.Replace(text, @"(?<!\.)\.{3}(?=\r?\n|\z)", ReplacementText);
+    public override IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards)
     {
         // Pad both boundaries and normalize CRLF only for SQL selection. [^.] excludes longer runs.
         const string pattern = "%[^.]...\n%";
@@ -68,10 +68,5 @@ public sealed record EllipsesReplacementRequest : ReplaceTextInAllVisibleCards.R
             || EF.Functions.Like(" " + card.BackSide.Replace("\r\n", "\n") + "\n", pattern)
             || EF.Functions.Like(" " + card.AdditionalInfo.Replace("\r\n", "\n") + "\n", pattern)
             || EF.Functions.Like(" " + card.References.Replace("\r\n", "\n") + "\n", pattern));
-    }
-    protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches, int minFrontSideLength)
-    {
-        // With a three-character minimum, only "..." and a single non-dot followed by "..." can become too short.
-        return matches.Where(card => card.FrontSide.Length >= minFrontSideLength + 2 || !card.FrontSide.EndsWith("...") || card.FrontSide.EndsWith("...."));
     }
 }

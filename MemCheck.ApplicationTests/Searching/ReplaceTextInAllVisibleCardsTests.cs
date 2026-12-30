@@ -19,7 +19,7 @@ public class ReplaceTextInAllVisibleCardsTests
     public void GeneralPurposeReplacementAlsoMatchesInlineDots()
     {
         ReplaceTextInAllVisibleCards.Request request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), "...", "…", "Replace all triples", MaxModifiedCardCount: 100);
-        Assert.AreEqual("Wait… here…", request.Replace("Wait... here..."));
+        Assert.AreEqual("Wait… here…", request.ReplaceInCardSide("Wait... here..."));
     }
     [TestMethod()]
     public void UnlimitedReplacementAlsoExcludesShortFronts()
@@ -28,9 +28,10 @@ public class ReplaceTextInAllVisibleCardsTests
         var matches = Enumerable.Range(1, 101)
             .Select(i => new Card { FrontSide = $"prefix abc{i}" })
             .Append(new Card { FrontSide = "prefix ab" })
+            .Append(new Card { FrontSide = "PREFIX ab" })
             .AsQueryable();
 
-        Assert.AreEqual(101, request.ApplyBatchLimit(matches).Count());
+        Assert.AreEqual(101, request.Filter(matches).Count());
     }
     [TestMethod()]
     public void CardRequestsPreserveDotsUntilScheduledReplacement()

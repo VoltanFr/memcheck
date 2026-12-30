@@ -3,6 +3,7 @@ using MemCheck.Application.QueryValidation;
 using MemCheck.Domain;
 using Microsoft.EntityFrameworkCore;
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,12 +24,11 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         var candidates = DbContext.Cards
             .AsNoTracking()
             .Where(card => !card.UsersWithView.Any() || card.UsersWithView.Any(userWithView => userWithView.UserId == request.UserId));
-        candidates = request.FilterMatches(candidates);
-        candidates = request.ApplyBatchLimit(candidates);
+        candidates = request.SelectMatchingCards(candidates);
 
         var changedCardIds = ImmutableArray.CreateBuilder<Guid>();
 
-        foreach (var candidate in candidates.Select(card => new { card.Id, card.VersionUtcDate }).ToImmutableArray())
+        foreach (var candidate in request.Filter(candidates).ToImmutableArray())
         {
             // Leave cards edited since selection for the next run.
             var card = await DbContext.Cards
@@ -43,10 +43,10 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
             var updateRequest = new UpdateCard.Request(
                 card.Id,
                 request.UserId,
-                request.Replace(card.FrontSide),
-                request.Replace(card.BackSide),
-                request.Replace(card.AdditionalInfo),
-                request.Replace(card.References),
+                candidate.FrontSide,
+                request.ReplaceInCardSide(card.BackSide),
+                request.ReplaceInCardSide(card.AdditionalInfo),
+                request.ReplaceInCardSide(card.References),
                 card.CardLanguage.Id,
                 card.TagsInCards.Select(t => t.TagId),
                 card.UsersWithView.Select(uwv => uwv.UserId),
@@ -69,23 +69,25 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         public const int MinTextToReplaceLength = 3;
         public const string ExceptionMesgPrefix_TextToReplaceTooShort = "Text to replace is less than";
         public const string ExceptionMesgPrefix_InvalidVersionDescriptionLength = "Invalid VersionDescription length:";
-        protected internal abstract string Replace(string text);
-        protected internal abstract IQueryable<Card> FilterMatches(IQueryable<Card> cards);
-        protected abstract IQueryable<Card> FilterValidFronts(IQueryable<Card> matches, int minFrontSideLength);
-        /// <summary>
-        /// Excludes cards whose front would be too short after replacement, then limits the batch
-        /// to MaxModifiedCardCount so that skipped cards do not take up slots on every run.
-        /// </summary>
-        internal IQueryable<Card> ApplyBatchLimit(IQueryable<Card> matches)
+        public abstract string ReplaceInCardSide(string text);
+        public abstract IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards);
+        private IEnumerable<Candidate> FilterValidFronts(IEnumerable<Candidate> matches)
         {
-            var eligible = FilterValidFronts(matches, CardInputValidator.MinFrontSideLength);
-            if (MaxModifiedCardCount == int.MaxValue)
-                return eligible;
+            foreach (var card in matches)
+            {
+                var front = ReplaceInCardSide(card.FrontSide).Trim();
+                if (front.Length >= CardInputValidator.MinFrontSideLength)
+                    yield return card with { FrontSide = front };
+            }
+        }
+        public IEnumerable<Candidate> Filter(IQueryable<Card> matches)
+        {
+            if (MaxModifiedCardCount != int.MaxValue)
+                matches = matches.OrderBy(card => card.VersionUtcDate).ThenBy(card => card.Id);
 
-            return eligible
-                .OrderBy(card => card.VersionUtcDate)
-                .ThenBy(card => card.Id)
-                .Take(MaxModifiedCardCount);
+            // Stream only the fields needed for validation. Apply the limit after the actual replacement so short fronts never consume a slot.
+            var candidates = matches.Select(card => new Candidate(card.Id, card.VersionUtcDate, card.FrontSide));
+            return FilterValidFronts(candidates).Take(MaxModifiedCardCount);
         }
         public async Task CheckValidityAsync(CallContext callContext)
         {
@@ -101,8 +103,8 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
     }
     public sealed record GeneralPurposeRequest(Guid UserId, string TextToReplace, string ReplacementText, string VersionDescription, int MaxModifiedCardCount) : Request(UserId, TextToReplace, ReplacementText, VersionDescription, MaxModifiedCardCount)
     {
-        protected internal override string Replace(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
-        protected internal override IQueryable<Card> FilterMatches(IQueryable<Card> cards)
+        public override string ReplaceInCardSide(string text) => text.Replace(TextToReplace, ReplacementText, StringComparison.OrdinalIgnoreCase);
+        public override IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards)
         {
             return cards.Where(card =>
                 EF.Functions.Like(card.FrontSide, $"%{TextToReplace}%")
@@ -110,8 +112,8 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
                 || EF.Functions.Like(card.AdditionalInfo, $"%{TextToReplace}%")
                 || EF.Functions.Like(card.References, $"%{TextToReplace}%"));
         }
-        protected override IQueryable<Card> FilterValidFronts(IQueryable<Card> matches, int minFrontSideLength) => matches.Where(card => card.FrontSide.Replace(TextToReplace, ReplacementText).Trim().Length >= minFrontSideLength);
     }
+    public sealed record Candidate(Guid Id, DateTime VersionUtcDate, string FrontSide);
     public sealed record Result(ImmutableArray<Guid> ChangedCardGuids);
     #endregion
 }

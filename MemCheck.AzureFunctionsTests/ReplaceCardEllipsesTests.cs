@@ -20,24 +20,26 @@ public class ReplaceCardEllipsesTests
         ReplaceTextInAllVisibleCards.Request request = new EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
         const string input = "...\r\nfn(...args)\nWait... \n...\n....\n......\n[title](https://example.com/...)\nEnd...";
         const string expected = "…\r\nfn(...args)\nWait... \n…\n....\n......\n[title](https://example.com/...)\nEnd…";
-        Assert.AreEqual(expected, request.Replace(input));
-        Assert.AreEqual(expected, request.Replace(expected));
+        Assert.AreEqual(expected, request.ReplaceInCardSide(input));
+        Assert.AreEqual(expected, request.ReplaceInCardSide(expected));
     }
     [TestMethod()]
     public void EllipsisBatchTakesTheOldestHundredEligibleCards()
     {
         ReplaceTextInAllVisibleCards.Request request = new EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
         var matches = Enumerable.Range(1, 101)
-            .Select(i => new Card { FrontSide = "Front...", VersionUtcDate = DateTime.UnixEpoch.AddDays(i) })
+            .Select(i => new Card { Id = Guid.NewGuid(), FrontSide = "Front...", VersionUtcDate = DateTime.UnixEpoch.AddDays(i) })
             .Reverse()
+            .Prepend(new Card { FrontSide = "X..." })
             .Prepend(new Card { FrontSide = "..." })
             .ToArray();
 
-        var batch = request.ApplyBatchLimit(matches.AsQueryable()).ToArray();
+        var batch = request.Filter(matches.AsQueryable()).ToArray();
         Assert.AreEqual(100, batch.Length);
         Assert.AreEqual(DateTime.UnixEpoch.AddDays(1), batch[0].VersionUtcDate);
-        var remaining = matches.Except(batch).AsQueryable();
-        Assert.AreEqual(DateTime.UnixEpoch.AddDays(101), request.ApplyBatchLimit(remaining).Single().VersionUtcDate);
+        Assert.AreEqual("Front…", batch[0].FrontSide);
+        var remaining = matches.ExceptBy(batch.Select(card => card.Id), card => card.Id).AsQueryable();
+        Assert.AreEqual(DateTime.UnixEpoch.AddDays(101), request.Filter(remaining).Single().VersionUtcDate);
     }
     [TestMethod()]
     public async Task ReplaceEllipsesOnceInVisibleCardsWithValidFronts()
