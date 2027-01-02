@@ -78,7 +78,7 @@ public sealed class ReplaceTextInAllVisibleCards : RequestRunner<ReplaceTextInAl
         public abstract IQueryable<Card> SelectMatchingCards(IQueryable<Card> cards);
         private IEnumerable<Card> FilterValidFronts(IEnumerable<Card> matches)
         {
-            return matches.Where(card => ReplaceInCardSide(card.FrontSide).Trim().Length >= CardInputValidator.MinFrontSideLength);
+            return matches.Where(card => CardTextNormalizer.Normalize(ReplaceInCardSide(card.FrontSide)).Length >= CardInputValidator.MinFrontSideLength);
         }
         /// <summary>
         /// Returns the original cards unchanged, oldest version first, with ties ordered by card ID.

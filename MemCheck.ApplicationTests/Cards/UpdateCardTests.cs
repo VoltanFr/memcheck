@@ -16,6 +16,33 @@ namespace MemCheck.Application.Cards;
 public class UpdateCardTests
 {
     [TestMethod()]
+    public void RequestNormalizesCardFields()
+    {
+        const string front = "Front\r\nline...";
+        const string back = "Back\r\nline...";
+        const string info = "Info\r\nline...";
+        const string references = "References\r\nline...";
+        var request = new UpdateCard.Request(Guid.NewGuid(), Guid.NewGuid(), front, back, info, references, Guid.NewGuid(), Array.Empty<Guid>(), Array.Empty<Guid>(), "Card version");
+
+        Assert.AreEqual(CardTextNormalizer.Normalize(front), request.FrontSide);
+        Assert.AreEqual(CardTextNormalizer.Normalize(back), request.BackSide);
+        Assert.AreEqual(CardTextNormalizer.Normalize(info), request.AdditionalInfo);
+        Assert.AreEqual(CardTextNormalizer.Normalize(references), request.References);
+    }
+    [TestMethod()]
+    public void RequestNormalizesCardFieldsOnCopy()
+    {
+        var request = new UpdateCard.Request(Guid.NewGuid(), Guid.NewGuid(), "Front", "Back", "", "", Guid.NewGuid(), Array.Empty<Guid>(), Array.Empty<Guid>(), "Update card");
+        const string input = "New\r\ntext";
+        var copy = request with { FrontSide = input, BackSide = input, AdditionalInfo = input, References = input };
+
+        var expected = CardTextNormalizer.Normalize(input);
+        Assert.AreEqual(expected, copy.FrontSide);
+        Assert.AreEqual(expected, copy.BackSide);
+        Assert.AreEqual(expected, copy.AdditionalInfo);
+        Assert.AreEqual(expected, copy.References);
+    }
+    [TestMethod()]
     public async Task UserNotLoggedIn()
     {
         var db = DbHelper.GetEmptyTestDB();

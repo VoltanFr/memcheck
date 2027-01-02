@@ -1,5 +1,4 @@
-﻿using MemCheck.Application.Cards;
-using MemCheck.Application.Helpers;
+﻿using MemCheck.Application.Helpers;
 using MemCheck.Application.QueryValidation;
 using MemCheck.Basics;
 using MemCheck.Database;
@@ -63,17 +62,13 @@ public class ReplaceTextInAllVisibleCardsTests
         Assert.AreEqual("prefix abc101", cards[^1].FrontSide);
     }
     [TestMethod()]
-    public void CardRequestsPreserveDotsUntilScheduledReplacement()
+    public void FilterChecksNormalizedFrontLengthBeforeTakingTheBatch()
     {
-        var userId = Guid.NewGuid();
-        var languageId = Guid.NewGuid();
-        var create = new CreateCard.Request(userId, "Front...", "Back...", "Info...", "Refs...", languageId, Array.Empty<Guid>(), Array.Empty<Guid>(), "Create");
-        var update = new UpdateCard.Request(Guid.NewGuid(), userId, create.FrontSide, create.BackSide, create.AdditionalInfo, create.References, languageId, create.Tags, create.UsersWithVisibility, "Update");
+        var request = new ReplaceTextInAllVisibleCards.GeneralPurposeRequest(Guid.NewGuid(), "suffix", "...", "Replace suffix", MaxModifiedCardCount: 1);
+        var tooShort = new Card { FrontSide = "Xsuffix", VersionUtcDate = DateTime.UnixEpoch };
+        var valid = new Card { FrontSide = "ABsuffix", VersionUtcDate = DateTime.UnixEpoch.AddDays(1) };
 
-        Assert.AreEqual("Front...", update.FrontSide);
-        Assert.AreEqual("Back...", update.BackSide);
-        Assert.AreEqual("Info...", update.AdditionalInfo);
-        Assert.AreEqual("Refs...", update.References);
+        Assert.AreSame(valid, request.Filter(new[] { tooShort, valid }.AsQueryable()).Single());
     }
     [TestMethod()]
     public async Task UserNotLoggedIn()
