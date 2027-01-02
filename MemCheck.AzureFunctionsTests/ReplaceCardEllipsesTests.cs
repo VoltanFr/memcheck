@@ -14,14 +14,13 @@ namespace MemCheck.AzureFunctions;
 [TestClass()]
 public class ReplaceCardEllipsesTests
 {
-    [TestMethod()]
-    public void EllipsisReplacementPreservesOtherDotsAndLineEndings()
+    // Seed unnormalized text directly so the save-time normalizer does not remove the test cases before the job runs.
+    private static async Task<Guid> CreateLegacyCardAsync(DbContextOptions<MemCheckDbContext> db, Guid owner, string frontSide, string backSide = "Back", string additionalInfo = "", string references = "", bool isPrivate = false)
     {
-        ReplaceTextInAllVisibleCards.Request request = new EllipsesReplacementRequest(Guid.NewGuid(), maxModifiedCardCount: 100);
-        const string input = "...\r\nfn(...args)\nWait... \n...\n....\n......\n[title](https://example.com/...)\nEnd...";
-        const string expected = "…\r\nfn(...args)\nWait... \n…\n....\n......\n[title](https://example.com/...)\nEnd…";
-        Assert.AreEqual(expected, request.ReplaceInCardSide(input));
-        Assert.AreEqual(expected, request.ReplaceInCardSide(expected));
+        var id = await CardHelper.CreateIdAsync(db, owner, userWithViewIds: isPrivate ? owner.AsArray() : null);
+        using var context = new MemCheckDbContext(db);
+        await context.Cards.Where(card => card.Id == id).ExecuteUpdateAsync(setters => setters.SetProperty(card => card.FrontSide, frontSide).SetProperty(card => card.BackSide, backSide).SetProperty(card => card.AdditionalInfo, additionalInfo).SetProperty(card => card.References, references));
+        return id;
     }
     [TestMethod()]
     public void EllipsisBatchTakesTheOldestHundredEligibleCards()
@@ -48,9 +47,9 @@ public class ReplaceCardEllipsesTests
         var db = DbHelper.GetEmptyTestDB();
         var owner = await UserHelper.CreateInDbAsync(db);
         var bot = await UserHelper.CreateInDbAsync(db);
-        var cardId = await CardHelper.CreateIdAsync(db, owner, frontSide: "...Front...", backSide: "Back...", additionalInfo: "Info... …", references: "Ref. 1..2...");
-        var hiddenId = await CardHelper.CreateIdAsync(db, owner, userWithViewIds: owner.AsArray(), frontSide: "Private...");
-        var shortId = await CardHelper.CreateIdAsync(db, owner, frontSide: "...");
+        var cardId = await CreateLegacyCardAsync(db, owner, "...Front...", backSide: "Back...", additionalInfo: "Info... …", references: "Ref. 1..2...");
+        var hiddenId = await CreateLegacyCardAsync(db, owner, "Private...", isPrivate: true);
+        var shortId = await CreateLegacyCardAsync(db, owner, "...");
         var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 100);
 
         using (var context = new MemCheckDbContext(db))
@@ -82,13 +81,10 @@ public class ReplaceCardEllipsesTests
         // Skip the oldest card. Its dots are inside code or a link, followed by a Markdown hard break, or part of a longer run.
         await CardHelper.CreateIdAsync(db, owner, versionDate: DateTime.UnixEpoch, frontSide: "fn(...args)", backSide: "[title](https://example.com/...)", additionalInfo: "Wait...  \nNext", references: "......");
         // Skip this card because "X…" would be shorter than the three-character minimum.
-        await CardHelper.CreateIdAsync(db, owner, frontSide: "X...");
+        await CreateLegacyCardAsync(db, owner, "X...");
         // Replace only the two runs of three dots immediately before line breaks on the back. The four-dot front and the inline code must stay intact.
-        var id = await CardHelper.CreateIdAsync(db, owner, frontSide: "....");
-        // Simulate a card saved before line endings were normalized.
         const string originalBack = "...\r\nfn(...args)\nWait...\r\nDone....";
-        using (var setup = new MemCheckDbContext(db))
-            await setup.Cards.Where(card => card.Id == id).ExecuteUpdateAsync(setters => setters.SetProperty(card => card.BackSide, originalBack));
+        var id = await CreateLegacyCardAsync(db, owner, "....", backSide: originalBack);
         var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 1);
 
         using var context = new MemCheckDbContext(db);
@@ -105,8 +101,8 @@ public class ReplaceCardEllipsesTests
         var db = DbHelper.GetEmptyTestDB();
         var owner = await UserHelper.CreateInDbAsync(db);
         var bot = await UserHelper.CreateInDbAsync(db);
-        await CardHelper.CreateIdAsync(db, owner, frontSide: "First...");
-        await CardHelper.CreateIdAsync(db, owner, frontSide: "Second...");
+        await CreateLegacyCardAsync(db, owner, "First...");
+        await CreateLegacyCardAsync(db, owner, "Second...");
         var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 100);
 
         using (var context = new MemCheckDbContext(db))

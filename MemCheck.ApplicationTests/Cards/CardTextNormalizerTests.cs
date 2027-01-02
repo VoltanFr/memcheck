@@ -20,9 +20,20 @@ public class CardTextNormalizerTests
         Assert.AreEqual(expected, CardTextNormalizer.Normalize(input));
     }
     [TestMethod()]
+    [DataRow("...\r\nWait...\nEnd...", "…\nWait…\nEnd…")]
+    [DataRow("Wait... \r\nNext...   ", "Wait…\nNext…")]
+    [DataRow("Wait...  \nMore...    \nEnd", "Wait...  \nMore...  \nEnd")]
+    [DataRow("...\rNext...\u2028Last…", "…\nNext…\nLast…")]
+    [DataRow(".\n..\n....\n.....\n......", ".\n..\n....\n.....\n......")]
+    [DataRow("fn(...args)\n[title](https://example.com/...)\n...Front...", "fn(...args)\n[title](https://example.com/...)\n...Front…")]
+    public void NormalizeReplacesOnlyThreeDotsAtLineOrFieldEnd(string input, string expected)
+    {
+        Assert.AreEqual(expected, CardTextNormalizer.Normalize(input));
+    }
+    [TestMethod()]
     public void NormalizeIsIdempotent()
     {
-        var normalized = CardTextNormalizer.Normalize("  First \r\n   \r\nSecond    \n  Third  ");
+        var normalized = CardTextNormalizer.Normalize("  First... \r\n   \r\nSecond...    \n  Third...  ");
         Assert.AreEqual(normalized, CardTextNormalizer.Normalize(normalized));
     }
 }

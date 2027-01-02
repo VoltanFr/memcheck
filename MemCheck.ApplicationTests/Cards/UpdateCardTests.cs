@@ -18,10 +18,10 @@ public class UpdateCardTests
     [TestMethod()]
     public void RequestNormalizesCardFields()
     {
-        const string front = "Front\r\nline";
-        const string back = "Back\r\nline";
-        const string info = "Info\r\nline";
-        const string references = "References\r\nline";
+        const string front = "Front\r\nline...";
+        const string back = "Back\r\nline...";
+        const string info = "Info\r\nline...";
+        const string references = "References\r\nline...";
         var request = new UpdateCard.Request(Guid.NewGuid(), Guid.NewGuid(), front, back, info, references, Guid.NewGuid(), Array.Empty<Guid>(), Array.Empty<Guid>(), "Card version");
 
         Assert.AreEqual(CardTextNormalizer.Normalize(front), request.FrontSide);
