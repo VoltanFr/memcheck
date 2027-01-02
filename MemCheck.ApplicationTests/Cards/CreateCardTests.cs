@@ -17,6 +17,20 @@ namespace MemCheck.Application.Cards;
 public class CreateCardTests
 {
     [TestMethod()]
+    public void RequestNormalizesCardFields()
+    {
+        const string front = "Front\r\nline";
+        const string back = "Back\r\nline";
+        const string info = "Info\r\nline";
+        const string references = "References\r\nline";
+        var request = new CreateCard.Request(Guid.NewGuid(), front, back, info, references, Guid.NewGuid(), Array.Empty<Guid>(), Array.Empty<Guid>(), "Card version");
+
+        Assert.AreEqual(CardTextNormalizer.Normalize(front), request.FrontSide);
+        Assert.AreEqual(CardTextNormalizer.Normalize(back), request.BackSide);
+        Assert.AreEqual(CardTextNormalizer.Normalize(info), request.AdditionalInfo);
+        Assert.AreEqual(CardTextNormalizer.Normalize(references), request.References);
+    }
+    [TestMethod()]
     public async Task WithAllData()
     {
         var testDB = DbHelper.GetEmptyTestDB();

@@ -89,6 +89,7 @@ public sealed class UpdateCard : RequestRunner<UpdateCard.Request, UpdateCard.Re
     #region Request and Result
     public sealed record Request : ICardInput
     {
+        private readonly string frontSide = string.Empty;
         private readonly string backSide = string.Empty;
         private readonly string additionalInfo = string.Empty;
         private readonly string references = string.Empty;
@@ -153,7 +154,7 @@ public sealed class UpdateCard : RequestRunner<UpdateCard.Request, UpdateCard.Re
         {
             CardId = cardId;
             VersionCreatorId = versionCreatorId;
-            FrontSide = CardText.Normalize(frontSide);
+            FrontSide = frontSide;
             BackSide = backSide;
             AdditionalInfo = additionalInfo;
             References = references;
@@ -164,10 +165,10 @@ public sealed class UpdateCard : RequestRunner<UpdateCard.Request, UpdateCard.Re
         }
         public Guid CardId { get; }
         public Guid VersionCreatorId { get; set; }
-        public string FrontSide { get; }
-        public string BackSide { get => backSide; init => backSide = CardText.Normalize(value); }
-        public string AdditionalInfo { get => additionalInfo; init => additionalInfo = CardText.Normalize(value); }
-        public string References { get => references; init => references = CardText.Normalize(value); }
+        public string FrontSide { get => frontSide; init => frontSide = CardTextNormalizer.Normalize(value); }
+        public string BackSide { get => backSide; init => backSide = CardTextNormalizer.Normalize(value); }
+        public string AdditionalInfo { get => additionalInfo; init => additionalInfo = CardTextNormalizer.Normalize(value); }
+        public string References { get => references; init => references = CardTextNormalizer.Normalize(value); }
         public Guid LanguageId { get; }
         public IEnumerable<Guid> Tags { get; init; }
         public IEnumerable<Guid> UsersWithVisibility { get; }
