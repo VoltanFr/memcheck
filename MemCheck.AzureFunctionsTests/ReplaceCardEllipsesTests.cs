@@ -79,8 +79,8 @@ public class ReplaceCardEllipsesTests
         var db = DbHelper.GetEmptyTestDB();
         var owner = await UserHelper.CreateInDbAsync(db);
         var bot = await UserHelper.CreateInDbAsync(db);
-        // Skip the oldest card. Its dots are inside code or a link, followed by a space, or part of a longer run.
-        await CardHelper.CreateIdAsync(db, owner, versionDate: DateTime.UnixEpoch, frontSide: "fn(...args)", backSide: "[title](https://example.com/...)", additionalInfo: "Wait... \nNext", references: "......");
+        // Skip the oldest card. Its dots are inside code or a link, followed by a Markdown hard break, or part of a longer run.
+        await CardHelper.CreateIdAsync(db, owner, versionDate: DateTime.UnixEpoch, frontSide: "fn(...args)", backSide: "[title](https://example.com/...)", additionalInfo: "Wait...  \nNext", references: "......");
         // Skip this card because "X…" would be shorter than the three-character minimum.
         await CardHelper.CreateIdAsync(db, owner, frontSide: "X...");
         // Replace only the two runs of three dots immediately before line breaks on the back. The four-dot front and the inline code must stay intact.
