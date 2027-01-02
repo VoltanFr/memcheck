@@ -84,7 +84,11 @@ public class ReplaceCardEllipsesTests
         // Skip this card because "X…" would be shorter than the three-character minimum.
         await CardHelper.CreateIdAsync(db, owner, frontSide: "X...");
         // Replace only the two runs of three dots immediately before line breaks on the back. The four-dot front and the inline code must stay intact.
-        var id = await CardHelper.CreateIdAsync(db, owner, frontSide: "....", backSide: "...\r\nfn(...args)\nWait...\nDone....");
+        var id = await CardHelper.CreateIdAsync(db, owner, frontSide: "....");
+        // Simulate a card saved before line endings were normalized.
+        const string originalBack = "...\r\nfn(...args)\nWait...\r\nDone....";
+        using (var setup = new MemCheckDbContext(db))
+            await setup.Cards.Where(card => card.Id == id).ExecuteUpdateAsync(setters => setters.SetProperty(card => card.BackSide, originalBack));
         var request = new EllipsesReplacementRequest(bot, maxModifiedCardCount: 1);
 
         using var context = new MemCheckDbContext(db);
@@ -92,8 +96,8 @@ public class ReplaceCardEllipsesTests
         Assert.AreEqual(id, result.ChangedCardGuids.Single());
         var card = await CardHelper.GetCardFromDbWithAllfieldsAsync(db, id);
         Assert.AreEqual("....", card.FrontSide);
-        Assert.AreEqual("…\r\nfn(...args)\nWait…\nDone....", card.BackSide);
-        Assert.AreEqual(1, context.CardPreviousVersions.Count());
+        Assert.AreEqual("…\nfn(...args)\nWait…\nDone....", card.BackSide);
+        Assert.AreEqual(originalBack, (await context.CardPreviousVersions.SingleAsync()).BackSide);
     }
     [TestMethod()]
     public async Task CardEditedAfterSelectionIsDeferredUntilNextRun()
